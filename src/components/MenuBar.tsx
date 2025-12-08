@@ -1,0 +1,107 @@
+import React, { useState, useEffect } from 'react';
+import { useApp } from '@/contexts/AppContext';
+import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
+import { format } from 'date-fns';
+
+export function MenuBar() {
+  const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const [isEditingFocus, setIsEditingFocus] = useState(false);
+  const [focusInput, setFocusInput] = useState(todaysFocus);
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    setFocusInput(todaysFocus);
+  }, [todaysFocus]);
+
+  const handleFocusSubmit = () => {
+    setTodaysFocus(focusInput);
+    setIsEditingFocus(false);
+  };
+
+  const cycleTheme = () => {
+    const themes: ('light' | 'dark' | 'system')[] = ['light', 'dark', 'system'];
+    const currentIndex = themes.indexOf(theme);
+    const nextIndex = (currentIndex + 1) % themes.length;
+    setTheme(themes[nextIndex]);
+  };
+
+  const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
+
+  return (
+    <div className="fixed top-0 left-0 right-0 h-8 menubar z-50 flex items-center justify-between px-4 text-sm">
+      <div className="flex items-center gap-4">
+        <span className="font-semibold text-foreground">Productivity</span>
+        <span className="text-muted-foreground hidden sm:block">
+          {format(currentTime, 'EEEE, MMMM d')}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-4">
+        {/* Today's Focus */}
+        <div className="hidden md:flex items-center gap-2">
+          {isEditingFocus ? (
+            <div className="flex items-center gap-1">
+              <input
+                type="text"
+                value={focusInput}
+                onChange={(e) => setFocusInput(e.target.value)}
+                placeholder="Today's focus..."
+                className="px-2 py-0.5 text-xs rounded-md bg-secondary/50 border border-border focus:outline-none focus:border-primary w-40"
+                autoFocus
+                onKeyDown={(e) => e.key === 'Enter' && handleFocusSubmit()}
+              />
+              <button
+                onClick={handleFocusSubmit}
+                className="p-1 rounded-md hover:bg-accent transition-colors"
+              >
+                <Check className="w-3 h-3" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setIsEditingFocus(true)}
+              className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <span className="truncate max-w-[150px]">
+                {todaysFocus || "Set today's focus"}
+              </span>
+              <Pencil className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* Streak */}
+        {streakData.currentStreak > 0 && (
+          <div className="flex items-center gap-1 text-ios-orange">
+            <Flame className="w-4 h-4" />
+            <span className="font-medium">{streakData.currentStreak}</span>
+          </div>
+        )}
+
+        {/* User greeting */}
+        <span className="text-foreground hidden sm:block">
+          Hi, {user?.name}!
+        </span>
+
+        {/* Theme toggle */}
+        <button
+          onClick={cycleTheme}
+          className="p-1.5 rounded-lg hover:bg-accent transition-colors"
+          title={`Theme: ${theme}`}
+        >
+          <ThemeIcon className="w-4 h-4" />
+        </button>
+
+        {/* Time */}
+        <span className="text-foreground font-medium tabular-nums">
+          {format(currentTime, 'HH:mm')}
+        </span>
+      </div>
+    </div>
+  );
+}

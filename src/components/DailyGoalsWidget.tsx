@@ -1,0 +1,119 @@
+import React, { useState } from 'react';
+import { useApp } from '@/contexts/AppContext';
+import { format } from 'date-fns';
+import { Plus, Check, Trash2, Target, Sparkles } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export function DailyGoalsWidget() {
+  const { dailyGoals, addDailyGoal, toggleDailyGoal, deleteDailyGoal } = useApp();
+  const [newGoal, setNewGoal] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
+
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const todaysGoals = dailyGoals.filter(g => g.date === today);
+  const completedCount = todaysGoals.filter(g => g.completed).length;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newGoal.trim() && todaysGoals.length < 3) {
+      addDailyGoal(newGoal.trim());
+      setNewGoal('');
+      setIsAdding(false);
+    }
+  };
+
+  return (
+    <div className="ios-card p-4 sm:p-6 animate-fade-in h-full">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Target className="w-5 h-5 text-ios-orange" />
+          <h3 className="font-semibold text-foreground">Today's Goals</h3>
+        </div>
+        <span className="text-sm text-muted-foreground">
+          {completedCount}/{todaysGoals.length}
+        </span>
+      </div>
+
+      <div className="space-y-3">
+        {todaysGoals.map((goal, index) => (
+          <div
+            key={goal.id}
+            className={cn(
+              'flex items-center gap-3 p-3 rounded-xl bg-secondary/50 group transition-all',
+              goal.completed && 'bg-ios-green/10'
+            )}
+            style={{ animationDelay: `${index * 100}ms` }}
+          >
+            <button
+              onClick={() => toggleDailyGoal(goal.id)}
+              className={cn(
+                'flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all',
+                goal.completed
+                  ? 'border-ios-green bg-ios-green'
+                  : 'border-muted-foreground hover:border-ios-orange'
+              )}
+            >
+              {goal.completed && (
+                <Check className="w-4 h-4 text-primary-foreground animate-scale-in" />
+              )}
+            </button>
+
+            <span className={cn(
+              'flex-1 font-medium text-foreground',
+              goal.completed && 'task-completed'
+            )}>
+              {goal.text}
+            </span>
+
+            {goal.completed && (
+              <Sparkles className="w-4 h-4 text-ios-yellow animate-bounce-in" />
+            )}
+
+            <button
+              onClick={() => deleteDailyGoal(goal.id)}
+              className="p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-all"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        ))}
+
+        {todaysGoals.length < 3 && (
+          isAdding ? (
+            <form onSubmit={handleSubmit} className="flex gap-2">
+              <input
+                type="text"
+                value={newGoal}
+                onChange={(e) => setNewGoal(e.target.value)}
+                placeholder="Enter goal..."
+                className="flex-1 px-4 py-2 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground"
+                autoFocus
+              />
+              <button
+                type="submit"
+                disabled={!newGoal.trim()}
+                className="px-4 py-2 rounded-xl bg-ios-orange text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50"
+              >
+                Add
+              </button>
+            </form>
+          ) : (
+            <button
+              onClick={() => setIsAdding(true)}
+              className="w-full py-3 rounded-xl border-2 border-dashed border-muted-foreground/30 text-muted-foreground hover:border-ios-orange hover:text-ios-orange transition-all flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Add Goal ({3 - todaysGoals.length} remaining)
+            </button>
+          )
+        )}
+      </div>
+
+      {todaysGoals.length === 3 && completedCount === 3 && (
+        <div className="mt-4 p-3 rounded-xl bg-ios-green/10 text-ios-green text-center text-sm font-medium animate-bounce-in">
+          🎉 All goals completed!
+        </div>
+      )}
+    </div>
+  );
+}

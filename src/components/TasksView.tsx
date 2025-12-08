@@ -1,0 +1,289 @@
+import React, { useState, useMemo } from 'react';
+import { useApp } from '@/contexts/AppContext';
+import { format, isToday, isTomorrow, isPast, parseISO, startOfDay } from 'date-fns';
+import { Check, Plus, Trash2, Edit3, Calendar, Filter } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { PRIORITY_COLORS, Task, TASK_COLORS } from '@/types';
+import { ConfirmDialog } from './ConfirmDialog';
+
+type FilterType = 'all' | 'today' | 'upcoming' | 'completed' | 'overdue';
+
+export function TasksView() {
+  const { tasks, addTask, updateTask, deleteTask, user } = useApp();
+  const [filter, setFilter] = useState<FilterType>('all');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  // Form state
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
+  const [color, setColor] = useState(TASK_COLORS[0]);
+
+  const userTasks = useMemo(() => 
+    tasks.filter(t => t.userId === user?.id),
+    [tasks, user?.id]
+  );
+
+  const filteredTasks = useMemo(() => {
+    const today = startOfDay(new Date());
+    
+    return userTasks.filter(task => {
+      const taskDate = startOfDay(parseISO(task.date));
+      
+      switch (filter) {
+        case 'today':
+          return isToday(taskDate);
+        case 'upcoming':
+          return taskDate >= today && !task.completed;
+        case 'completed':
+          return task.completed;
+        case 'overdue':
+          return isPast(taskDate) && !isToday(taskDate) && !task.completed;
+        default:
+          return true;
+      }
+    }).sort((a, b) => {
+      // Sort by date, then by completed status
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      return a.date.localeCompare(b.date);
+    });
+  }, [userTasks, filter]);
+
+  const resetForm = () => {
+    setTitle('');
+    setDescription('');
+    setDate(format(new Date(), 'yyyy-MM-dd'));
+    setPriority('medium');
+    setColor(TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)]);
+    setShowAddForm(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    addTask({
+      title: title.trim(),
+      description: description.trim(),
+      date,
+      completed: false,
+      priority,
+      color,
+    });
+    resetForm();
+  };
+
+  const getDateLabel = (dateStr: string) => {
+    const taskDate = parseISO(dateStr);
+    if (isToday(taskDate)) return 'Today';
+    if (isTomorrow(taskDate)) return 'Tomorrow';
+    if (isPast(taskDate)) return format(taskDate, 'MMM d') + ' (Overdue)';
+    return format(taskDate, 'EEE, MMM d');
+  };
+
+  const filters: { id: FilterType; label: string }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'today', label: 'Today' },
+    { id: 'upcoming', label: 'Upcoming' },
+    { id: 'completed', label: 'Done' },
+    { id: 'overdue', label: 'Overdue' },
+  ];
+
+  return (
+    <div className="ios-card p-4 sm:p-6 animate-fade-in max-w-3xl mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold text-foreground">Tasks</h2>
+        <button
+          onClick={() => setShowAddForm(true)}
+          className="p-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+        {filters.map((f) => (
+          <button
+            key={f.id}
+            onClick={() => setFilter(f.id)}
+            className={cn(
+              'px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all',
+              filter === f.id
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-secondary text-foreground hover:bg-accent'
+            )}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Add form */}
+      {showAddForm && (
+        <form onSubmit={handleSubmit} className="space-y-4 mb-6 p-4 rounded-xl bg-secondary/30 animate-slide-up">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Task title"
+            className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground"
+            autoFocus
+          />
+
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Description (optional)"
+            rows={2}
+            className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground resize-none"
+          />
+
+          <div className="flex gap-3">
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="flex-1 px-4 py-3 rounded-xl bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
+            />
+
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')}
+              className="px-4 py-3 rounded-xl bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
+            >
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+
+          <div className="flex gap-2">
+            {TASK_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setColor(c)}
+                className={cn(
+                  'w-8 h-8 rounded-full transition-all',
+                  color === c && 'ring-2 ring-offset-2 ring-offset-background ring-foreground'
+                )}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="flex-1 py-3 rounded-xl bg-secondary text-foreground font-medium hover:bg-accent transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!title.trim()}
+              className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50"
+            >
+              Add Task
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Tasks list */}
+      <div className="space-y-2">
+        {filteredTasks.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">No tasks found</p>
+          </div>
+        ) : (
+          filteredTasks.map((task) => (
+            <div
+              key={task.id}
+              className={cn(
+                'flex items-start gap-3 p-4 rounded-xl bg-secondary/50 group transition-all',
+                task.completed && 'opacity-60'
+              )}
+            >
+              <button
+                onClick={() => updateTask(task.id, { completed: !task.completed })}
+                className={cn(
+                  'flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all mt-0.5',
+                  task.completed
+                    ? 'border-ios-green bg-ios-green'
+                    : 'border-muted-foreground hover:border-primary'
+                )}
+              >
+                {task.completed && <Check className="w-4 h-4 text-primary-foreground" />}
+              </button>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: task.color }}
+                  />
+                  <span className={cn(
+                    'font-medium text-foreground',
+                    task.completed && 'task-completed'
+                  )}>
+                    {task.title}
+                  </span>
+                </div>
+                {task.description && (
+                  <p className={cn(
+                    'text-sm text-muted-foreground mt-1',
+                    task.completed && 'task-completed'
+                  )}>
+                    {task.description}
+                  </p>
+                )}
+                <div className="flex items-center gap-3 mt-2">
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    {getDateLabel(task.date)}
+                  </span>
+                  <span
+                    className="text-xs px-2 py-0.5 rounded-full capitalize"
+                    style={{
+                      backgroundColor: `${PRIORITY_COLORS[task.priority]}20`,
+                      color: PRIORITY_COLORS[task.priority]
+                    }}
+                  >
+                    {task.priority}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setDeleteConfirm(task.id)}
+                className="p-2 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-all"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+
+      {deleteConfirm && (
+        <ConfirmDialog
+          title="Delete Task"
+          message="Are you sure you want to delete this task?"
+          confirmLabel="Delete"
+          onConfirm={() => {
+            deleteTask(deleteConfirm);
+            setDeleteConfirm(null);
+          }}
+          onCancel={() => setDeleteConfirm(null)}
+          destructive
+        />
+      )}
+    </div>
+  );
+}
