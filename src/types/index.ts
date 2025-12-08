@@ -4,6 +4,7 @@ export interface User {
   createdAt: string;
   theme: 'light' | 'dark' | 'system';
   todaysFocus: string;
+  clockWidget?: ClockWidgetSettings;
 }
 
 export interface Task {
@@ -49,7 +50,7 @@ export interface FocusSession {
 export interface Badge {
   id: string;
   userId: string;
-  type: 'monthly_streak' | 'week_streak' | 'first_task' | 'focus_master' | 'note_taker';
+  type: 'monthly_streak' | 'week_streak' | 'first_task' | 'focus_master' | 'note_taker' | 'all_goals';
   earnedAt: string;
   month?: string; // For monthly badges, e.g., "2024-01"
 }
@@ -60,7 +61,31 @@ export interface StreakData {
   lastCompletedDate: string | null;
 }
 
-export type ViewType = 'calendar' | 'tasks' | 'focus' | 'notes' | 'stats' | 'settings';
+export interface Habit {
+  id: string;
+  userId: string;
+  name: string;
+  icon: string;
+  color: string;
+  frequency: 'daily' | 'weekly';
+  createdAt: string;
+}
+
+export interface HabitCompletion {
+  id: string;
+  habitId: string;
+  userId: string;
+  date: string;
+  completedAt: string;
+}
+
+export interface ClockWidgetSettings {
+  enabled: boolean;
+  type: 'digital' | 'analog';
+  style: 'minimal' | 'classic' | 'modern' | 'neon' | 'retro';
+}
+
+export type ViewType = 'calendar' | 'tasks' | 'focus' | 'notes' | 'stats' | 'settings' | 'habits' | 'pomodoro' | 'quotes';
 
 export const TASK_COLORS: string[] = [
   '#007AFF', // iOS Blue
@@ -71,6 +96,10 @@ export const TASK_COLORS: string[] = [
   '#FF2D55', // iOS Pink
   '#FFCC00', // iOS Yellow
   '#5AC8FA', // iOS Teal
+];
+
+export const HABIT_ICONS = [
+  '💧', '🏃', '📚', '🧘', '💪', '🥗', '💤', '🎯', '✍️', '🧠', '🎨', '🎵'
 ];
 
 export const PRIORITY_COLORS = {

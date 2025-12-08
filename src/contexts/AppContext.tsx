@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, TASK_COLORS } from '@/types';
+import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, TASK_COLORS, Habit, HabitCompletion, ClockWidgetSettings } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
-import { format, isToday, isYesterday, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
+import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 
 interface AppContextType {
   user: User | null;
@@ -31,6 +31,13 @@ interface AppContextType {
   focusSessions: FocusSession[];
   addFocusSession: (session: Omit<FocusSession, 'id' | 'userId'>) => void;
   
+  habits: Habit[];
+  habitCompletions: HabitCompletion[];
+  addHabit: (name: string, icon: string, color: string) => void;
+  deleteHabit: (id: string) => void;
+  toggleHabitCompletion: (habitId: string, date: string) => void;
+  getHabitStreak: (habitId: string) => number;
+  
   badges: Badge[];
   streakData: StreakData;
   
@@ -46,6 +53,8 @@ interface AppContextType {
   
   selectedDate: Date;
   setSelectedDate: (date: Date) => void;
+
+  updateClockWidget: (settings: ClockWidgetSettings) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -57,6 +66,8 @@ const STORAGE_KEYS = {
   NOTES: 'productivity_notes',
   FOCUS_SESSIONS: 'productivity_focus_sessions',
   BADGES: 'productivity_badges',
+  HABITS: 'productivity_habits',
+  HABIT_COMPLETIONS: 'productivity_habit_completions',
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -67,6 +78,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [habitCompletions, setHabitCompletions] = useState<HabitCompletion[]>([]);
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationBadge, setCelebrationBadge] = useState<Badge | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -102,6 +115,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const savedBadges = localStorage.getItem(STORAGE_KEYS.BADGES);
     if (savedBadges) {
       setBadges(JSON.parse(savedBadges));
+    }
+
+    const savedHabits = localStorage.getItem(STORAGE_KEYS.HABITS);
+    if (savedHabits) {
+      setHabits(JSON.parse(savedHabits));
+    }
+
+    const savedHabitCompletions = localStorage.getItem(STORAGE_KEYS.HABIT_COMPLETIONS);
+    if (savedHabitCompletions) {
+      setHabitCompletions(JSON.parse(savedHabitCompletions));
     }
   }, []);
 
@@ -159,6 +182,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.BADGES, JSON.stringify(badges));
   }, [badges]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.HABITS, JSON.stringify(habits));
+  }, [habits]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.HABIT_COMPLETIONS, JSON.stringify(habitCompletions));
+  }, [habitCompletions]);
 
   // Calculate streak data
   const streakData = React.useMemo((): StreakData => {
@@ -268,6 +299,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
       theme: 'system',
       todaysFocus: '',
+      clockWidget: {
+        enabled: true,
+        type: 'digital',
+        style: 'modern',
+      },
     };
     setUser(newUser);
   };
@@ -371,6 +407,67 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setFocusSessions(prev => [...prev, newSession]);
   };
 
+  // Habit functions
+  const addHabit = (name: string, icon: string, color: string) => {
+    if (!user) return;
+    const newHabit: Habit = {
+      id: uuidv4(),
+      userId: user.id,
+      name,
+      icon,
+      color,
+      frequency: 'daily',
+      createdAt: new Date().toISOString(),
+    };
+    setHabits(prev => [...prev, newHabit]);
+  };
+
+  const deleteHabit = (id: string) => {
+    setHabits(prev => prev.filter(habit => habit.id !== id));
+    setHabitCompletions(prev => prev.filter(c => c.habitId !== id));
+  };
+
+  const toggleHabitCompletion = (habitId: string, date: string) => {
+    if (!user) return;
+    const existing = habitCompletions.find(c => c.habitId === habitId && c.date === date);
+    if (existing) {
+      setHabitCompletions(prev => prev.filter(c => c.id !== existing.id));
+    } else {
+      const newCompletion: HabitCompletion = {
+        id: uuidv4(),
+        habitId,
+        userId: user.id,
+        date,
+        completedAt: new Date().toISOString(),
+      };
+      setHabitCompletions(prev => [...prev, newCompletion]);
+    }
+  };
+
+  const getHabitStreak = (habitId: string) => {
+    const completions = habitCompletions
+      .filter(c => c.habitId === habitId)
+      .map(c => c.date)
+      .sort()
+      .reverse();
+
+    if (completions.length === 0) return 0;
+
+    let streak = 0;
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const yesterday = format(new Date(Date.now() - 86400000), 'yyyy-MM-dd');
+
+    if (completions[0] !== today && completions[0] !== yesterday) return 0;
+
+    let checkDate = completions[0] === today ? new Date() : new Date(Date.now() - 86400000);
+    while (completions.includes(format(checkDate, 'yyyy-MM-dd'))) {
+      streak++;
+      checkDate = new Date(checkDate.getTime() - 86400000);
+    }
+
+    return streak;
+  };
+
   const setTheme = (newTheme: 'light' | 'dark' | 'system') => {
     setThemeState(newTheme);
     if (user) {
@@ -381,6 +478,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setTodaysFocus = (focus: string) => {
     if (user) {
       setUser({ ...user, todaysFocus: focus });
+    }
+  };
+
+  const updateClockWidget = (settings: ClockWidgetSettings) => {
+    if (user) {
+      setUser({ ...user, clockWidget: settings });
     }
   };
 
@@ -412,6 +515,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toggleNotePin,
       focusSessions,
       addFocusSession,
+      habits,
+      habitCompletions,
+      addHabit,
+      deleteHabit,
+      toggleHabitCompletion,
+      getHabitStreak,
       badges,
       streakData,
       theme,
@@ -423,6 +532,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dismissCelebration,
       selectedDate,
       setSelectedDate,
+      updateClockWidget,
     }}>
       {children}
     </AppContext.Provider>

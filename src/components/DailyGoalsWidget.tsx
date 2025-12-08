@@ -1,17 +1,44 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format } from 'date-fns';
 import { Plus, Check, Trash2, Target, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useSoundEffects } from '@/hooks/useSoundEffects';
+
+const CONFETTI_COLORS = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE', '#FF2D55'];
 
 export function DailyGoalsWidget() {
   const { dailyGoals, addDailyGoal, toggleDailyGoal, deleteDailyGoal } = useApp();
   const [newGoal, setNewGoal] = useState('');
   const [isAdding, setIsAdding] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [confetti, setConfetti] = useState<{ id: number; x: number; color: string; delay: number }[]>([]);
+  const { playCelebration } = useSoundEffects();
+  const prevCompletedCount = useRef(0);
 
   const today = format(new Date(), 'yyyy-MM-dd');
   const todaysGoals = dailyGoals.filter(g => g.date === today);
   const completedCount = todaysGoals.filter(g => g.completed).length;
+  const allCompleted = todaysGoals.length === 3 && completedCount === 3;
+
+  // Trigger confetti when all goals are completed
+  useEffect(() => {
+    if (allCompleted && prevCompletedCount.current < 3) {
+      setShowConfetti(true);
+      playCelebration();
+      
+      const pieces = Array.from({ length: 40 }, (_, i) => ({
+        id: i,
+        x: Math.random() * 100,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        delay: Math.random() * 0.5,
+      }));
+      setConfetti(pieces);
+
+      setTimeout(() => setShowConfetti(false), 3000);
+    }
+    prevCompletedCount.current = completedCount;
+  }, [completedCount, allCompleted, playCelebration]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,7 +50,25 @@ export function DailyGoalsWidget() {
   };
 
   return (
-    <div className="ios-card p-4 sm:p-6 animate-fade-in h-full">
+    <div className="ios-card p-4 sm:p-6 animate-fade-in h-full relative overflow-hidden">
+      {/* Confetti overlay */}
+      {showConfetti && (
+        <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
+          {confetti.map((piece) => (
+            <div
+              key={piece.id}
+              className="absolute w-2 h-2 rounded-sm animate-confetti-fall"
+              style={{
+                left: `${piece.x}%`,
+                backgroundColor: piece.color,
+                animationDelay: `${piece.delay}s`,
+                top: '-10px',
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Target className="w-5 h-5 text-ios-orange" />
@@ -109,7 +154,7 @@ export function DailyGoalsWidget() {
         )}
       </div>
 
-      {todaysGoals.length === 3 && completedCount === 3 && (
+      {allCompleted && (
         <div className="mt-4 p-3 rounded-xl bg-ios-green/10 text-ios-green text-center text-sm font-medium animate-bounce-in">
           🎉 All goals completed!
         </div>
