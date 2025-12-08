@@ -1,0 +1,182 @@
+import React, { useState } from 'react';
+import { useApp } from '@/contexts/AppContext';
+import { format, startOfWeek, addDays, isSameDay } from 'date-fns';
+import { Plus, Trash2, Check, X, Flame } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { HABIT_ICONS, TASK_COLORS } from '@/types';
+
+export function HabitTracker() {
+  const { habits, habitCompletions, addHabit, deleteHabit, toggleHabitCompletion, getHabitStreak } = useApp();
+  const [isAdding, setIsAdding] = useState(false);
+  const [newHabit, setNewHabit] = useState('');
+  const [selectedIcon, setSelectedIcon] = useState('💧');
+  const [selectedColor, setSelectedColor] = useState(TASK_COLORS[0]);
+
+  const today = new Date();
+  const weekStart = startOfWeek(today, { weekStartsOn: 0 });
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newHabit.trim()) {
+      addHabit(newHabit.trim(), selectedIcon, selectedColor);
+      setNewHabit('');
+      setIsAdding(false);
+    }
+  };
+
+  const isHabitCompleted = (habitId: string, date: Date) => {
+    const dateStr = format(date, 'yyyy-MM-dd');
+    return habitCompletions.some(c => c.habitId === habitId && c.date === dateStr);
+  };
+
+  return (
+    <div className="ios-card p-4 sm:p-6 animate-fade-in">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Flame className="w-5 h-5 text-ios-orange" />
+          <h3 className="font-semibold text-foreground">Habit Tracker</h3>
+        </div>
+        <button
+          onClick={() => setIsAdding(true)}
+          className="p-1.5 rounded-lg hover:bg-accent transition-colors"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Week header */}
+      <div className="grid grid-cols-8 gap-1 mb-3">
+        <div className="text-xs text-muted-foreground" />
+        {weekDays.map((day, i) => (
+          <div
+            key={i}
+            className={cn(
+              "text-center text-xs font-medium py-1 rounded-lg",
+              isSameDay(day, today) && "bg-primary text-primary-foreground"
+            )}
+          >
+            {format(day, 'EEE').charAt(0)}
+          </div>
+        ))}
+      </div>
+
+      {/* Habits grid */}
+      <div className="space-y-2">
+        {habits.map((habit) => {
+          const streak = getHabitStreak(habit.id);
+          return (
+            <div
+              key={habit.id}
+              className="grid grid-cols-8 gap-1 items-center group"
+            >
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-lg flex-shrink-0">{habit.icon}</span>
+                <span className="text-xs text-foreground truncate hidden sm:block">{habit.name}</span>
+                {streak > 0 && (
+                  <span className="text-[10px] text-ios-orange font-medium hidden sm:block">{streak}🔥</span>
+                )}
+              </div>
+              {weekDays.map((day, i) => {
+                const completed = isHabitCompleted(habit.id, day);
+                const isPast = day <= today;
+                return (
+                  <button
+                    key={i}
+                    onClick={() => isPast && toggleHabitCompletion(habit.id, format(day, 'yyyy-MM-dd'))}
+                    disabled={!isPast}
+                    className={cn(
+                      "aspect-square rounded-lg flex items-center justify-center transition-all",
+                      completed
+                        ? "text-primary-foreground"
+                        : "bg-secondary/50 hover:bg-secondary",
+                      !isPast && "opacity-30 cursor-not-allowed"
+                    )}
+                    style={{ backgroundColor: completed ? habit.color : undefined }}
+                  >
+                    {completed && <Check className="w-3 h-3" />}
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => deleteHabit(habit.id)}
+                className="absolute right-0 opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-destructive/10 text-destructive transition-all"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
+            </div>
+          );
+        })}
+
+        {habits.length === 0 && !isAdding && (
+          <div className="text-center py-6 text-muted-foreground text-sm">
+            No habits yet. Add one to start tracking!
+          </div>
+        )}
+
+        {isAdding && (
+          <form onSubmit={handleSubmit} className="space-y-3 pt-3 border-t border-border">
+            <input
+              type="text"
+              value={newHabit}
+              onChange={(e) => setNewHabit(e.target.value)}
+              placeholder="Habit name..."
+              className="w-full px-3 py-2 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-foreground text-sm"
+              autoFocus
+            />
+            
+            <div className="flex flex-wrap gap-2">
+              {HABIT_ICONS.slice(0, 8).map((icon) => (
+                <button
+                  key={icon}
+                  type="button"
+                  onClick={() => setSelectedIcon(icon)}
+                  className={cn(
+                    "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
+                    selectedIcon === icon 
+                      ? "bg-primary/20 ring-2 ring-primary" 
+                      : "bg-secondary hover:bg-accent"
+                  )}
+                >
+                  {icon}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {TASK_COLORS.slice(0, 6).map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setSelectedColor(color)}
+                  className={cn(
+                    "w-6 h-6 rounded-full transition-all",
+                    selectedColor === color && "ring-2 ring-offset-2 ring-offset-background ring-foreground"
+                  )}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={!newHabit.trim()}
+                className="flex-1 py-2 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50 text-sm"
+              >
+                Add Habit
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAdding(false)}
+                className="px-4 py-2 rounded-xl bg-secondary text-secondary-foreground hover:bg-accent transition-all text-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

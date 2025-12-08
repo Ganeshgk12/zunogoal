@@ -2,24 +2,31 @@ import React, { useEffect, useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { Trophy, X } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { useSoundEffects } from '@/hooks/useSoundEffects';
 
 const CONFETTI_COLORS = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE', '#FF2D55'];
 
 export function CelebrationPopup() {
   const { showCelebration, celebrationBadge, dismissCelebration } = useApp();
-  const [confetti, setConfetti] = useState<{ id: number; x: number; color: string; delay: number }[]>([]);
+  const [confetti, setConfetti] = useState<{ id: number; x: number; color: string; delay: number; size: number }[]>([]);
+  const { playCelebration } = useSoundEffects();
 
   useEffect(() => {
     if (showCelebration) {
-      const pieces = Array.from({ length: 50 }, (_, i) => ({
+      // Play celebration sound
+      playCelebration();
+      
+      // Generate confetti
+      const pieces = Array.from({ length: 80 }, (_, i) => ({
         id: i,
         x: Math.random() * 100,
         color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
         delay: Math.random() * 2,
+        size: Math.random() * 8 + 4,
       }));
       setConfetti(pieces);
     }
-  }, [showCelebration]);
+  }, [showCelebration, playCelebration]);
 
   if (!showCelebration || !celebrationBadge) return null;
 
@@ -33,11 +40,15 @@ export function CelebrationPopup() {
       {confetti.map((piece) => (
         <div
           key={piece.id}
-          className="confetti-piece"
+          className="absolute rounded-sm animate-confetti-fall"
           style={{
             left: `${piece.x}%`,
+            top: '-20px',
             backgroundColor: piece.color,
+            width: `${piece.size}px`,
+            height: `${piece.size}px`,
             animationDelay: `${piece.delay}s`,
+            animationDuration: `${2 + Math.random() * 2}s`,
           }}
         />
       ))}

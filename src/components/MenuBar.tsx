@@ -32,12 +32,19 @@ export function MenuBar() {
 
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
 
+  const formatTimeWithSeconds = (date: Date) => {
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const seconds = date.getSeconds().toString().padStart(2, '0');
+    return `${hours}:${minutes}:${seconds}`;
+  };
+
   return (
     <div className="fixed top-0 left-0 right-0 h-8 menubar z-50 flex items-center justify-between px-4 text-sm">
       <div className="flex items-center gap-4">
         <span className="font-semibold text-foreground">Productivity</span>
         <span className="text-muted-foreground hidden sm:block">
-          {format(currentTime, 'EEEE, MMMM d')}
+          {format(currentTime, 'EEEE, MMMM d, yyyy')}
         </span>
       </div>
 
@@ -97,9 +104,9 @@ export function MenuBar() {
           <ThemeIcon className="w-4 h-4" />
         </button>
 
-        {/* Time */}
-        <span className="text-foreground font-medium tabular-nums">
-          {format(currentTime, 'HH:mm')}
+        {/* Time with seconds */}
+        <span className="text-foreground font-medium tabular-nums font-mono text-xs sm:text-sm">
+          {formatTimeWithSeconds(currentTime)}
         </span>
       </div>
     </div>

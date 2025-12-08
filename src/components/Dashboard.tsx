@@ -9,9 +9,11 @@ import { NotesView } from './NotesView';
 import { StatsView } from './StatsView';
 import { SettingsView } from './SettingsView';
 import { CelebrationPopup } from './CelebrationPopup';
+import { HabitTracker } from './HabitTracker';
+import { QuotesWidget } from './QuotesWidget';
 
 export function Dashboard() {
-  const { currentView, setCurrentView, setTheme, addTask, selectedDate } = useApp();
+  const { currentView, setCurrentView, setTheme } = useApp();
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -24,10 +26,12 @@ export function Dashboard() {
       switch (e.key.toLowerCase()) {
         case 'n':
           setCurrentView('calendar');
-          // The popup will open when clicking on today in calendar
           break;
         case 'f':
           setCurrentView('focus');
+          break;
+        case 'h':
+          setCurrentView('habits');
           break;
         case 'd':
           const root = document.documentElement;
@@ -47,10 +51,24 @@ export function Dashboard() {
         return <CalendarView />;
       case 'tasks':
         return <TasksView />;
+      case 'habits':
+        return (
+          <div className="max-w-2xl mx-auto space-y-6">
+            <h1 className="text-2xl font-bold text-foreground mb-6">Habit Tracker</h1>
+            <HabitTracker />
+          </div>
+        );
       case 'focus':
         return <FocusView />;
       case 'notes':
         return <NotesView />;
+      case 'quotes':
+        return (
+          <div className="max-w-2xl mx-auto space-y-6">
+            <h1 className="text-2xl font-bold text-foreground mb-6">Daily Inspiration</h1>
+            <QuotesWidget />
+          </div>
+        );
       case 'stats':
         return <StatsView />;
       case 'settings':
