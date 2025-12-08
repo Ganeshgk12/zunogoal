@@ -56,7 +56,7 @@ export function Dock() {
 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
-      <div className="dock px-2 sm:px-3 py-2 flex items-end gap-0.5 sm:gap-1">
+      <div className="dock px-3 sm:px-4 py-2 pb-3 flex items-end gap-1 sm:gap-2">
         {dockItems.map((item, index) => {
           const Icon = item.icon;
           const isActive = currentView === item.id;
@@ -70,8 +70,7 @@ export function Dock() {
               onClick={() => handleClick(item.id)}
               onMouseEnter={() => setHoveredId(item.id)}
               onMouseLeave={() => setHoveredId(null)}
-              className="relative flex flex-col items-center dock-item-container"
-              title={item.label}
+              className="relative flex flex-col items-center dock-item-container group"
               style={{
                 transform: `scale(${scale}) translateY(${translateY}px)`,
                 transition: 'transform 0.15s cubic-bezier(0.25, 0.1, 0.25, 1)',
@@ -80,7 +79,7 @@ export function Dock() {
             >
               <div 
                 className={cn(
-                  'w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-gradient-to-br shadow-lg transition-all',
+                  'w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl flex items-center justify-center bg-gradient-to-br shadow-lg transition-all',
                   item.color,
                   isActive && 'shadow-glow ring-2 ring-primary-foreground/30',
                   isClicked && 'dock-bounce'
@@ -89,18 +88,28 @@ export function Dock() {
                 <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary-foreground" />
               </div>
               
-              {/* Active indicator dot */}
-              {isActive && (
-                <div className="absolute -bottom-1 w-1 h-1 rounded-full bg-foreground/60" />
-              )}
-              
-              {/* Tooltip */}
+              {/* Label under icon */}
               <span className={cn(
-                "absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-foreground text-background text-xs font-medium transition-opacity pointer-events-none whitespace-nowrap",
-                hoveredId === item.id ? "opacity-100" : "opacity-0"
+                "text-[9px] sm:text-[10px] text-foreground/70 font-medium mt-1 transition-all",
+                isActive && "text-foreground",
+                hoveredId === item.id && "text-foreground"
               )}>
                 {item.label}
               </span>
+              
+              {/* Active indicator dot */}
+              {isActive && (
+                <div className="absolute -bottom-0.5 w-1 h-1 rounded-full bg-primary" />
+              )}
+              
+              {/* Hover tooltip with reflection effect */}
+              <div className={cn(
+                "absolute -top-10 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-foreground/90 backdrop-blur-md text-background text-xs font-medium transition-all pointer-events-none whitespace-nowrap shadow-lg",
+                hoveredId === item.id ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+              )}>
+                {item.label}
+                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-foreground/90 rotate-45" />
+              </div>
             </button>
           );
         })}

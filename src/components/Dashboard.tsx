@@ -11,6 +11,7 @@ import { SettingsView } from './SettingsView';
 import { CelebrationPopup } from './CelebrationPopup';
 import { HabitTracker } from './HabitTracker';
 import { QuotesWidget } from './QuotesWidget';
+import { WeatherWidget } from './WeatherWidget';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme } = useApp();
@@ -67,6 +68,10 @@ export function Dashboard() {
           <div className="max-w-2xl mx-auto space-y-6">
             <h1 className="text-2xl font-bold text-foreground mb-6">Daily Inspiration</h1>
             <QuotesWidget />
+            <div className="mt-6">
+              <h2 className="text-lg font-semibold text-foreground mb-4">Weather</h2>
+              <WeatherWidget />
+            </div>
           </div>
         );
       case 'stats':
