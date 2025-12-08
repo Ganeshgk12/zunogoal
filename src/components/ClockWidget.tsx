@@ -80,74 +80,138 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
   };
 
   const renderAnalogClock = () => {
-    const secondDeg = (currentTime.getSeconds() / 60) * 360;
-    const minuteDeg = ((currentTime.getMinutes() + currentTime.getSeconds() / 60) / 60) * 360;
-    const hourDeg = ((currentTime.getHours() % 12 + currentTime.getMinutes() / 60) / 12) * 360;
+    const seconds = currentTime.getSeconds();
+    const minutes = currentTime.getMinutes();
+    const hours = currentTime.getHours() % 12;
+    
+    const secondDeg = (seconds / 60) * 360;
+    const minuteDeg = ((minutes + seconds / 60) / 60) * 360;
+    const hourDeg = ((hours + minutes / 60) / 12) * 360;
 
     const isMinimal = settings.style === 'minimal';
     const isClassic = settings.style === 'classic';
     const isModern = settings.style === 'modern';
 
+    const clockSize = isClassic ? 120 : 112;
+    const radius = clockSize / 2;
+
     return (
-      <div className={cn(
-        "relative rounded-full flex items-center justify-center",
-        isMinimal && "w-28 h-28 bg-card border-2 border-border",
-        isClassic && "w-32 h-32 bg-gradient-to-br from-card to-secondary border-4 border-border shadow-lg",
-        isModern && "w-28 h-28 bg-gradient-to-br from-ios-blue/20 to-ios-purple/20 border-2 border-primary/30"
-      )}>
+      <div 
+        className={cn(
+          "relative rounded-full flex items-center justify-center",
+          isMinimal && "bg-card border-2 border-border",
+          isClassic && "bg-gradient-to-br from-card to-secondary border-4 border-border shadow-lg",
+          isModern && "bg-gradient-to-br from-ios-blue/20 to-ios-purple/20 border-2 border-primary/30"
+        )}
+        style={{ width: clockSize, height: clockSize }}
+      >
         {/* Clock face markers */}
-        {isClassic && Array.from({ length: 12 }, (_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-3 bg-foreground rounded-full"
-            style={{
-              transform: `rotate(${i * 30}deg) translateY(-52px)`,
-              transformOrigin: 'center center',
-            }}
-          />
-        ))}
-        {isModern && Array.from({ length: 4 }, (_, i) => (
-          <div
-            key={i}
-            className="absolute w-1.5 h-1.5 bg-primary rounded-full"
-            style={{
-              transform: `rotate(${i * 90}deg) translateY(-48px)`,
-              transformOrigin: 'center center',
-            }}
-          />
-        ))}
+        {isClassic && Array.from({ length: 12 }, (_, i) => {
+          const angle = (i * 30 - 90) * (Math.PI / 180);
+          const markerRadius = radius - 12;
+          const x = Math.cos(angle) * markerRadius;
+          const y = Math.sin(angle) * markerRadius;
+          return (
+            <div
+              key={i}
+              className="absolute w-1 h-3 bg-foreground rounded-full"
+              style={{
+                left: `calc(50% + ${x}px - 2px)`,
+                top: `calc(50% + ${y}px - 6px)`,
+                transform: `rotate(${i * 30}deg)`,
+              }}
+            />
+          );
+        })}
+        
+        {isMinimal && Array.from({ length: 12 }, (_, i) => {
+          const angle = (i * 30 - 90) * (Math.PI / 180);
+          const markerRadius = radius - 8;
+          const x = Math.cos(angle) * markerRadius;
+          const y = Math.sin(angle) * markerRadius;
+          const isHour = i % 3 === 0;
+          return (
+            <div
+              key={i}
+              className={cn(
+                "absolute rounded-full bg-foreground",
+                isHour ? "w-1.5 h-1.5" : "w-1 h-1"
+              )}
+              style={{
+                left: `calc(50% + ${x}px - ${isHour ? 3 : 2}px)`,
+                top: `calc(50% + ${y}px - ${isHour ? 3 : 2}px)`,
+              }}
+            />
+          );
+        })}
+        
+        {isModern && Array.from({ length: 4 }, (_, i) => {
+          const angle = (i * 90 - 90) * (Math.PI / 180);
+          const markerRadius = radius - 10;
+          const x = Math.cos(angle) * markerRadius;
+          const y = Math.sin(angle) * markerRadius;
+          return (
+            <div
+              key={i}
+              className="absolute w-2 h-2 bg-primary rounded-full"
+              style={{
+                left: `calc(50% + ${x}px - 4px)`,
+                top: `calc(50% + ${y}px - 4px)`,
+              }}
+            />
+          );
+        })}
 
         {/* Hour hand */}
         <div
           className={cn(
-            "absolute origin-bottom rounded-full",
-            isMinimal && "w-1 h-8 bg-foreground",
-            isClassic && "w-1.5 h-10 bg-foreground",
-            isModern && "w-1 h-8 bg-primary"
+            "absolute rounded-full",
+            isMinimal && "w-1 bg-foreground",
+            isClassic && "w-1.5 bg-foreground",
+            isModern && "w-1 bg-primary"
           )}
-          style={{ transform: `rotate(${hourDeg}deg) translateY(-50%)` }}
+          style={{ 
+            height: isClassic ? 32 : 28,
+            transformOrigin: 'bottom center',
+            transform: `rotate(${hourDeg}deg)`,
+            bottom: '50%',
+            left: 'calc(50% - 2px)',
+          }}
         />
         
         {/* Minute hand */}
         <div
           className={cn(
-            "absolute origin-bottom rounded-full",
-            isMinimal && "w-0.5 h-10 bg-foreground",
-            isClassic && "w-1 h-12 bg-foreground",
-            isModern && "w-0.5 h-10 bg-primary"
+            "absolute rounded-full",
+            isMinimal && "w-0.5 bg-foreground",
+            isClassic && "w-1 bg-foreground",
+            isModern && "w-0.5 bg-primary"
           )}
-          style={{ transform: `rotate(${minuteDeg}deg) translateY(-50%)` }}
+          style={{ 
+            height: isClassic ? 40 : 36,
+            transformOrigin: 'bottom center',
+            transform: `rotate(${minuteDeg}deg)`,
+            bottom: '50%',
+            left: 'calc(50% - 1px)',
+          }}
         />
         
         {/* Second hand */}
         <div
           className={cn(
-            "absolute origin-bottom rounded-full transition-transform",
-            isMinimal && "w-0.5 h-12 bg-ios-red",
-            isClassic && "w-0.5 h-14 bg-ios-red",
-            isModern && "w-0.5 h-12 bg-ios-orange"
+            "absolute rounded-full",
+            isMinimal && "w-0.5 bg-ios-red",
+            isClassic && "w-0.5 bg-ios-red",
+            isModern && "w-0.5 bg-ios-orange"
           )}
-          style={{ transform: `rotate(${secondDeg}deg) translateY(-50%)` }}
+          style={{ 
+            height: isClassic ? 48 : 44,
+            transformOrigin: 'bottom center',
+            transform: `rotate(${secondDeg}deg)`,
+            bottom: '50%',
+            left: 'calc(50% - 1px)',
+            transition: 'none',
+          }}
         />
         
         {/* Center dot */}
@@ -156,7 +220,12 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
           isMinimal && "w-2 h-2 bg-foreground",
           isClassic && "w-3 h-3 bg-foreground",
           isModern && "w-2 h-2 bg-primary"
-        )} />
+        )} 
+        style={{
+          left: 'calc(50% - 4px)',
+          top: 'calc(50% - 4px)',
+        }}
+        />
       </div>
     );
   };

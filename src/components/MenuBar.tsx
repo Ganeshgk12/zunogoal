@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
 import { format } from 'date-fns';
+import { BatteryIndicator } from './BatteryIndicator';
 
 export function MenuBar() {
   const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
@@ -48,7 +49,7 @@ export function MenuBar() {
         </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 sm:gap-4">
         {/* Today's Focus */}
         <div className="hidden md:flex items-center gap-2">
           {isEditingFocus ? (
@@ -81,6 +82,9 @@ export function MenuBar() {
             </button>
           )}
         </div>
+
+        {/* Battery Indicator */}
+        <BatteryIndicator />
 
         {/* Streak */}
         {streakData.currentStreak > 0 && (
