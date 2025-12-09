@@ -449,9 +449,9 @@ export function MonthlyPlanTemplates({ onClose }: MonthlyPlanTemplatesProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-16 overflow-y-auto">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={onClose} />
       
-      <div className="relative bg-card rounded-3xl shadow-2xl w-full max-w-2xl mb-24 overflow-hidden animate-scale-in">
+      <div className="relative rounded-3xl shadow-2xl w-full max-w-2xl mb-24 overflow-hidden animate-scale-in bg-background/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-border/50">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
           <div className="flex items-center gap-3">
