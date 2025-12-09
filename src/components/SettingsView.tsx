@@ -1,13 +1,19 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard } from 'lucide-react';
+import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from './ConfirmDialog';
+import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
+import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 
 export function SettingsView() {
-  const { user, theme, setTheme, logout, tasks, notes, focusSessions, badges, dailyGoals, streakData } = useApp();
+  const { 
+    user, theme, setTheme, logout, tasks, notes, focusSessions, badges, dailyGoals, streakData,
+    visualTheme, setVisualTheme, hapticIntensity, setHapticIntensity
+  } = useApp();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const { triggerHaptic } = useHapticFeedback(hapticIntensity);
 
   const themes: { id: 'light' | 'dark' | 'system'; label: string; icon: React.ElementType }[] = [
     { id: 'light', label: 'Light', icon: Sun },
@@ -48,7 +54,6 @@ export function SettingsView() {
           setImportError('Unsupported backup version');
           return;
         }
-        // For now, just show success - full import would need more context handling
         setImportError('Import feature coming soon! For now, your data is stored locally.');
       } catch {
         setImportError('Invalid backup file');
@@ -58,11 +63,38 @@ export function SettingsView() {
     event.target.value = '';
   };
 
+  const handleVisualThemeChange = (newTheme: VisualTheme) => {
+    setVisualTheme(newTheme);
+    triggerHaptic();
+  };
+
+  const handleHapticChange = (intensity: HapticIntensity) => {
+    setHapticIntensity(intensity);
+    // Trigger a preview haptic with the new intensity
+    if (intensity !== 'off' && 'vibrate' in navigator) {
+      const duration = intensity === 'light' ? 5 : intensity === 'strong' ? 30 : 15;
+      navigator.vibrate(duration);
+    }
+  };
+
   const shortcuts = [
     { key: 'N', action: 'Add new task for today' },
     { key: 'F', action: 'Open Focus mode' },
     { key: 'D', action: 'Toggle dark/light mode' },
   ];
+
+  const getThemePreviewGradient = (themeId: VisualTheme) => {
+    switch (themeId) {
+      case 'liquid-glass':
+        return 'linear-gradient(135deg, hsl(200, 80%, 65%), hsl(260, 70%, 60%), hsl(320, 70%, 65%))';
+      case 'aurora':
+        return 'linear-gradient(135deg, hsl(160, 70%, 60%), hsl(200, 60%, 55%), hsl(280, 50%, 60%))';
+      case 'neon':
+        return 'linear-gradient(135deg, hsl(320, 80%, 50%), hsl(260, 70%, 55%), hsl(200, 80%, 50%))';
+      default:
+        return 'linear-gradient(135deg, hsl(211, 60%, 70%), hsl(280, 60%, 70%), hsl(330, 60%, 75%))';
+    }
+  };
 
   return (
     <div className="animate-fade-in max-w-2xl mx-auto space-y-6">
@@ -89,7 +121,40 @@ export function SettingsView() {
         </button>
       </div>
 
-      {/* Theme */}
+      {/* Visual Theme */}
+      <div className="ios-card p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <Sparkles className="w-5 h-5 text-ios-pink" />
+          <h3 className="font-semibold text-foreground">Visual Theme</h3>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {VISUAL_THEMES.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => handleVisualThemeChange(t.id)}
+              className={cn(
+                'relative flex flex-col p-4 rounded-xl transition-all overflow-hidden',
+                visualTheme === t.id
+                  ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
+                  : 'bg-secondary hover:bg-accent'
+              )}
+            >
+              {/* Theme preview gradient */}
+              <div 
+                className="absolute inset-0 opacity-30"
+                style={{ background: getThemePreviewGradient(t.id) }}
+              />
+              <div className="relative z-10">
+                <span className="text-sm font-semibold text-foreground">{t.name}</span>
+                <span className="text-xs text-muted-foreground block mt-1">{t.description}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Light/Dark Mode */}
       <div className="ios-card p-6">
         <div className="flex items-center gap-3 mb-4">
           <Palette className="w-5 h-5 text-ios-purple" />
@@ -102,7 +167,10 @@ export function SettingsView() {
             return (
               <button
                 key={t.id}
-                onClick={() => setTheme(t.id)}
+                onClick={() => {
+                  setTheme(t.id);
+                  triggerHaptic();
+                }}
                 className={cn(
                   'flex flex-col items-center gap-2 p-4 rounded-xl transition-all',
                   theme === t.id
@@ -116,6 +184,34 @@ export function SettingsView() {
             );
           })}
         </div>
+      </div>
+
+      {/* Haptic Feedback */}
+      <div className="ios-card p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <Vibrate className="w-5 h-5 text-ios-orange" />
+          <h3 className="font-semibold text-foreground">Haptic Feedback</h3>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2">
+          {HAPTIC_OPTIONS.map((option) => (
+            <button
+              key={option.id}
+              onClick={() => handleHapticChange(option.id)}
+              className={cn(
+                'flex flex-col items-center gap-1 p-3 rounded-xl transition-all',
+                hapticIntensity === option.id
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-secondary text-foreground hover:bg-accent'
+              )}
+            >
+              <span className="text-sm font-medium">{option.name}</span>
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground mt-3 text-center">
+          Haptic feedback works on supported mobile devices
+        </p>
       </div>
 
       {/* Data Management */}

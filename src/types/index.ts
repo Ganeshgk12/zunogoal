@@ -1,3 +1,6 @@
+export type VisualTheme = 'default' | 'liquid-glass' | 'aurora' | 'neon';
+export type HapticIntensity = 'off' | 'light' | 'medium' | 'strong';
+
 export interface User {
   id: string;
   name: string;
@@ -5,6 +8,8 @@ export interface User {
   theme: 'light' | 'dark' | 'system';
   todaysFocus: string;
   clockWidget?: ClockWidgetSettings;
+  visualTheme?: VisualTheme;
+  hapticIntensity?: HapticIntensity;
 }
 
 export interface Task {
@@ -106,3 +111,17 @@ export const PRIORITY_COLORS = {
   medium: '#FF9500',
   high: '#FF3B30',
 } as const;
+
+export const VISUAL_THEMES: { id: VisualTheme; name: string; description: string }[] = [
+  { id: 'default', name: 'Classic', description: 'Clean macOS-inspired design' },
+  { id: 'liquid-glass', name: 'Liquid Glass', description: 'iOS 26 inspired transparency' },
+  { id: 'aurora', name: 'Aurora', description: 'Northern lights gradient theme' },
+  { id: 'neon', name: 'Neon', description: 'Cyberpunk neon glow effects' },
+];
+
+export const HAPTIC_OPTIONS: { id: HapticIntensity; name: string; duration: number }[] = [
+  { id: 'off', name: 'Off', duration: 0 },
+  { id: 'light', name: 'Light', duration: 5 },
+  { id: 'medium', name: 'Medium', duration: 15 },
+  { id: 'strong', name: 'Strong', duration: 30 },
+];

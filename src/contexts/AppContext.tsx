@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, TASK_COLORS, Habit, HabitCompletion, ClockWidgetSettings } from '@/types';
+import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, TASK_COLORS, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -46,6 +46,12 @@ interface AppContextType {
   theme: 'light' | 'dark' | 'system';
   setTheme: (theme: 'light' | 'dark' | 'system') => void;
   
+  visualTheme: VisualTheme;
+  setVisualTheme: (theme: VisualTheme) => void;
+  
+  hapticIntensity: HapticIntensity;
+  setHapticIntensity: (intensity: HapticIntensity) => void;
+  
   todaysFocus: string;
   setTodaysFocus: (focus: string) => void;
   
@@ -63,6 +69,8 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
   USER_ID: 'productivity_user_id',
+  VISUAL_THEME: 'productivity_visual_theme',
+  HAPTIC_INTENSITY: 'productivity_haptic_intensity',
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -80,6 +88,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [celebrationBadge, setCelebrationBadge] = useState<Badge | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('system');
+  const [visualTheme, setVisualThemeState] = useState<VisualTheme>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.VISUAL_THEME);
+    return (saved as VisualTheme) || 'default';
+  });
+  const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.HAPTIC_INTENSITY);
+    return (saved as HapticIntensity) || 'medium';
+  });
 
   // Load all user data from Supabase
   const loadUserData = useCallback(async (userId: string) => {
@@ -286,6 +302,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, [theme]);
+
+  // Apply visual theme
+  useEffect(() => {
+    const root = window.document.documentElement;
+    // Remove all visual theme classes
+    root.classList.remove('theme-liquid-glass', 'theme-aurora', 'theme-neon');
+    
+    if (visualTheme !== 'default') {
+      root.classList.add(`theme-${visualTheme}`);
+    }
+    
+    localStorage.setItem(STORAGE_KEYS.VISUAL_THEME, visualTheme);
+  }, [visualTheme]);
+
+  // Save haptic intensity
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.HAPTIC_INTENSITY, hapticIntensity);
+  }, [hapticIntensity]);
+
+  const setVisualTheme = (theme: VisualTheme) => {
+    setVisualThemeState(theme);
+  };
+
+  const setHapticIntensity = (intensity: HapticIntensity) => {
+    setHapticIntensityState(intensity);
+  };
 
   // Calculate streak data
   const streakData = React.useMemo((): StreakData => {
@@ -797,6 +839,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       streakData,
       theme,
       setTheme,
+      visualTheme,
+      setVisualTheme,
+      hapticIntensity,
+      setHapticIntensity,
       todaysFocus: user?.todaysFocus || '',
       setTodaysFocus,
       showCelebration,
