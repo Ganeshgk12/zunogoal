@@ -18,26 +18,25 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
   const { user, updateClockWidget } = useApp();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-
-  // Debug: log user clockWidget settings
-  console.log('ClockWidget - user?.clockWidget:', user?.clockWidget);
-
-  // Get settings from user, ensuring type safety
-  const clockType = (user?.clockWidget?.type || 'digital') as 'digital' | 'analog';
-  const clockStyle = (user?.clockWidget?.style || 'modern') as string;
   
-  console.log('ClockWidget - clockType:', clockType, 'clockStyle:', clockStyle);
-  
-  // Validate that the style is valid for the current type
-  const validStyles = CLOCK_STYLES[clockType];
-  const validatedStyle = validStyles.includes(clockStyle as any) ? clockStyle : validStyles[0];
+  // Use local state for clock settings with fallback
+  const [localSettings, setLocalSettings] = useState<ClockWidgetSettings>({
+    enabled: true,
+    type: 'digital',
+    style: 'modern',
+  });
 
-  console.log('ClockWidget - validatedStyle:', validatedStyle);
+  // Sync local settings with user settings when user loads
+  useEffect(() => {
+    if (user?.clockWidget) {
+      setLocalSettings(user.clockWidget);
+    }
+  }, [user?.clockWidget]);
 
-  const settings: ClockWidgetSettings = {
-    enabled: user?.clockWidget?.enabled ?? true,
-    type: clockType,
-    style: validatedStyle as 'modern' | 'minimal' | 'classic' | 'neon' | 'retro',
+  // Handler to update settings both locally and in DB
+  const handleUpdateSettings = (newSettings: ClockWidgetSettings) => {
+    setLocalSettings(newSettings); // Update local state immediately
+    updateClockWidget(newSettings); // Update DB
   };
 
   useEffect(() => {
@@ -55,7 +54,7 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
   const { hours, minutes, seconds } = formatTime(currentTime);
 
   const renderDigitalClock = () => {
-    switch (settings.style) {
+    switch (localSettings.style) {
       case 'minimal':
         return (
           <div className="font-light text-4xl tabular-nums text-foreground tracking-tight">
@@ -103,9 +102,9 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
     const minuteDeg = ((minutes + seconds / 60) / 60) * 360;
     const hourDeg = ((hours + minutes / 60) / 12) * 360;
 
-    const isMinimal = settings.style === 'minimal';
-    const isClassic = settings.style === 'classic';
-    const isModern = settings.style === 'modern';
+    const isMinimal = localSettings.style === 'minimal';
+    const isClassic = localSettings.style === 'classic';
+    const isModern = localSettings.style === 'modern';
 
     const clockSize = isClassic ? 120 : 112;
     const radius = clockSize / 2;
@@ -267,7 +266,7 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
       )}
 
       <div className="flex flex-col items-center justify-center py-2">
-        {settings.type === 'digital' ? renderDigitalClock() : renderAnalogClock()}
+        {localSettings.type === 'digital' ? renderDigitalClock() : renderAnalogClock()}
         
         <div className="mt-2 text-sm text-muted-foreground">
           {currentTime.toLocaleDateString('en-US', { 
@@ -289,15 +288,15 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
                   <button
                     key={type}
                     onClick={() => {
-                      updateClockWidget({ 
-                        enabled: settings.enabled,
+                      handleUpdateSettings({ 
+                        enabled: localSettings.enabled,
                         type: type, 
                         style: defaultStyle as 'modern' | 'minimal' | 'classic' | 'neon' | 'retro'
                       });
                     }}
                     className={cn(
                       "flex-1 py-2 rounded-lg text-sm font-medium transition-all",
-                      settings.type === type 
+                      localSettings.type === type 
                         ? "bg-primary text-primary-foreground" 
                         : "bg-secondary text-secondary-foreground hover:bg-accent"
                     )}
@@ -312,19 +311,19 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-2 block">Style</label>
             <div className="grid grid-cols-2 gap-2">
-              {CLOCK_STYLES[settings.type].map((style) => (
+              {CLOCK_STYLES[localSettings.type].map((style) => (
                 <button
                   key={style}
                   onClick={() => {
-                    updateClockWidget({ 
-                      enabled: settings.enabled,
-                      type: settings.type,
+                    handleUpdateSettings({ 
+                      enabled: localSettings.enabled,
+                      type: localSettings.type,
                       style: style as 'modern' | 'minimal' | 'classic' | 'neon' | 'retro'
                     });
                   }}
                   className={cn(
                     "py-2 rounded-lg text-sm font-medium transition-all",
-                    settings.style === style 
+                    localSettings.style === style 
                       ? "bg-primary text-primary-foreground" 
                       : "bg-secondary text-secondary-foreground hover:bg-accent"
                   )}
