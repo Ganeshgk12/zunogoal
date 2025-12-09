@@ -25,14 +25,14 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [color, setColor] = useState(TASK_COLORS[0]);
-  const [category, setCategory] = useState('');
+  const [tag, setTag] = useState('');
 
   const resetForm = () => {
     setTitle('');
     setDescription('');
     setPriority('medium');
     setColor(TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)]);
-    setCategory('');
+    setTag('');
     setShowAddForm(false);
     setEditingTask(null);
   };
@@ -47,7 +47,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         description: description.trim(),
         priority,
         color,
-        category: category.trim(),
+        tag: tag.trim(),
       });
     } else {
       addTask({
@@ -57,7 +57,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         completed: false,
         priority,
         color,
-        category: category.trim(),
+        tag: tag.trim(),
       });
     }
     resetForm();
@@ -68,8 +68,8 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
     setTitle(task.title);
     setDescription(task.description || '');
     setPriority(task.priority);
-    setColor(task.color);
-    setCategory(task.category || '');
+    setColor(task.color || TASK_COLORS[0]);
+    setTag(task.tag || '');
     setShowAddForm(true);
   };
 
@@ -132,7 +132,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                       <div className="flex items-center gap-2">
                         <div
                           className="w-2 h-2 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: task.color }}
+                          style={{ backgroundColor: task.color || TASK_COLORS[0] }}
                         />
                         <span className={cn(
                           'font-medium text-foreground truncate',
@@ -159,9 +159,9 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                         >
                           {task.priority}
                         </span>
-                        {task.category && (
+                        {task.tag && (
                           <span className="text-xs text-muted-foreground">
-                            {task.category}
+                            {task.tag}
                           </span>
                         )}
                       </div>
@@ -220,9 +220,9 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                 <div>
                   <input
                     type="text"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    placeholder="Category (optional)"
+                    value={tag}
+                    onChange={(e) => setTag(e.target.value)}
+                    placeholder="Tag (optional)"
                     className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
