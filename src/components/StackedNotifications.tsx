@@ -110,9 +110,9 @@ export function StackedNotifications() {
     setExpandSwipeCurrentY(0);
   };
 
-  // Individual item swipe (horizontal) - only when expanded
+  // Individual item swipe (horizontal) - works in both expanded and collapsed states
   const handleTouchStart = (id: string, e: React.TouchEvent) => {
-    if (animatingOut || !isExpanded) return;
+    if (animatingOut) return;
     e.stopPropagation();
     setSwipingId(id);
     setSwipeStartX(e.touches[0].clientX);
@@ -121,6 +121,7 @@ export function StackedNotifications() {
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!swipingId || animatingOut) return;
+    e.stopPropagation();
     const diff = e.touches[0].clientX - swipeStartX;
     setCurrentSwipeX(diff);
   };
@@ -138,8 +139,9 @@ export function StackedNotifications() {
 
   // Mouse events for desktop
   const handleMouseDown = (id: string, e: React.MouseEvent) => {
-    if (animatingOut || !isExpanded) return;
+    if (animatingOut) return;
     e.preventDefault();
+    e.stopPropagation();
     setSwipingId(id);
     setSwipeStartX(e.clientX);
     setCurrentSwipeX(0);
@@ -192,12 +194,30 @@ export function StackedNotifications() {
   const displayNotifications = isExpanded ? visibleNotifications : visibleNotifications.slice(0, 5);
   const remainingCount = isExpanded ? 0 : Math.max(0, visibleNotifications.length - 5);
 
-  const getStackedCardStyle = (index: number) => {
+  const getStackedCardStyle = (notification: NotificationItem, index: number) => {
+    const isAnimating = animatingOut?.id === notification.id;
+    const isSwiping = swipingId === notification.id;
+    
+    let translateX = 0;
+    let opacity = Math.max(0.5, 1 - index * 0.15);
+    let rotate = 0;
+    
+    if (isAnimating) {
+      translateX = animatingOut.direction === 'right' ? 400 : -400;
+      opacity = 0;
+      rotate = animatingOut.direction === 'right' ? 10 : -10;
+    } else if (isSwiping) {
+      translateX = currentSwipeX;
+      opacity = 1 - Math.abs(currentSwipeX) / 300;
+      rotate = currentSwipeX / 30;
+    }
+    
     return {
       top: `${index * 12}px`,
       zIndex: displayNotifications.length - index,
-      transform: `scale(${1 - index * 0.02})`,
-      opacity: Math.max(0.5, 1 - index * 0.15),
+      transform: `translateX(${translateX}px) scale(${1 - index * 0.02}) rotate(${rotate}deg)`,
+      opacity: Math.max(0.3, opacity),
+      transition: isAnimating || !isSwiping ? 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
     };
   };
 
@@ -237,18 +257,23 @@ export function StackedNotifications() {
       {/* Collapsed Stack View */}
       {!isExpanded && (
         <div 
-          className="relative cursor-pointer"
+          className="relative"
           style={{ height: `${Math.min(displayNotifications.length * 12 + 72, 140)}px` }}
-          onTouchStart={handleStackTouchStart}
-          onTouchMove={handleStackTouchMove}
-          onTouchEnd={handleStackTouchEnd}
-          onClick={toggleExpanded}
         >
           {displayNotifications.map((notification, index) => (
             <div
               key={notification.id}
-              className="absolute left-0 right-0 bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl p-4 shadow-lg pointer-events-none"
-              style={getStackedCardStyle(index)}
+              className={cn(
+                "absolute left-0 right-0 bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl p-4 shadow-lg select-none",
+                index === 0 ? "cursor-grab active:cursor-grabbing" : "pointer-events-none",
+                animatingOut?.id === notification.id && "pointer-events-none"
+              )}
+              style={getStackedCardStyle(notification, index)}
+              onTouchStart={index === 0 ? (e) => handleTouchStart(notification.id, e) : undefined}
+              onTouchMove={index === 0 ? handleTouchMove : undefined}
+              onTouchEnd={index === 0 ? handleTouchEnd : undefined}
+              onMouseDown={index === 0 ? (e) => handleMouseDown(notification.id, e) : undefined}
+              onClick={index === 0 && !swipingId ? toggleExpanded : undefined}
             >
               <div className="flex items-center gap-3">
                 <div className={cn(
@@ -356,7 +381,7 @@ export function StackedNotifications() {
       )}
 
       <p className="text-center text-xs text-muted-foreground mt-1 opacity-60">
-        {isExpanded ? 'Swipe left/right to dismiss' : 'Tap or swipe down to expand'}
+        {isExpanded ? 'Swipe left/right to dismiss' : 'Swipe left/right to dismiss • Tap to expand'}
       </p>
     </div>
   );
