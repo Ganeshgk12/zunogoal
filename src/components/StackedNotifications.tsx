@@ -59,7 +59,15 @@ export function StackedNotifications() {
 
   const visibleNotifications = notifications.filter(n => !dismissedIds.has(n.id));
 
+  // Haptic feedback for mobile devices
+  const triggerHapticFeedback = () => {
+    if ('vibrate' in navigator) {
+      navigator.vibrate(10); // Light haptic
+    }
+  };
+
   const dismissWithAnimation = (id: string, direction: 'left' | 'right') => {
+    triggerHapticFeedback();
     setAnimatingOut({ id, direction });
     setTimeout(() => {
       setDismissedIds(prev => new Set([...prev, id]));
