@@ -19,13 +19,20 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
+  // Debug: log user clockWidget settings
+  console.log('ClockWidget - user?.clockWidget:', user?.clockWidget);
+
   // Get settings from user, ensuring type safety
   const clockType = (user?.clockWidget?.type || 'digital') as 'digital' | 'analog';
   const clockStyle = (user?.clockWidget?.style || 'modern') as string;
   
+  console.log('ClockWidget - clockType:', clockType, 'clockStyle:', clockStyle);
+  
   // Validate that the style is valid for the current type
   const validStyles = CLOCK_STYLES[clockType];
   const validatedStyle = validStyles.includes(clockStyle as any) ? clockStyle : validStyles[0];
+
+  console.log('ClockWidget - validatedStyle:', validatedStyle);
 
   const settings: ClockWidgetSettings = {
     enabled: user?.clockWidget?.enabled ?? true,
