@@ -19,10 +19,18 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  const settings: ClockWidgetSettings = user?.clockWidget || {
-    enabled: true,
-    type: 'digital',
-    style: 'modern',
+  // Get settings from user, ensuring type safety
+  const clockType = (user?.clockWidget?.type || 'digital') as 'digital' | 'analog';
+  const clockStyle = (user?.clockWidget?.style || 'modern') as string;
+  
+  // Validate that the style is valid for the current type
+  const validStyles = CLOCK_STYLES[clockType];
+  const validatedStyle = validStyles.includes(clockStyle as any) ? clockStyle : validStyles[0];
+
+  const settings: ClockWidgetSettings = {
+    enabled: user?.clockWidget?.enabled ?? true,
+    type: clockType,
+    style: validatedStyle as 'modern' | 'minimal' | 'classic' | 'neon' | 'retro',
   };
 
   useEffect(() => {
@@ -268,24 +276,29 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-2 block">Type</label>
             <div className="flex gap-2">
-              {(['digital', 'analog'] as const).map((type) => (
-                <button
-                  key={type}
-                  onClick={() => updateClockWidget({ 
-                    ...settings, 
-                    type, 
-                    style: CLOCK_STYLES[type][0] as any 
-                  })}
-                  className={cn(
-                    "flex-1 py-2 rounded-lg text-sm font-medium transition-all",
-                    settings.type === type 
-                      ? "bg-primary text-primary-foreground" 
-                      : "bg-secondary text-secondary-foreground hover:bg-accent"
-                  )}
-                >
-                  {type.charAt(0).toUpperCase() + type.slice(1)}
-                </button>
-              ))}
+              {(['digital', 'analog'] as const).map((type) => {
+                const defaultStyle = CLOCK_STYLES[type][0];
+                return (
+                  <button
+                    key={type}
+                    onClick={() => {
+                      updateClockWidget({ 
+                        enabled: settings.enabled,
+                        type: type, 
+                        style: defaultStyle as 'modern' | 'minimal' | 'classic' | 'neon' | 'retro'
+                      });
+                    }}
+                    className={cn(
+                      "flex-1 py-2 rounded-lg text-sm font-medium transition-all",
+                      settings.type === type 
+                        ? "bg-primary text-primary-foreground" 
+                        : "bg-secondary text-secondary-foreground hover:bg-accent"
+                    )}
+                  >
+                    {type.charAt(0).toUpperCase() + type.slice(1)}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -295,7 +308,13 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
               {CLOCK_STYLES[settings.type].map((style) => (
                 <button
                   key={style}
-                  onClick={() => updateClockWidget({ ...settings, style: style as any })}
+                  onClick={() => {
+                    updateClockWidget({ 
+                      enabled: settings.enabled,
+                      type: settings.type,
+                      style: style as 'modern' | 'minimal' | 'classic' | 'neon' | 'retro'
+                    });
+                  }}
                   className={cn(
                     "py-2 rounded-lg text-sm font-medium transition-all",
                     settings.style === style 
