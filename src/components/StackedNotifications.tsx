@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format } from 'date-fns';
 import { CheckCircle2, Target, X } from 'lucide-react';
@@ -8,16 +8,23 @@ interface NotificationItem {
   id: string;
   type: 'task' | 'goal';
   title: string;
-  completed: boolean;
   priority?: 'low' | 'medium' | 'high';
+}
+
+interface AnimatingItem {
+  id: string;
+  direction: 'left' | 'right';
 }
 
 export function StackedNotifications() {
   const { tasks, dailyGoals, currentView } = useApp();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
+  const [animatingOut, setAnimatingOut] = useState<AnimatingItem | null>(null);
   const [swipingId, setSwipingId] = useState<string | null>(null);
-  const [swipeX, setSwipeX] = useState(0);
+  const [swipeStartX, setSwipeStartX] = useState(0);
+  const [currentSwipeX, setCurrentSwipeX] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const today = format(new Date(), 'yyyy-MM-dd');
 
@@ -28,24 +35,22 @@ export function StackedNotifications() {
     }
   }, [currentView]);
 
-  // Build notifications from today's tasks and goals
+  // Build notifications from today's INCOMPLETE tasks and goals only
   useEffect(() => {
-    const todayTasks = tasks.filter(t => t.date === today);
-    const todayGoals = dailyGoals.filter(g => g.date === today);
+    const todayTasks = tasks.filter(t => t.date === today && !t.completed);
+    const todayGoals = dailyGoals.filter(g => g.date === today && !g.completed);
 
     const items: NotificationItem[] = [
       ...todayTasks.map(t => ({
         id: t.id,
         type: 'task' as const,
         title: t.title,
-        completed: t.completed,
         priority: t.priority,
       })),
       ...todayGoals.map(g => ({
         id: g.id,
         type: 'goal' as const,
         title: g.text,
-        completed: g.completed,
       })),
     ];
 
@@ -54,88 +59,73 @@ export function StackedNotifications() {
 
   const visibleNotifications = notifications.filter(n => !dismissedIds.has(n.id));
 
+  const dismissWithAnimation = (id: string, direction: 'left' | 'right') => {
+    setAnimatingOut({ id, direction });
+    setTimeout(() => {
+      setDismissedIds(prev => new Set([...prev, id]));
+      setAnimatingOut(null);
+    }, 300);
+  };
+
   const handleTouchStart = (id: string, e: React.TouchEvent) => {
+    if (animatingOut) return;
     setSwipingId(id);
-    setSwipeX(e.touches[0].clientX);
+    setSwipeStartX(e.touches[0].clientX);
+    setCurrentSwipeX(0);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!swipingId) return;
-    const diff = e.touches[0].clientX - swipeX;
-    const card = document.getElementById(`notification-${swipingId}`);
-    if (card) {
-      card.style.transform = `translateX(${diff}px)`;
-      card.style.opacity = `${1 - Math.abs(diff) / 200}`;
-    }
+    if (!swipingId || animatingOut) return;
+    const diff = e.touches[0].clientX - swipeStartX;
+    setCurrentSwipeX(diff);
   };
 
-  const handleTouchEnd = (id: string, e: React.TouchEvent) => {
-    const card = document.getElementById(`notification-${id}`);
-    if (!card) return;
-
-    const transform = card.style.transform;
-    const match = transform.match(/translateX\((-?\d+)px\)/);
-    const offset = match ? parseInt(match[1]) : 0;
-
-    if (Math.abs(offset) > 100) {
-      // Dismiss the notification
-      setDismissedIds(prev => new Set([...prev, id]));
-    } else {
-      // Reset position
-      card.style.transform = 'translateX(0)';
-      card.style.opacity = '1';
+  const handleTouchEnd = () => {
+    if (!swipingId) return;
+    
+    if (Math.abs(currentSwipeX) > 80) {
+      dismissWithAnimation(swipingId, currentSwipeX > 0 ? 'right' : 'left');
     }
-
+    
     setSwipingId(null);
+    setCurrentSwipeX(0);
   };
 
   const handleMouseDown = (id: string, e: React.MouseEvent) => {
+    if (animatingOut) return;
+    e.preventDefault();
     setSwipingId(id);
-    setSwipeX(e.clientX);
+    setSwipeStartX(e.clientX);
+    setCurrentSwipeX(0);
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!swipingId) return;
-    const diff = e.clientX - swipeX;
-    const card = document.getElementById(`notification-${swipingId}`);
-    if (card) {
-      card.style.transform = `translateX(${diff}px)`;
-      card.style.opacity = `${1 - Math.abs(diff) / 200}`;
-    }
+    if (!swipingId || animatingOut) return;
+    const diff = e.clientX - swipeStartX;
+    setCurrentSwipeX(diff);
   };
 
-  const handleMouseUp = (id: string) => {
-    const card = document.getElementById(`notification-${id}`);
-    if (!card) return;
-
-    const transform = card.style.transform;
-    const match = transform.match(/translateX\((-?\d+)px\)/);
-    const offset = match ? parseInt(match[1]) : 0;
-
-    if (Math.abs(offset) > 100) {
-      setDismissedIds(prev => new Set([...prev, id]));
-    } else {
-      card.style.transform = 'translateX(0)';
-      card.style.opacity = '1';
+  const handleMouseUp = () => {
+    if (!swipingId) return;
+    
+    if (Math.abs(currentSwipeX) > 80) {
+      dismissWithAnimation(swipingId, currentSwipeX > 0 ? 'right' : 'left');
     }
-
+    
     setSwipingId(null);
+    setCurrentSwipeX(0);
   };
 
   const handleMouseLeave = () => {
-    if (swipingId) {
-      const card = document.getElementById(`notification-${swipingId}`);
-      if (card) {
-        card.style.transform = 'translateX(0)';
-        card.style.opacity = '1';
-      }
+    if (swipingId && !animatingOut) {
       setSwipingId(null);
+      setCurrentSwipeX(0);
     }
   };
 
   const dismissNotification = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setDismissedIds(prev => new Set([...prev, id]));
+    dismissWithAnimation(id, 'right');
   };
 
   if (visibleNotifications.length === 0) {
@@ -152,31 +142,54 @@ export function StackedNotifications() {
   const displayNotifications = visibleNotifications.slice(0, 5);
   const remainingCount = visibleNotifications.length - 5;
 
+  const getCardStyle = (notification: NotificationItem, index: number) => {
+    const isAnimating = animatingOut?.id === notification.id;
+    const isSwiping = swipingId === notification.id;
+    
+    let translateX = 0;
+    let opacity = 1;
+    let rotate = 0;
+    
+    if (isAnimating) {
+      translateX = animatingOut.direction === 'right' ? 400 : -400;
+      opacity = 0;
+      rotate = animatingOut.direction === 'right' ? 10 : -10;
+    } else if (isSwiping) {
+      translateX = currentSwipeX;
+      opacity = 1 - Math.abs(currentSwipeX) / 300;
+      rotate = currentSwipeX / 30;
+    }
+    
+    return {
+      top: `${index * 12}px`,
+      zIndex: displayNotifications.length - index,
+      transform: `translateX(${translateX}px) scale(${1 - index * 0.02}) rotate(${rotate}deg)`,
+      opacity: Math.max(0.3, opacity),
+      transition: isAnimating || !isSwiping ? 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
+    };
+  };
+
   return (
     <div 
+      ref={containerRef}
       className="relative w-full max-w-md mx-auto mb-6"
       onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
     >
-      <div className="relative" style={{ height: `${Math.min(displayNotifications.length * 16 + 80, 160)}px` }}>
+      <div className="relative" style={{ height: `${Math.min(displayNotifications.length * 12 + 72, 140)}px` }}>
         {displayNotifications.map((notification, index) => (
           <div
             key={notification.id}
-            id={`notification-${notification.id}`}
             className={cn(
-              "absolute left-0 right-0 bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl p-4 shadow-lg cursor-grab active:cursor-grabbing transition-all duration-200 select-none",
-              notification.completed && "opacity-60"
+              "absolute left-0 right-0 bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl p-4 shadow-lg cursor-grab active:cursor-grabbing select-none",
+              animatingOut?.id === notification.id && "pointer-events-none"
             )}
-            style={{
-              top: `${index * 16}px`,
-              zIndex: displayNotifications.length - index,
-              transform: `scale(${1 - index * 0.02})`,
-            }}
+            style={getCardStyle(notification, index)}
             onTouchStart={(e) => handleTouchStart(notification.id, e)}
             onTouchMove={handleTouchMove}
-            onTouchEnd={(e) => handleTouchEnd(notification.id, e)}
+            onTouchEnd={handleTouchEnd}
             onMouseDown={(e) => handleMouseDown(notification.id, e)}
-            onMouseUp={() => handleMouseUp(notification.id)}
           >
             <div className="flex items-center gap-3">
               <div className={cn(
@@ -188,17 +201,14 @@ export function StackedNotifications() {
                   : 'bg-accent/20 text-accent-foreground'
               )}>
                 {notification.type === 'task' ? (
-                  <CheckCircle2 className={cn("w-5 h-5", notification.completed && "text-green-500")} />
+                  <CheckCircle2 className="w-5 h-5" />
                 ) : (
-                  <Target className={cn("w-5 h-5", notification.completed && "text-green-500")} />
+                  <Target className="w-5 h-5" />
                 )}
               </div>
               
               <div className="flex-1 min-w-0">
-                <p className={cn(
-                  "text-sm font-medium text-foreground truncate",
-                  notification.completed && "line-through text-muted-foreground"
-                )}>
+                <p className="text-sm font-medium text-foreground truncate">
                   {notification.title}
                 </p>
                 <p className="text-xs text-muted-foreground">
