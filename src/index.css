@@ -140,35 +140,38 @@
      LIQUID GLASS THEME (iOS 26 Style)
      =============================== */
   .theme-liquid-glass {
-    --glass-bg: 0 0% 100% / 0.25;
-    --glass-border: 0 0% 100% / 0.4;
-    --glass-blur: 40px;
-    --dock-bg: 0 0% 100% / 0.35;
-    --dock-border: 0 0% 100% / 0.6;
-    --menubar-bg: 0 0% 100% / 0.3;
-    --card: 0 0% 100% / 0.25;
-    --secondary: 0 0% 100% / 0.15;
-    --muted: 0 0% 100% / 0.1;
-    --accent: 0 0% 100% / 0.2;
-    --glow-intensity: 0.3;
-    --wallpaper-start: 200 80% 65%;
-    --wallpaper-mid: 260 70% 60%;
-    --wallpaper-end: 320 70% 65%;
+    --glass-bg: 0 0% 100% / 0.18;
+    --glass-border: 0 0% 100% / 0.35;
+    --glass-blur: 60px;
+    --dock-bg: 0 0% 100% / 0.22;
+    --dock-border: 0 0% 100% / 0.45;
+    --menubar-bg: 0 0% 100% / 0.2;
+    --card: 0 0% 100% / 0.18;
+    --secondary: 0 0% 100% / 0.12;
+    --muted: 0 0% 100% / 0.08;
+    --accent: 0 0% 100% / 0.15;
+    --border: 0 0% 100% / 0.25;
+    --glow-intensity: 0.15;
+    --liquid-refraction: 1;
+    --wallpaper-start: 210 75% 68%;
+    --wallpaper-mid: 270 65% 62%;
+    --wallpaper-end: 330 70% 68%;
   }
 
   .dark.theme-liquid-glass {
-    --glass-bg: 220 20% 10% / 0.4;
-    --glass-border: 0 0% 100% / 0.15;
-    --dock-bg: 220 20% 8% / 0.5;
-    --dock-border: 0 0% 100% / 0.1;
-    --menubar-bg: 220 20% 8% / 0.4;
-    --card: 220 20% 15% / 0.4;
-    --secondary: 220 20% 20% / 0.3;
-    --muted: 220 20% 20% / 0.2;
-    --accent: 220 20% 25% / 0.3;
-    --wallpaper-start: 220 50% 20%;
-    --wallpaper-mid: 280 50% 25%;
-    --wallpaper-end: 320 50% 22%;
+    --glass-bg: 220 25% 8% / 0.35;
+    --glass-border: 0 0% 100% / 0.12;
+    --dock-bg: 220 25% 6% / 0.45;
+    --dock-border: 0 0% 100% / 0.08;
+    --menubar-bg: 220 25% 6% / 0.35;
+    --card: 220 25% 10% / 0.35;
+    --secondary: 220 25% 15% / 0.25;
+    --muted: 220 25% 15% / 0.15;
+    --accent: 220 25% 20% / 0.25;
+    --border: 0 0% 100% / 0.1;
+    --wallpaper-start: 220 55% 18%;
+    --wallpaper-mid: 280 55% 22%;
+    --wallpaper-end: 330 55% 20%;
   }
 
   /* ===============================
@@ -280,12 +283,80 @@
     @apply bg-card rounded-xl shadow-sm border border-border/50;
   }
 
-  /* Liquid glass card for theme */
+  /* Liquid glass card for theme - iPhone style */
   .theme-liquid-glass .ios-card {
-    @apply backdrop-blur-[40px];
-    background: hsl(var(--card));
-    border: 1px solid hsl(var(--glass-border));
-    box-shadow: 0 8px 32px -8px hsl(var(--glow-color) / var(--glow-intensity));
+    @apply backdrop-blur-[60px];
+    background: linear-gradient(
+      135deg,
+      hsl(0 0% 100% / 0.22) 0%,
+      hsl(0 0% 100% / 0.12) 50%,
+      hsl(0 0% 100% / 0.18) 100%
+    );
+    border: 1px solid hsl(0 0% 100% / 0.35);
+    box-shadow: 
+      0 8px 32px -8px hsl(220 50% 30% / 0.15),
+      inset 0 1px 0 hsl(0 0% 100% / 0.4),
+      inset 0 -1px 0 hsl(0 0% 100% / 0.1);
+  }
+
+  .dark.theme-liquid-glass .ios-card {
+    background: linear-gradient(
+      135deg,
+      hsl(220 25% 15% / 0.4) 0%,
+      hsl(220 25% 10% / 0.3) 50%,
+      hsl(220 25% 12% / 0.35) 100%
+    );
+    border: 1px solid hsl(0 0% 100% / 0.1);
+    box-shadow: 
+      0 8px 32px -8px hsl(0 0% 0% / 0.4),
+      inset 0 1px 0 hsl(0 0% 100% / 0.15),
+      inset 0 -1px 0 hsl(0 0% 100% / 0.05);
+  }
+
+  /* Liquid glass dock */
+  .theme-liquid-glass .dock {
+    @apply backdrop-blur-[60px];
+    background: linear-gradient(
+      180deg,
+      hsl(0 0% 100% / 0.28) 0%,
+      hsl(0 0% 100% / 0.18) 100%
+    );
+    border: 1px solid hsl(0 0% 100% / 0.45);
+    box-shadow: 
+      0 12px 40px -8px hsl(220 50% 30% / 0.2),
+      inset 0 1px 0 hsl(0 0% 100% / 0.5);
+  }
+
+  .dark.theme-liquid-glass .dock {
+    background: linear-gradient(
+      180deg,
+      hsl(220 25% 12% / 0.55) 0%,
+      hsl(220 25% 8% / 0.45) 100%
+    );
+    border: 1px solid hsl(0 0% 100% / 0.1);
+    box-shadow: 
+      0 12px 40px -8px hsl(0 0% 0% / 0.5),
+      inset 0 1px 0 hsl(0 0% 100% / 0.12);
+  }
+
+  /* Liquid glass menubar */
+  .theme-liquid-glass .menubar {
+    @apply backdrop-blur-[60px];
+    background: linear-gradient(
+      180deg,
+      hsl(0 0% 100% / 0.25) 0%,
+      hsl(0 0% 100% / 0.15) 100%
+    );
+    border-bottom: 1px solid hsl(0 0% 100% / 0.3);
+  }
+
+  .dark.theme-liquid-glass .menubar {
+    background: linear-gradient(
+      180deg,
+      hsl(220 25% 10% / 0.45) 0%,
+      hsl(220 25% 8% / 0.35) 100%
+    );
+    border-bottom: 1px solid hsl(0 0% 100% / 0.08);
   }
 
   /* Neon glow effects */
