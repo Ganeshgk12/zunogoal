@@ -3,6 +3,7 @@ import { useApp } from '@/contexts/AppContext';
 import { format } from 'date-fns';
 import { CheckCircle2, Target, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 
 interface NotificationItem {
   id: string;
@@ -17,7 +18,8 @@ interface AnimatingItem {
 }
 
 export function StackedNotifications() {
-  const { tasks, dailyGoals, currentView } = useApp();
+  const { tasks, dailyGoals, currentView, hapticIntensity } = useApp();
+  const { triggerHaptic, triggerSuccess } = useHapticFeedback(hapticIntensity);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [animatingOut, setAnimatingOut] = useState<AnimatingItem | null>(null);
@@ -71,7 +73,7 @@ export function StackedNotifications() {
   };
 
   const dismissWithAnimation = (id: string, direction: 'left' | 'right') => {
-    triggerHapticFeedback();
+    triggerSuccess();
     setAnimatingOut({ id, direction });
     setTimeout(() => {
       setDismissedIds(prev => new Set([...prev, id]));
@@ -98,10 +100,10 @@ export function StackedNotifications() {
     // Swipe down to expand, swipe up to collapse
     if (expandSwipeCurrentY > 50 && !isExpanded) {
       setIsExpanded(true);
-      triggerHapticFeedback();
+      triggerHaptic();
     } else if (expandSwipeCurrentY < -50 && isExpanded) {
       setIsExpanded(false);
-      triggerHapticFeedback();
+      triggerHaptic();
     }
     
     setExpandSwipeStartY(null);
@@ -174,7 +176,7 @@ export function StackedNotifications() {
 
   const toggleExpanded = () => {
     setIsExpanded(!isExpanded);
-    triggerHapticFeedback();
+    triggerHaptic();
   };
 
   if (visibleNotifications.length === 0) {
