@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, isToday, isTomorrow, isPast, parseISO, startOfDay } from 'date-fns';
-import { Check, Plus, Trash2, Edit3, Calendar, Filter } from 'lucide-react';
+import { Check, Plus, Trash2, Edit3, Calendar, Filter, LayoutTemplate } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PRIORITY_COLORS, Task, TASK_COLORS } from '@/types';
 import { ConfirmDialog } from './ConfirmDialog';
+import { MonthlyPlanTemplates } from './MonthlyPlanTemplates';
 
 type FilterType = 'all' | 'today' | 'upcoming' | 'completed' | 'overdue';
 
@@ -13,6 +14,7 @@ export function TasksView() {
   const [filter, setFilter] = useState<FilterType>('all');
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   // Form state
   const [title, setTitle] = useState('');
@@ -96,12 +98,21 @@ export function TasksView() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Tasks</h2>
-        <button
-          onClick={() => setShowAddForm(true)}
-          className="p-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all"
-        >
-          <Plus className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowTemplates(true)}
+            className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
+            title="Monthly Plan Templates"
+          >
+            <LayoutTemplate className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => setShowAddForm(true)}
+            className="p-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all"
+          >
+            <Plus className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -283,6 +294,10 @@ export function TasksView() {
           onCancel={() => setDeleteConfirm(null)}
           destructive
         />
+      )}
+
+      {showTemplates && (
+        <MonthlyPlanTemplates onClose={() => setShowTemplates(false)} />
       )}
     </div>
   );

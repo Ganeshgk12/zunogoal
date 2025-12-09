@@ -51,10 +51,18 @@ export function Dashboard() {
     switch (currentView) {
       case 'calendar':
         return (
-          <>
-            <StackedNotifications />
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+              <StackedNotifications />
+              <div className="hidden md:block">
+                <WeatherWidget />
+              </div>
+            </div>
+            <div className="md:hidden max-w-md mx-auto">
+              <WeatherWidget />
+            </div>
             <CalendarView />
-          </>
+          </div>
         );
       case 'tasks':
         return <TasksView />;
