@@ -1,7 +1,7 @@
 {
-  "name": "Productivity - Personal Task Manager",
-  "short_name": "Productivity",
-  "description": "A beautiful macOS-inspired productivity dashboard with calendar, tasks, focus timer, and more.",
+  "name": "GoalSprint - Track Goals & Boost Productivity",
+  "short_name": "GoalSprint",
+  "description": "GoalSprint helps you track goals, manage tasks, and boost productivity with a beautiful dashboard featuring calendar, focus timer, habit tracking, and more.",
   "theme_color": "#007AFF",
   "background_color": "#000000",
   "display": "standalone",
