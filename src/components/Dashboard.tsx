@@ -12,6 +12,7 @@ import { CelebrationPopup } from './CelebrationPopup';
 import { HabitTracker } from './HabitTracker';
 import { QuotesWidget } from './QuotesWidget';
 import { WeatherWidget } from './WeatherWidget';
+import { StackedNotifications } from './StackedNotifications';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme } = useApp();
@@ -49,7 +50,12 @@ export function Dashboard() {
   const renderView = () => {
     switch (currentView) {
       case 'calendar':
-        return <CalendarView />;
+        return (
+          <>
+            <StackedNotifications />
+            <CalendarView />
+          </>
+        );
       case 'tasks':
         return <TasksView />;
       case 'habits':
