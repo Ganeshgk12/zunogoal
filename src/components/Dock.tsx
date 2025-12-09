@@ -19,7 +19,7 @@ const dockItems: DockItem[] = [
   { id: 'notes', icon: StickyNote, label: 'Notes', color: 'from-ios-yellow to-ios-orange' },
   { id: 'quotes', icon: Quote, label: 'Quotes', color: 'from-ios-pink to-ios-purple' },
   { id: 'stats', icon: BarChart3, label: 'Stats', color: 'from-ios-green to-ios-teal' },
-  { id: 'settings', icon: Settings, label: 'Settings', color: 'from-secondary to-muted' },
+  { id: 'settings', icon: Settings, label: 'Settings', color: 'from-zinc-500 to-zinc-600' },
 ];
 
 export function Dock() {

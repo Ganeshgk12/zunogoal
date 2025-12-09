@@ -13,6 +13,7 @@ import { HabitTracker } from './HabitTracker';
 import { QuotesWidget } from './QuotesWidget';
 import { WeatherWidget } from './WeatherWidget';
 import { StackedNotifications } from './StackedNotifications';
+import { AnimatedBackground } from './AnimatedBackground';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme } = useApp();
@@ -99,6 +100,7 @@ export function Dashboard() {
 
   return (
     <div className="fixed inset-0 wallpaper overflow-hidden">
+      <AnimatedBackground />
       <MenuBar />
       
       {/* Main content area */}
