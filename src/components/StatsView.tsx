@@ -33,7 +33,7 @@ export function StatsView() {
 
     // Focus sessions this week
     const weekSessions = focusSessions.filter(s => {
-      const sessionDate = parseISO(s.date);
+      const sessionDate = parseISO(s.completedAt);
       return sessionDate >= weekStart && sessionDate <= weekEnd && s.userId === user.id;
     });
 
@@ -61,9 +61,9 @@ export function StatsView() {
 
   const maxCompleted = Math.max(...stats.weeklyData.map(d => d.completed), 1);
 
-  const badgeInfo = {
+  const badgeInfo: Record<string, { icon: typeof Trophy; label: string; color: string }> = {
     monthly_streak: { icon: Trophy, label: 'Monthly Champion', color: 'text-ios-yellow' },
-    week_streak: { icon: Flame, label: 'Week Warrior', color: 'text-ios-orange' },
+    weekly_streak: { icon: Flame, label: 'Week Warrior', color: 'text-ios-orange' },
     first_task: { icon: CheckCircle, label: 'First Step', color: 'text-ios-green' },
     focus_master: { icon: Zap, label: 'Focus Master', color: 'text-ios-purple' },
     note_taker: { icon: Target, label: 'Note Taker', color: 'text-ios-blue' },

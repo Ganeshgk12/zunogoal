@@ -2,11 +2,14 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, TASK_COLORS, Habit, HabitCompletion, ClockWidgetSettings } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AppContextType {
   user: User | null;
-  setUserName: (name: string) => void;
+  setUserName: (name: string) => Promise<void>;
+  loginWithUsername: (username: string) => Promise<boolean>;
   logout: () => void;
+  isLoading: boolean;
   
   currentView: ViewType;
   setCurrentView: (view: ViewType) => void;
@@ -60,18 +63,12 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  USER: 'productivity_user',
-  TASKS: 'productivity_tasks',
-  DAILY_GOALS: 'productivity_daily_goals',
-  NOTES: 'productivity_notes',
-  FOCUS_SESSIONS: 'productivity_focus_sessions',
-  BADGES: 'productivity_badges',
-  HABITS: 'productivity_habits',
-  HABIT_COMPLETIONS: 'productivity_habit_completions',
+  USER_ID: 'productivity_user_id',
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [currentView, setCurrentView] = useState<ViewType>('calendar');
   const [tasks, setTasks] = useState<Task[]>([]);
   const [dailyGoals, setDailyGoals] = useState<DailyGoal[]>([]);
@@ -85,48 +82,174 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('system');
 
-  // Load data from localStorage on mount
-  useEffect(() => {
-    const savedUser = localStorage.getItem(STORAGE_KEYS.USER);
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
+  // Load all user data from Supabase
+  const loadUserData = useCallback(async (userId: string) => {
+    try {
+      // Load tasks
+      const { data: tasksData } = await supabase
+        .from('tasks')
+        .select('*')
+        .eq('user_id', userId);
+      
+      if (tasksData) {
+        setTasks(tasksData.map(t => ({
+          id: t.id,
+          userId: t.user_id,
+          title: t.title,
+          description: t.description || undefined,
+          date: t.date,
+          completed: t.completed || false,
+          completedAt: t.completed_at || undefined,
+          priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
+          color: t.color || undefined,
+          tag: t.tag || undefined,
+          createdAt: t.created_at,
+        })));
+      }
 
-    const savedTasks = localStorage.getItem(STORAGE_KEYS.TASKS);
-    if (savedTasks) {
-      setTasks(JSON.parse(savedTasks));
-    }
+      // Load daily goals
+      const { data: goalsData } = await supabase
+        .from('daily_goals')
+        .select('*')
+        .eq('user_id', userId);
+      
+      if (goalsData) {
+        setDailyGoals(goalsData.map(g => ({
+          id: g.id,
+          userId: g.user_id,
+          text: g.text,
+          completed: g.completed || false,
+          date: g.date,
+        })));
+      }
 
-    const savedGoals = localStorage.getItem(STORAGE_KEYS.DAILY_GOALS);
-    if (savedGoals) {
-      setDailyGoals(JSON.parse(savedGoals));
-    }
+      // Load notes
+      const { data: notesData } = await supabase
+        .from('notes')
+        .select('*')
+        .eq('user_id', userId);
+      
+      if (notesData) {
+        setNotes(notesData.map(n => ({
+          id: n.id,
+          userId: n.user_id,
+          content: n.content,
+          pinned: n.pinned || false,
+          createdAt: n.created_at,
+          updatedAt: n.updated_at,
+        })));
+      }
 
-    const savedNotes = localStorage.getItem(STORAGE_KEYS.NOTES);
-    if (savedNotes) {
-      setNotes(JSON.parse(savedNotes));
-    }
+      // Load focus sessions
+      const { data: sessionsData } = await supabase
+        .from('focus_sessions')
+        .select('*')
+        .eq('user_id', userId);
+      
+      if (sessionsData) {
+        setFocusSessions(sessionsData.map(s => ({
+          id: s.id,
+          userId: s.user_id,
+          taskId: s.task_id ?? undefined,
+          duration: s.duration,
+          completedAt: s.completed_at,
+        })));
+      }
 
-    const savedSessions = localStorage.getItem(STORAGE_KEYS.FOCUS_SESSIONS);
-    if (savedSessions) {
-      setFocusSessions(JSON.parse(savedSessions));
-    }
+      // Load habits
+      const { data: habitsData } = await supabase
+        .from('habits')
+        .select('*')
+        .eq('user_id', userId);
+      
+      if (habitsData) {
+        setHabits(habitsData.map(h => ({
+          id: h.id,
+          userId: h.user_id,
+          name: h.name,
+          icon: h.icon,
+          color: h.color,
+          frequency: (h.frequency as 'daily' | 'weekly') || 'daily',
+          createdAt: h.created_at,
+        })));
+      }
 
-    const savedBadges = localStorage.getItem(STORAGE_KEYS.BADGES);
-    if (savedBadges) {
-      setBadges(JSON.parse(savedBadges));
-    }
+      // Load habit completions
+      const { data: completionsData } = await supabase
+        .from('habit_completions')
+        .select('*')
+        .eq('user_id', userId);
+      
+      if (completionsData) {
+        setHabitCompletions(completionsData.map(c => ({
+          id: c.id,
+          habitId: c.habit_id,
+          userId: c.user_id,
+          date: c.date,
+          completedAt: c.completed_at,
+        })));
+      }
 
-    const savedHabits = localStorage.getItem(STORAGE_KEYS.HABITS);
-    if (savedHabits) {
-      setHabits(JSON.parse(savedHabits));
-    }
-
-    const savedHabitCompletions = localStorage.getItem(STORAGE_KEYS.HABIT_COMPLETIONS);
-    if (savedHabitCompletions) {
-      setHabitCompletions(JSON.parse(savedHabitCompletions));
+      // Load badges
+      const { data: badgesData } = await supabase
+        .from('badges')
+        .select('*')
+        .eq('user_id', userId);
+      
+      if (badgesData) {
+        setBadges(badgesData.map(b => ({
+          id: b.id,
+          userId: b.user_id,
+          type: b.type as Badge['type'],
+          earnedAt: b.earned_at,
+          month: b.month ?? undefined,
+        })));
+      }
+    } catch (error) {
+      console.error('Error loading user data:', error);
     }
   }, []);
+
+  // Check for existing session on mount
+  useEffect(() => {
+    const initializeUser = async () => {
+      const savedUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
+      
+      if (savedUserId) {
+        // Try to load user from database
+        const { data: userData } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', savedUserId)
+          .maybeSingle();
+        
+        if (userData) {
+          const loadedUser: User = {
+            id: userData.id,
+            name: userData.username,
+            createdAt: userData.created_at,
+            theme: (userData.theme as 'light' | 'dark' | 'system') || 'system',
+            todaysFocus: userData.todays_focus || '',
+            clockWidget: {
+              enabled: userData.clock_widget_enabled ?? true,
+              type: (userData.clock_widget_type as 'digital' | 'analog') || 'digital',
+              style: (userData.clock_widget_style as 'modern' | 'minimal' | 'classic' | 'retro') || 'modern',
+            },
+          };
+          setUser(loadedUser);
+          setThemeState(loadedUser.theme);
+          await loadUserData(userData.id);
+        } else {
+          // User not found in DB, clear localStorage
+          localStorage.removeItem(STORAGE_KEYS.USER_ID);
+        }
+      }
+      
+      setIsLoading(false);
+    };
+
+    initializeUser();
+  }, [loadUserData]);
 
   // Apply theme
   useEffect(() => {
@@ -155,41 +278,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, [theme]);
-
-  // Save data to localStorage
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-    }
-  }, [user]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
-  }, [tasks]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.DAILY_GOALS, JSON.stringify(dailyGoals));
-  }, [dailyGoals]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes));
-  }, [notes]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.FOCUS_SESSIONS, JSON.stringify(focusSessions));
-  }, [focusSessions]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BADGES, JSON.stringify(badges));
-  }, [badges]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.HABITS, JSON.stringify(habits));
-  }, [habits]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.HABIT_COMPLETIONS, JSON.stringify(habitCompletions));
-  }, [habitCompletions]);
 
   // Calculate streak data
   const streakData = React.useMemo((): StreakData => {
@@ -248,7 +336,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [tasks, user?.id]);
 
   // Check for monthly badge
-  const checkMonthlyBadge = useCallback(() => {
+  const checkMonthlyBadge = useCallback(async () => {
     if (!user) return;
 
     const now = new Date();
@@ -281,6 +369,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           earnedAt: new Date().toISOString(),
           month: monthKey,
         };
+        
+        // Save to database
+        await supabase.from('badges').insert({
+          id: newBadge.id,
+          user_id: newBadge.userId,
+          type: newBadge.type,
+          earned_at: newBadge.earnedAt,
+          month: newBadge.month,
+        });
+        
         setBadges(prev => [...prev, newBadge]);
         setCelebrationBadge(newBadge);
         setShowCelebration(true);
@@ -292,9 +390,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     checkMonthlyBadge();
   }, [checkMonthlyBadge]);
 
-  const setUserName = (name: string) => {
+  const setUserName = async (name: string) => {
+    const newUserId = uuidv4();
     const newUser: User = {
-      id: uuidv4(),
+      id: newUserId,
       name,
       createdAt: new Date().toISOString(),
       theme: 'system',
@@ -305,15 +404,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         style: 'modern',
       },
     };
+    
+    // Save to database
+    await supabase.from('users').insert({
+      id: newUserId,
+      username: name,
+      theme: 'system',
+      todays_focus: '',
+      clock_widget_enabled: true,
+      clock_widget_type: 'digital',
+      clock_widget_style: 'modern',
+    });
+    
+    // Save user ID to localStorage for persistence
+    localStorage.setItem(STORAGE_KEYS.USER_ID, newUserId);
     setUser(newUser);
+  };
+
+  const loginWithUsername = async (username: string): Promise<boolean> => {
+    // Find user by username
+    const { data: userData } = await supabase
+      .from('users')
+      .select('*')
+      .eq('username', username)
+      .maybeSingle();
+    
+    if (userData) {
+      const loadedUser: User = {
+        id: userData.id,
+        name: userData.username,
+        createdAt: userData.created_at,
+        theme: (userData.theme as 'light' | 'dark' | 'system') || 'system',
+        todaysFocus: userData.todays_focus || '',
+        clockWidget: {
+          enabled: userData.clock_widget_enabled ?? true,
+          type: (userData.clock_widget_type as 'digital' | 'analog') || 'digital',
+          style: (userData.clock_widget_style as 'modern' | 'minimal' | 'classic' | 'retro') || 'modern',
+        },
+      };
+      
+      localStorage.setItem(STORAGE_KEYS.USER_ID, userData.id);
+      setUser(loadedUser);
+      setThemeState(loadedUser.theme);
+      await loadUserData(userData.id);
+      return true;
+    }
+    
+    return false;
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem(STORAGE_KEYS.USER);
+    setTasks([]);
+    setDailyGoals([]);
+    setNotes([]);
+    setFocusSessions([]);
+    setBadges([]);
+    setHabits([]);
+    setHabitCompletions([]);
+    localStorage.removeItem(STORAGE_KEYS.USER_ID);
   };
 
-  const addTask = (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
+  const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
     if (!user) return;
     const newTask: Task = {
       ...taskData,
@@ -321,23 +473,50 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       userId: user.id,
       createdAt: new Date().toISOString(),
     };
+    
+    // Save to database
+    await supabase.from('tasks').insert({
+      id: newTask.id,
+      user_id: newTask.userId,
+      title: newTask.title,
+      description: newTask.description,
+      date: newTask.date,
+      completed: newTask.completed,
+      completed_at: newTask.completedAt,
+      priority: newTask.priority,
+      color: newTask.color,
+      tag: newTask.tag,
+    });
+    
     setTasks(prev => [...prev, newTask]);
   };
 
-  const updateTask = (id: string, updates: Partial<Task>) => {
-    setTasks(prev => prev.map(task => {
-      if (task.id === id) {
-        const updated = { ...task, ...updates };
-        if (updates.completed && !task.completed) {
-          updated.completedAt = new Date().toISOString();
-        }
-        return updated;
-      }
-      return task;
-    }));
+  const updateTask = async (id: string, updates: Partial<Task>) => {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+    
+    const updated = { ...task, ...updates };
+    if (updates.completed && !task.completed) {
+      updated.completedAt = new Date().toISOString();
+    }
+    
+    // Update in database
+    await supabase.from('tasks').update({
+      title: updated.title,
+      description: updated.description,
+      date: updated.date,
+      completed: updated.completed,
+      completed_at: updated.completedAt,
+      priority: updated.priority,
+      color: updated.color,
+      tag: updated.tag,
+    }).eq('id', id);
+    
+    setTasks(prev => prev.map(t => t.id === id ? updated : t));
   };
 
-  const deleteTask = (id: string) => {
+  const deleteTask = async (id: string) => {
+    await supabase.from('tasks').delete().eq('id', id);
     setTasks(prev => prev.filter(task => task.id !== id));
   };
 
@@ -345,7 +524,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return tasks.filter(t => t.date === date && t.userId === user?.id);
   };
 
-  const addDailyGoal = (text: string) => {
+  const addDailyGoal = async (text: string) => {
     if (!user) return;
     const today = format(new Date(), 'yyyy-MM-dd');
     const newGoal: DailyGoal = {
@@ -355,20 +534,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       completed: false,
       date: today,
     };
+    
+    await supabase.from('daily_goals').insert({
+      id: newGoal.id,
+      user_id: newGoal.userId,
+      text: newGoal.text,
+      completed: newGoal.completed,
+      date: newGoal.date,
+    });
+    
     setDailyGoals(prev => [...prev, newGoal]);
   };
 
-  const toggleDailyGoal = (id: string) => {
-    setDailyGoals(prev => prev.map(goal =>
-      goal.id === id ? { ...goal, completed: !goal.completed } : goal
+  const toggleDailyGoal = async (id: string) => {
+    const goal = dailyGoals.find(g => g.id === id);
+    if (!goal) return;
+    
+    const newCompleted = !goal.completed;
+    await supabase.from('daily_goals').update({ completed: newCompleted }).eq('id', id);
+    
+    setDailyGoals(prev => prev.map(g =>
+      g.id === id ? { ...g, completed: newCompleted } : g
     ));
   };
 
-  const deleteDailyGoal = (id: string) => {
+  const deleteDailyGoal = async (id: string) => {
+    await supabase.from('daily_goals').delete().eq('id', id);
     setDailyGoals(prev => prev.filter(goal => goal.id !== id));
   };
 
-  const addNote = (content: string) => {
+  const addNote = async (content: string) => {
     if (!user) return;
     const newNote: Note = {
       id: uuidv4(),
@@ -378,37 +573,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
+    
+    await supabase.from('notes').insert({
+      id: newNote.id,
+      user_id: newNote.userId,
+      content: newNote.content,
+      pinned: newNote.pinned,
+    });
+    
     setNotes(prev => [...prev, newNote]);
   };
 
-  const updateNote = (id: string, content: string) => {
+  const updateNote = async (id: string, content: string) => {
+    const now = new Date().toISOString();
+    await supabase.from('notes').update({ content, updated_at: now }).eq('id', id);
+    
     setNotes(prev => prev.map(note =>
-      note.id === id ? { ...note, content, updatedAt: new Date().toISOString() } : note
+      note.id === id ? { ...note, content, updatedAt: now } : note
     ));
   };
 
-  const deleteNote = (id: string) => {
+  const deleteNote = async (id: string) => {
+    await supabase.from('notes').delete().eq('id', id);
     setNotes(prev => prev.filter(note => note.id !== id));
   };
 
-  const toggleNotePin = (id: string) => {
-    setNotes(prev => prev.map(note =>
-      note.id === id ? { ...note, pinned: !note.pinned } : note
+  const toggleNotePin = async (id: string) => {
+    const note = notes.find(n => n.id === id);
+    if (!note) return;
+    
+    const newPinned = !note.pinned;
+    await supabase.from('notes').update({ pinned: newPinned }).eq('id', id);
+    
+    setNotes(prev => prev.map(n =>
+      n.id === id ? { ...n, pinned: newPinned } : n
     ));
   };
 
-  const addFocusSession = (sessionData: Omit<FocusSession, 'id' | 'userId'>) => {
+  const addFocusSession = async (sessionData: Omit<FocusSession, 'id' | 'userId'>) => {
     if (!user) return;
     const newSession: FocusSession = {
       ...sessionData,
       id: uuidv4(),
       userId: user.id,
     };
+    
+    await supabase.from('focus_sessions').insert({
+      id: newSession.id,
+      user_id: newSession.userId,
+      task_id: newSession.taskId,
+      duration: newSession.duration,
+      completed_at: newSession.completedAt,
+    });
+    
     setFocusSessions(prev => [...prev, newSession]);
   };
 
   // Habit functions
-  const addHabit = (name: string, icon: string, color: string) => {
+  const addHabit = async (name: string, icon: string, color: string) => {
     if (!user) return;
     const newHabit: Habit = {
       id: uuidv4(),
@@ -419,18 +641,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       frequency: 'daily',
       createdAt: new Date().toISOString(),
     };
+    
+    await supabase.from('habits').insert({
+      id: newHabit.id,
+      user_id: newHabit.userId,
+      name: newHabit.name,
+      icon: newHabit.icon,
+      color: newHabit.color,
+      frequency: newHabit.frequency,
+    });
+    
     setHabits(prev => [...prev, newHabit]);
   };
 
-  const deleteHabit = (id: string) => {
+  const deleteHabit = async (id: string) => {
+    await supabase.from('habit_completions').delete().eq('habit_id', id);
+    await supabase.from('habits').delete().eq('id', id);
+    
     setHabits(prev => prev.filter(habit => habit.id !== id));
     setHabitCompletions(prev => prev.filter(c => c.habitId !== id));
   };
 
-  const toggleHabitCompletion = (habitId: string, date: string) => {
+  const toggleHabitCompletion = async (habitId: string, date: string) => {
     if (!user) return;
     const existing = habitCompletions.find(c => c.habitId === habitId && c.date === date);
+    
     if (existing) {
+      await supabase.from('habit_completions').delete().eq('id', existing.id);
       setHabitCompletions(prev => prev.filter(c => c.id !== existing.id));
     } else {
       const newCompletion: HabitCompletion = {
@@ -440,6 +677,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         date,
         completedAt: new Date().toISOString(),
       };
+      
+      await supabase.from('habit_completions').insert({
+        id: newCompletion.id,
+        habit_id: newCompletion.habitId,
+        user_id: newCompletion.userId,
+        date: newCompletion.date,
+        completed_at: newCompletion.completedAt,
+      });
+      
       setHabitCompletions(prev => [...prev, newCompletion]);
     }
   };
@@ -468,21 +714,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return streak;
   };
 
-  const setTheme = (newTheme: 'light' | 'dark' | 'system') => {
+  const setTheme = async (newTheme: 'light' | 'dark' | 'system') => {
     setThemeState(newTheme);
     if (user) {
+      await supabase.from('users').update({ theme: newTheme }).eq('id', user.id);
       setUser({ ...user, theme: newTheme });
     }
   };
 
-  const setTodaysFocus = (focus: string) => {
+  const setTodaysFocus = async (focus: string) => {
     if (user) {
+      await supabase.from('users').update({ todays_focus: focus }).eq('id', user.id);
       setUser({ ...user, todaysFocus: focus });
     }
   };
 
-  const updateClockWidget = (settings: ClockWidgetSettings) => {
+  const updateClockWidget = async (settings: ClockWidgetSettings) => {
     if (user) {
+      await supabase.from('users').update({
+        clock_widget_enabled: settings.enabled,
+        clock_widget_type: settings.type,
+        clock_widget_style: settings.style,
+      }).eq('id', user.id);
       setUser({ ...user, clockWidget: settings });
     }
   };
@@ -496,7 +749,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider value={{
       user,
       setUserName,
+      loginWithUsername,
       logout,
+      isLoading,
       currentView,
       setCurrentView,
       tasks,

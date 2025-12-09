@@ -15,8 +15,8 @@ export interface Task {
   date: string; // YYYY-MM-DD
   completed: boolean;
   priority: 'low' | 'medium' | 'high';
-  color: string;
-  category?: string;
+  color?: string;
+  tag?: string;
   createdAt: string;
   completedAt?: string;
 }
@@ -44,13 +44,12 @@ export interface FocusSession {
   taskId?: string;
   duration: number; // in seconds
   completedAt: string;
-  date: string;
 }
 
 export interface Badge {
   id: string;
   userId: string;
-  type: 'monthly_streak' | 'week_streak' | 'first_task' | 'focus_master' | 'note_taker' | 'all_goals';
+  type: 'monthly_streak' | 'weekly_streak' | 'first_task' | 'focus_master' | 'note_taker' | 'all_goals' | 'early_bird' | 'night_owl';
   earnedAt: string;
   month?: string; // For monthly badges, e.g., "2024-01"
 }

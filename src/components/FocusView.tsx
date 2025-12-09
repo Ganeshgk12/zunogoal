@@ -21,7 +21,7 @@ export function FocusView() {
 
   const today = format(new Date(), 'yyyy-MM-dd');
   const todaysTasks = tasks.filter(t => t.date === today && t.userId === user?.id && !t.completed);
-  const todaysSessions = focusSessions.filter(s => s.date === today && s.userId === user?.id);
+  const todaysSessions = focusSessions.filter(s => s.completedAt.startsWith(today) && s.userId === user?.id);
 
   useEffect(() => {
     if (isRunning && timeLeft > 0) {
@@ -35,7 +35,6 @@ export function FocusView() {
         taskId: selectedTaskId || undefined,
         duration,
         completedAt: new Date().toISOString(),
-        date: today,
       });
       // Play notification sound (browser notification)
       if (Notification.permission === 'granted') {
