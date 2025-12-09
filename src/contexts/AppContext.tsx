@@ -1,13 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, TASK_COLORS, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity } from '@/types';
+import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
+import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 
 interface AppContextType {
   user: User | null;
-  setUserName: (name: string) => Promise<void>;
-  logout: () => void;
+  session: Session | null;
+  isAuthenticated: boolean;
+  logout: () => Promise<void>;
   isLoading: boolean;
   
   currentView: ViewType;
@@ -68,13 +70,13 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
-  USER_ID: 'productivity_user_id',
   VISUAL_THEME: 'productivity_visual_theme',
   HAPTIC_INTENSITY: 'productivity_haptic_intensity',
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [currentView, setCurrentView] = useState<ViewType>('calendar');
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -96,6 +98,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const saved = localStorage.getItem(STORAGE_KEYS.HAPTIC_INTENSITY);
     return (saved as HapticIntensity) || 'medium';
   });
+
+  const isAuthenticated = !!session?.user;
 
   // Load all user data from Supabase
   const loadUserData = useCallback(async (userId: string) => {
@@ -230,50 +234,102 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Check for existing session on mount
+  // Load or create user profile
+  const loadOrCreateUserProfile = useCallback(async (authUser: SupabaseUser) => {
+    const { data: userData, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', authUser.id)
+      .maybeSingle();
+    
+    if (userData) {
+      const loadedUser: User = {
+        id: userData.id,
+        name: userData.username,
+        createdAt: userData.created_at,
+        theme: (userData.theme as 'light' | 'dark' | 'system') || 'system',
+        todaysFocus: userData.todays_focus || '',
+        clockWidget: {
+          enabled: userData.clock_widget_enabled ?? true,
+          type: (userData.clock_widget_type as 'digital' | 'analog') || 'digital',
+          style: (userData.clock_widget_style as 'modern' | 'minimal' | 'classic' | 'retro') || 'modern',
+        },
+      };
+      setUser(loadedUser);
+      setThemeState(loadedUser.theme);
+      await loadUserData(authUser.id);
+    } else if (!error || error.code === 'PGRST116') {
+      // User doesn't exist, create profile
+      const userName = authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'User';
+      const { error: insertError } = await supabase.from('users').insert({
+        id: authUser.id,
+        username: userName,
+        theme: 'system',
+        todays_focus: '',
+        clock_widget_enabled: true,
+        clock_widget_type: 'digital',
+        clock_widget_style: 'modern',
+      });
+
+      if (!insertError) {
+        const newUser: User = {
+          id: authUser.id,
+          name: userName,
+          createdAt: new Date().toISOString(),
+          theme: 'system',
+          todaysFocus: '',
+          clockWidget: {
+            enabled: true,
+            type: 'digital',
+            style: 'modern',
+          },
+        };
+        setUser(newUser);
+      }
+    }
+  }, [loadUserData]);
+
+  // Set up auth state listener
   useEffect(() => {
-    const initializeUser = async () => {
-      const savedUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
-      console.log('Initializing with saved user ID:', savedUserId);
-      
-      if (savedUserId) {
-        // Try to load user from database
-        const { data: userData, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', savedUserId)
-          .maybeSingle();
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, newSession) => {
+        console.log('Auth state changed:', event, newSession?.user?.id);
+        setSession(newSession);
         
-        console.log('User data from DB:', userData, error);
-        
-        if (userData) {
-          const loadedUser: User = {
-            id: userData.id,
-            name: userData.username,
-            createdAt: userData.created_at,
-            theme: (userData.theme as 'light' | 'dark' | 'system') || 'system',
-            todaysFocus: userData.todays_focus || '',
-            clockWidget: {
-              enabled: userData.clock_widget_enabled ?? true,
-              type: (userData.clock_widget_type as 'digital' | 'analog') || 'digital',
-              style: (userData.clock_widget_style as 'modern' | 'minimal' | 'classic' | 'retro') || 'modern',
-            },
-          };
-          setUser(loadedUser);
-          setThemeState(loadedUser.theme);
-          await loadUserData(userData.id);
+        if (newSession?.user) {
+          // Defer the profile loading to avoid deadlock
+          setTimeout(() => {
+            loadOrCreateUserProfile(newSession.user);
+          }, 0);
         } else {
-          // User not found in DB, clear localStorage
-          console.log('User not found in DB, clearing localStorage');
-          localStorage.removeItem(STORAGE_KEYS.USER_ID);
+          // Clear user data on logout
+          setUser(null);
+          setTasks([]);
+          setDailyGoals([]);
+          setNotes([]);
+          setFocusSessions([]);
+          setBadges([]);
+          setHabits([]);
+          setHabitCompletions([]);
         }
+      }
+    );
+
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
+      console.log('Existing session:', existingSession?.user?.id);
+      setSession(existingSession);
+      
+      if (existingSession?.user) {
+        loadOrCreateUserProfile(existingSession.user);
       }
       
       setIsLoading(false);
-    };
+    });
 
-    initializeUser();
-  }, [loadUserData]);
+    return () => subscription.unsubscribe();
+  }, [loadOrCreateUserProfile]);
 
   // Apply theme
   useEffect(() => {
@@ -306,7 +362,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Apply visual theme
   useEffect(() => {
     const root = window.document.documentElement;
-    // Remove all visual theme classes
     root.classList.remove('theme-liquid-glass', 'theme-aurora', 'theme-neon');
     
     if (visualTheme !== 'default') {
@@ -349,7 +404,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const today = format(new Date(), 'yyyy-MM-dd');
     const yesterday = format(new Date(Date.now() - 86400000), 'yyyy-MM-dd');
 
-    // Check if streak is active (completed today or yesterday)
     const lastDate = sortedDates[0];
     const streakActive = lastDate === today || lastDate === yesterday;
 
@@ -361,7 +415,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // Calculate longest streak
     const allDates = Array.from(completedDates).sort();
     for (let i = 0; i < allDates.length; i++) {
       if (i === 0) {
@@ -394,7 +447,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const monthEnd = endOfMonth(now);
     const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
     
-    // Only check if we're on the last day of the month
     if (format(now, 'yyyy-MM-dd') !== format(monthEnd, 'yyyy-MM-dd')) return;
 
     const completedDates = new Set(
@@ -420,7 +472,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           month: monthKey,
         };
         
-        // Save to database
         await supabase.from('badges').insert({
           id: newBadge.id,
           user_id: newBadge.userId,
@@ -440,89 +491,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     checkMonthlyBadge();
   }, [checkMonthlyBadge]);
 
-  // This function handles BOTH login and signup
-  // It first checks if user exists, if yes - logs in, if no - creates new user
-  const setUserName = async (name: string) => {
-    const trimmedName = name.trim();
-    console.log('setUserName called with:', trimmedName);
-    
-    // First, check if user already exists (case-insensitive)
-    const { data: existingUser, error: searchError } = await supabase
-      .from('users')
-      .select('*')
-      .ilike('username', trimmedName)
-      .maybeSingle();
-    
-    console.log('Existing user search result:', existingUser, searchError);
-    
-    if (existingUser) {
-      // User exists - LOG IN
-      console.log('User found, logging in:', existingUser.id);
-      const loadedUser: User = {
-        id: existingUser.id,
-        name: existingUser.username,
-        createdAt: existingUser.created_at,
-        theme: (existingUser.theme as 'light' | 'dark' | 'system') || 'system',
-        todaysFocus: existingUser.todays_focus || '',
-        clockWidget: {
-          enabled: existingUser.clock_widget_enabled ?? true,
-          type: (existingUser.clock_widget_type as 'digital' | 'analog') || 'digital',
-          style: (existingUser.clock_widget_style as 'modern' | 'minimal' | 'classic' | 'retro') || 'modern',
-        },
-      };
-      
-      localStorage.setItem(STORAGE_KEYS.USER_ID, existingUser.id);
-      setUser(loadedUser);
-      setThemeState(loadedUser.theme);
-      await loadUserData(existingUser.id);
-      console.log('Login complete, data loaded');
-    } else {
-      // User doesn't exist - CREATE NEW
-      console.log('User not found, creating new user');
-      const newUserId = uuidv4();
-      const newUser: User = {
-        id: newUserId,
-        name: trimmedName,
-        createdAt: new Date().toISOString(),
-        theme: 'system',
-        todaysFocus: '',
-        clockWidget: {
-          enabled: true,
-          type: 'digital',
-          style: 'modern',
-        },
-      };
-      
-      // Save to database
-      const { error: insertError } = await supabase.from('users').insert({
-        id: newUserId,
-        username: trimmedName,
-        theme: 'system',
-        todays_focus: '',
-        clock_widget_enabled: true,
-        clock_widget_type: 'digital',
-        clock_widget_style: 'modern',
-      });
-      
-      console.log('User created:', newUserId, insertError);
-      
-      // Save user ID to localStorage for persistence
-      localStorage.setItem(STORAGE_KEYS.USER_ID, newUserId);
-      setUser(newUser);
-    }
-  };
-
-  const logout = () => {
+  const logout = async () => {
     console.log('Logging out');
-    setUser(null);
-    setTasks([]);
-    setDailyGoals([]);
-    setNotes([]);
-    setFocusSessions([]);
-    setBadges([]);
-    setHabits([]);
-    setHabitCompletions([]);
-    localStorage.removeItem(STORAGE_KEYS.USER_ID);
+    await supabase.auth.signOut();
   };
 
   const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
@@ -534,7 +505,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
     };
     
-    // Save to database
     await supabase.from('tasks').insert({
       id: newTask.id,
       user_id: newTask.userId,
@@ -560,7 +530,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updated.completedAt = new Date().toISOString();
     }
     
-    // Update in database
     await supabase.from('tasks').update({
       title: updated.title,
       description: updated.description,
@@ -689,7 +658,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setFocusSessions(prev => [...prev, newSession]);
   };
 
-  // Habit functions
   const addHabit = async (name: string, icon: string, color: string) => {
     if (!user) return;
     const newHabit: Habit = {
@@ -808,7 +776,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider value={{
       user,
-      setUserName,
+      session,
+      isAuthenticated,
       logout,
       isLoading,
       currentView,
