@@ -82,41 +82,45 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         )}>
           {/* Logo */}
           <div className="relative mb-8">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary to-ios-purple blur-2xl opacity-50 scale-150" />
-            <div className="relative w-24 h-24 rounded-3xl bg-gradient-to-br from-primary to-ios-purple flex items-center justify-center shadow-2xl">
-              <Sparkles className="w-12 h-12 text-primary-foreground" />
+            <div className="absolute inset-0 bg-gradient-to-br from-ios-green to-ios-teal blur-2xl opacity-50 scale-150" />
+            <div className="relative w-24 h-24 rounded-3xl overflow-hidden shadow-2xl">
+              <img 
+                src="/icons/icon-512x512.png" 
+                alt="GoalSprint Logo" 
+                className="w-full h-full object-cover"
+              />
             </div>
           </div>
 
           {/* Title */}
           <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-foreground mb-4 tracking-tight">
-            <span className="bg-gradient-to-r from-primary via-ios-purple to-ios-pink bg-clip-text text-transparent">
-              Productivity
+            <span className="bg-gradient-to-r from-ios-green via-ios-teal to-primary bg-clip-text text-transparent">
+              GoalSprint
             </span>
           </h1>
 
           <p className="text-xl sm:text-2xl text-muted-foreground max-w-2xl mb-8 leading-relaxed">
-            The most beautiful way to organize your life.
+            Track Goals & Boost Productivity
             <br />
             <span className="text-foreground font-medium">
-              Inspired by macOS. Designed for humans.
+              Beautiful. Intuitive. Powerful.
             </span>
           </p>
 
           {/* CTA Button */}
           <button
             onClick={onEnter}
-            className="group relative px-8 py-4 rounded-2xl bg-gradient-to-r from-primary to-ios-purple text-primary-foreground font-semibold text-lg shadow-2xl shadow-primary/30 hover:shadow-primary/50 transition-all duration-300 hover:scale-105 active:scale-95"
+            className="group relative px-8 py-4 rounded-2xl bg-gradient-to-r from-ios-green to-ios-teal text-primary-foreground font-semibold text-lg shadow-2xl shadow-ios-green/30 hover:shadow-ios-green/50 transition-all duration-300 hover:scale-105 active:scale-95"
           >
             <span className="flex items-center gap-2">
               Get Started
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </span>
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-primary to-ios-purple opacity-0 group-hover:opacity-100 blur-xl transition-opacity" />
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-ios-green to-ios-teal opacity-0 group-hover:opacity-100 blur-xl transition-opacity" />
           </button>
 
           <p className="text-sm text-muted-foreground mt-4">
-            No account required. Your data stays on your device.
+            Free forever. Secure authentication. Your data is protected.
           </p>
         </section>
 
@@ -173,7 +177,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               { value: '99%', label: 'Satisfaction' },
             ].map((stat, index) => (
               <div key={index} className="space-y-1">
-                <div className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-primary to-ios-purple bg-clip-text text-transparent">
+                <div className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-ios-green to-ios-teal bg-clip-text text-transparent">
                   {stat.value}
                 </div>
                 <div className="text-sm text-muted-foreground">{stat.label}</div>
@@ -243,10 +247,10 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         <footer className="py-8 px-6 border-t border-border/50">
           <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span>Productivity App</span>
+              <img src="/icons/icon-512x512.png" alt="GoalSprint" className="w-5 h-5 rounded" />
+              <span className="font-medium text-foreground">GoalSprint</span>
             </div>
-            <p>Designed with ❤️ for productive minds</p>
+            <p>Track Goals & Boost Productivity</p>
           </div>
         </footer>
       </div>
