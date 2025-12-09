@@ -7,6 +7,7 @@ import { TaskPopup } from './TaskPopup';
 import { DailyGoalsWidget } from '../DailyGoalsWidget';
 import { HabitTracker } from '../HabitTracker';
 import { ClockWidget } from '../ClockWidget';
+import { WeatherWidget } from '../WeatherWidget';
 
 export function CalendarView() {
   const { selectedDate, setSelectedDate, getTasksForDate, user } = useApp();
@@ -33,14 +34,13 @@ export function CalendarView() {
 
   return (
     <div className="space-y-4">
-      {/* Clock Widget Area */}
-      {showClockWidget && (
-        <div className="flex justify-center">
-          <div className="w-full max-w-xs">
-            <ClockWidget onClose={() => setShowClockWidget(false)} showSettings />
-          </div>
-        </div>
-      )}
+      {/* Clock and Weather Widgets - Side by Side */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {showClockWidget && (
+          <ClockWidget onClose={() => setShowClockWidget(false)} showSettings />
+        )}
+        <WeatherWidget />
+      </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Calendar */}
