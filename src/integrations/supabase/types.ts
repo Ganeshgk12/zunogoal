@@ -197,6 +197,53 @@ export type Database = {
           },
         ]
       }
+      monthly_templates: {
+        Row: {
+          color: string
+          created_at: string
+          description: string | null
+          goals: Json
+          icon: string
+          id: string
+          name: string
+          tasks: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          goals?: Json
+          icon?: string
+          id?: string
+          name: string
+          tasks?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          goals?: Json
+          icon?: string
+          id?: string
+          name?: string
+          tasks?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monthly_templates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notes: {
         Row: {
           content: string
