@@ -7,7 +7,6 @@ import { supabase } from '@/integrations/supabase/client';
 interface AppContextType {
   user: User | null;
   setUserName: (name: string) => Promise<void>;
-  loginWithUsername: (username: string) => Promise<boolean>;
   logout: () => void;
   isLoading: boolean;
   
@@ -84,12 +83,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Load all user data from Supabase
   const loadUserData = useCallback(async (userId: string) => {
+    console.log('Loading user data for:', userId);
     try {
       // Load tasks
-      const { data: tasksData } = await supabase
+      const { data: tasksData, error: tasksError } = await supabase
         .from('tasks')
         .select('*')
         .eq('user_id', userId);
+      
+      console.log('Tasks loaded:', tasksData?.length, tasksError);
       
       if (tasksData) {
         setTasks(tasksData.map(t => ({
@@ -205,6 +207,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           month: b.month ?? undefined,
         })));
       }
+      
+      console.log('All data loaded successfully');
     } catch (error) {
       console.error('Error loading user data:', error);
     }
@@ -214,14 +218,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const initializeUser = async () => {
       const savedUserId = localStorage.getItem(STORAGE_KEYS.USER_ID);
+      console.log('Initializing with saved user ID:', savedUserId);
       
       if (savedUserId) {
         // Try to load user from database
-        const { data: userData } = await supabase
+        const { data: userData, error } = await supabase
           .from('users')
           .select('*')
           .eq('id', savedUserId)
           .maybeSingle();
+        
+        console.log('User data from DB:', userData, error);
         
         if (userData) {
           const loadedUser: User = {
@@ -241,6 +248,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await loadUserData(userData.id);
         } else {
           // User not found in DB, clear localStorage
+          console.log('User not found in DB, clearing localStorage');
           localStorage.removeItem(STORAGE_KEYS.USER_ID);
         }
       }
@@ -390,70 +398,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     checkMonthlyBadge();
   }, [checkMonthlyBadge]);
 
+  // This function handles BOTH login and signup
+  // It first checks if user exists, if yes - logs in, if no - creates new user
   const setUserName = async (name: string) => {
-    const newUserId = uuidv4();
-    const newUser: User = {
-      id: newUserId,
-      name,
-      createdAt: new Date().toISOString(),
-      theme: 'system',
-      todaysFocus: '',
-      clockWidget: {
-        enabled: true,
-        type: 'digital',
-        style: 'modern',
-      },
-    };
+    const trimmedName = name.trim();
+    console.log('setUserName called with:', trimmedName);
     
-    // Save to database
-    await supabase.from('users').insert({
-      id: newUserId,
-      username: name,
-      theme: 'system',
-      todays_focus: '',
-      clock_widget_enabled: true,
-      clock_widget_type: 'digital',
-      clock_widget_style: 'modern',
-    });
-    
-    // Save user ID to localStorage for persistence
-    localStorage.setItem(STORAGE_KEYS.USER_ID, newUserId);
-    setUser(newUser);
-  };
-
-  const loginWithUsername = async (username: string): Promise<boolean> => {
-    // Find user by username
-    const { data: userData } = await supabase
+    // First, check if user already exists (case-insensitive)
+    const { data: existingUser, error: searchError } = await supabase
       .from('users')
       .select('*')
-      .eq('username', username)
+      .ilike('username', trimmedName)
       .maybeSingle();
     
-    if (userData) {
+    console.log('Existing user search result:', existingUser, searchError);
+    
+    if (existingUser) {
+      // User exists - LOG IN
+      console.log('User found, logging in:', existingUser.id);
       const loadedUser: User = {
-        id: userData.id,
-        name: userData.username,
-        createdAt: userData.created_at,
-        theme: (userData.theme as 'light' | 'dark' | 'system') || 'system',
-        todaysFocus: userData.todays_focus || '',
+        id: existingUser.id,
+        name: existingUser.username,
+        createdAt: existingUser.created_at,
+        theme: (existingUser.theme as 'light' | 'dark' | 'system') || 'system',
+        todaysFocus: existingUser.todays_focus || '',
         clockWidget: {
-          enabled: userData.clock_widget_enabled ?? true,
-          type: (userData.clock_widget_type as 'digital' | 'analog') || 'digital',
-          style: (userData.clock_widget_style as 'modern' | 'minimal' | 'classic' | 'retro') || 'modern',
+          enabled: existingUser.clock_widget_enabled ?? true,
+          type: (existingUser.clock_widget_type as 'digital' | 'analog') || 'digital',
+          style: (existingUser.clock_widget_style as 'modern' | 'minimal' | 'classic' | 'retro') || 'modern',
         },
       };
       
-      localStorage.setItem(STORAGE_KEYS.USER_ID, userData.id);
+      localStorage.setItem(STORAGE_KEYS.USER_ID, existingUser.id);
       setUser(loadedUser);
       setThemeState(loadedUser.theme);
-      await loadUserData(userData.id);
-      return true;
+      await loadUserData(existingUser.id);
+      console.log('Login complete, data loaded');
+    } else {
+      // User doesn't exist - CREATE NEW
+      console.log('User not found, creating new user');
+      const newUserId = uuidv4();
+      const newUser: User = {
+        id: newUserId,
+        name: trimmedName,
+        createdAt: new Date().toISOString(),
+        theme: 'system',
+        todaysFocus: '',
+        clockWidget: {
+          enabled: true,
+          type: 'digital',
+          style: 'modern',
+        },
+      };
+      
+      // Save to database
+      const { error: insertError } = await supabase.from('users').insert({
+        id: newUserId,
+        username: trimmedName,
+        theme: 'system',
+        todays_focus: '',
+        clock_widget_enabled: true,
+        clock_widget_type: 'digital',
+        clock_widget_style: 'modern',
+      });
+      
+      console.log('User created:', newUserId, insertError);
+      
+      // Save user ID to localStorage for persistence
+      localStorage.setItem(STORAGE_KEYS.USER_ID, newUserId);
+      setUser(newUser);
     }
-    
-    return false;
   };
 
   const logout = () => {
+    console.log('Logging out');
     setUser(null);
     setTasks([]);
     setDailyGoals([]);
@@ -749,7 +767,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider value={{
       user,
       setUserName,
-      loginWithUsername,
       logout,
       isLoading,
       currentView,
