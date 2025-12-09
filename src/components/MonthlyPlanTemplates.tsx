@@ -451,7 +451,7 @@ export function MonthlyPlanTemplates({ onClose }: MonthlyPlanTemplatesProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       
-      <div className="relative bg-card rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden animate-scale-in">
+      <div className="relative bg-card rounded-3xl shadow-2xl w-full max-w-2xl max-h-[70vh] mb-20 overflow-hidden animate-scale-in">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
           <div className="flex items-center gap-3">
@@ -474,7 +474,7 @@ export function MonthlyPlanTemplates({ onClose }: MonthlyPlanTemplatesProps) {
         </div>
 
         {/* Content */}
-        <div className="overflow-y-auto max-h-[calc(85vh-140px)] p-4">
+        <div className="overflow-y-auto max-h-[calc(70vh-140px)] p-4">
           {step === 'select' && (
             <div className="space-y-4">
               {/* Create New Template Button */}
