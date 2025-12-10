@@ -16,9 +16,13 @@ import { StackedNotifications } from './StackedNotifications';
 import { AnimatedBackground } from './AnimatedBackground';
 import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
+import { useNotifications } from '@/hooks/useNotifications';
 
 export function Dashboard() {
-  const { currentView, setCurrentView, setTheme } = useApp();
+  const { currentView, setCurrentView, setTheme, user } = useApp();
+  
+  // Initialize notifications for the dashboard
+  useNotifications(user?.id);
 
   // Keyboard shortcuts
   useEffect(() => {

@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { format } from 'date-fns';
-import { CheckCircle2, Target, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { format, parseISO, isBefore, startOfDay } from 'date-fns';
+import { CheckCircle2, Target, X, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 
 interface NotificationItem {
   id: string;
-  type: 'task' | 'goal';
+  type: 'task' | 'goal' | 'goal_update';
   title: string;
   priority?: 'low' | 'medium' | 'high';
+  subtitle?: string;
+  isUrgent?: boolean;
 }
 
 interface AnimatingItem {
@@ -17,8 +20,17 @@ interface AnimatingItem {
   direction: 'left' | 'right';
 }
 
+interface GoalUpdate {
+  id: string;
+  goalId: string;
+  updateDate: string;
+  isCompleted: boolean;
+  isLocked: boolean;
+  goalTitle?: string;
+}
+
 export function StackedNotifications() {
-  const { tasks, dailyGoals, currentView, hapticIntensity } = useApp();
+  const { tasks, dailyGoals, currentView, hapticIntensity, user } = useApp();
   const { triggerHaptic, triggerSuccess } = useHapticFeedback(hapticIntensity);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
@@ -29,6 +41,7 @@ export function StackedNotifications() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [expandSwipeStartY, setExpandSwipeStartY] = useState<number | null>(null);
   const [expandSwipeCurrentY, setExpandSwipeCurrentY] = useState(0);
+  const [pendingGoalUpdates, setPendingGoalUpdates] = useState<GoalUpdate[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -41,27 +54,91 @@ export function StackedNotifications() {
     }
   }, [currentView]);
 
-  // Build notifications from today's INCOMPLETE tasks and goals only
+  // Fetch pending goal updates
+  useEffect(() => {
+    const fetchPendingUpdates = async () => {
+      if (!user?.id) return;
+
+      const { data, error } = await supabase
+        .from('goal_updates')
+        .select(`
+          id,
+          goal_id,
+          update_date,
+          is_completed,
+          is_locked,
+          long_term_goals!goal_updates_goal_id_fkey (title)
+        `)
+        .eq('user_id', user.id)
+        .eq('is_completed', false)
+        .eq('is_locked', false);
+
+      if (data && !error) {
+        const todayDate = startOfDay(new Date());
+        const pending = data
+          .filter(u => {
+            const updateDate = parseISO(u.update_date);
+            return !isBefore(updateDate, todayDate) || u.update_date === today;
+          })
+          .map(u => ({
+            id: u.id,
+            goalId: u.goal_id,
+            updateDate: u.update_date,
+            isCompleted: u.is_completed || false,
+            isLocked: u.is_locked || false,
+            goalTitle: (u.long_term_goals as any)?.title,
+          }));
+        setPendingGoalUpdates(pending);
+      }
+    };
+
+    fetchPendingUpdates();
+  }, [user?.id, today]);
+
+  // Build notifications from today's INCOMPLETE tasks, goals, and pending goal updates
   useEffect(() => {
     const todayTasks = tasks.filter(t => t.date === today && !t.completed);
     const todayGoals = dailyGoals.filter(g => g.date === today && !g.completed);
 
     const items: NotificationItem[] = [
+      // Goal updates due today (urgent) - show first
+      ...pendingGoalUpdates
+        .filter(u => u.updateDate === today)
+        .map(u => ({
+          id: `goal_update_${u.id}`,
+          type: 'goal_update' as const,
+          title: `Update due: ${u.goalTitle || 'Goal'}`,
+          subtitle: 'Submit your progress update today!',
+          isUrgent: true,
+        })),
+      // Tasks
       ...todayTasks.map(t => ({
         id: t.id,
         type: 'task' as const,
         title: t.title,
         priority: t.priority,
       })),
+      // Daily goals
       ...todayGoals.map(g => ({
         id: g.id,
         type: 'goal' as const,
         title: g.text,
       })),
+      // Upcoming goal updates (tomorrow or later) - show as reminders
+      ...pendingGoalUpdates
+        .filter(u => u.updateDate !== today)
+        .slice(0, 2) // Only show up to 2 upcoming reminders
+        .map(u => ({
+          id: `goal_update_${u.id}`,
+          type: 'goal_update' as const,
+          title: `Upcoming: ${u.goalTitle || 'Goal'}`,
+          subtitle: `Update due ${format(parseISO(u.updateDate), 'MMM d')}`,
+          isUrgent: false,
+        })),
     ];
 
     setNotifications(items);
-  }, [tasks, dailyGoals, today]);
+  }, [tasks, dailyGoals, today, pendingGoalUpdates]);
 
   const visibleNotifications = notifications.filter(n => !dismissedIds.has(n.id));
 
@@ -191,6 +268,34 @@ export function StackedNotifications() {
     high: 'bg-red-500/20 text-red-600 dark:text-red-400',
   };
 
+  const getNotificationIcon = (notification: NotificationItem) => {
+    if (notification.type === 'task') {
+      return <CheckCircle2 className="w-5 h-5" />;
+    } else if (notification.type === 'goal') {
+      return <Target className="w-5 h-5" />;
+    } else {
+      return <AlertCircle className="w-5 h-5" />;
+    }
+  };
+
+  const getNotificationStyle = (notification: NotificationItem) => {
+    if (notification.type === 'goal_update') {
+      return notification.isUrgent 
+        ? 'bg-red-500/20 text-red-600 dark:text-red-400'
+        : 'bg-purple-500/20 text-purple-600 dark:text-purple-400';
+    } else if (notification.type === 'task' && notification.priority) {
+      return priorityColors[notification.priority];
+    }
+    return 'bg-primary/20 text-primary';
+  };
+
+  const getNotificationLabel = (notification: NotificationItem) => {
+    if (notification.type === 'goal_update') {
+      return notification.isUrgent ? 'Due Today' : 'Reminder';
+    }
+    return notification.type === 'task' ? 'Task' : 'Goal';
+  };
+
   const displayNotifications = isExpanded ? visibleNotifications : visibleNotifications.slice(0, 5);
   const remainingCount = isExpanded ? 0 : Math.max(0, visibleNotifications.length - 5);
 
@@ -278,17 +383,9 @@ export function StackedNotifications() {
               <div className="flex items-center gap-3">
                 <div className={cn(
                   "flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center",
-                  notification.type === 'task' 
-                    ? notification.priority 
-                      ? priorityColors[notification.priority]
-                      : 'bg-primary/20 text-primary'
-                    : 'bg-accent/20 text-accent-foreground'
+                  getNotificationStyle(notification)
                 )}>
-                  {notification.type === 'task' ? (
-                    <CheckCircle2 className="w-5 h-5" />
-                  ) : (
-                    <Target className="w-5 h-5" />
-                  )}
+                  {getNotificationIcon(notification)}
                 </div>
                 
                 <div className="flex-1 min-w-0">
@@ -296,7 +393,7 @@ export function StackedNotifications() {
                     {notification.title}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {notification.type === 'task' ? 'Task' : 'Goal'} • Today
+                    {notification.subtitle || `${getNotificationLabel(notification)} • Today`}
                   </p>
                 </div>
 
@@ -340,17 +437,9 @@ export function StackedNotifications() {
               <div className="flex items-center gap-3">
                 <div className={cn(
                   "flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center",
-                  notification.type === 'task' 
-                    ? notification.priority 
-                      ? priorityColors[notification.priority]
-                      : 'bg-primary/20 text-primary'
-                    : 'bg-accent/20 text-accent-foreground'
+                  getNotificationStyle(notification)
                 )}>
-                  {notification.type === 'task' ? (
-                    <CheckCircle2 className="w-5 h-5" />
-                  ) : (
-                    <Target className="w-5 h-5" />
-                  )}
+                  {getNotificationIcon(notification)}
                 </div>
                 
                 <div className="flex-1 min-w-0">
@@ -358,7 +447,7 @@ export function StackedNotifications() {
                     {notification.title}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {notification.type === 'task' ? 'Task' : 'Goal'} • Today
+                    {notification.subtitle || `${getNotificationLabel(notification)} • Today`}
                   </p>
                 </div>
 
