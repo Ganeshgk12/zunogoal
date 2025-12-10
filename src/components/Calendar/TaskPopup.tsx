@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { format } from 'date-fns';
-import { X, Plus, Check, Trash2, Edit3 } from 'lucide-react';
+import { format, addDays } from 'date-fns';
+import { X, Plus, Check, Trash2, Edit3, Repeat } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -26,6 +26,10 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [color, setColor] = useState(TASK_COLORS[0]);
   const [tag, setTag] = useState('');
+  
+  // Recurring task state
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurringDays, setRecurringDays] = useState(2);
 
   const resetForm = () => {
     setTitle('');
@@ -33,11 +37,13 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
     setPriority('medium');
     setColor(TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)]);
     setTag('');
+    setIsRecurring(false);
+    setRecurringDays(2);
     setShowAddForm(false);
     setEditingTask(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
@@ -50,6 +56,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         tag: tag.trim(),
       });
     } else {
+      // Add task for the selected date
       addTask({
         title: title.trim(),
         description: description.trim(),
@@ -59,6 +66,22 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         color,
         tag: tag.trim(),
       });
+
+      // If recurring, add tasks for the next X days
+      if (isRecurring && recurringDays > 1) {
+        for (let i = 1; i < recurringDays; i++) {
+          const nextDate = format(addDays(date, i), 'yyyy-MM-dd');
+          addTask({
+            title: title.trim(),
+            description: description.trim(),
+            date: nextDate,
+            completed: false,
+            priority,
+            color,
+            tag: tag.trim(),
+          });
+        }
+      }
     }
     resetForm();
   };
@@ -70,6 +93,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
     setPriority(task.priority);
     setColor(task.color || TASK_COLORS[0]);
     setTag(task.tag || '');
+    setIsRecurring(false);
     setShowAddForm(true);
   };
 
@@ -227,6 +251,50 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                   />
                 </div>
 
+                {/* Recurring Task Toggle */}
+                {!editingTask && (
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsRecurring(!isRecurring)}
+                      className={cn(
+                        'flex items-center gap-3 w-full p-3 rounded-xl border transition-all',
+                        isRecurring
+                          ? 'bg-primary/10 border-primary text-primary'
+                          : 'bg-secondary/50 border-border text-foreground hover:bg-accent'
+                      )}
+                    >
+                      <Repeat className="w-5 h-5" />
+                      <span className="font-medium">Recurring Task</span>
+                      {isRecurring && <Check className="w-4 h-4 ml-auto" />}
+                    </button>
+
+                    {isRecurring && (
+                      <div className="p-3 rounded-xl bg-secondary/30 border border-border animate-fade-in">
+                        <label className="block text-sm font-medium text-foreground mb-2">
+                          Repeat for how many days?
+                        </label>
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="range"
+                            min="2"
+                            max="30"
+                            value={recurringDays}
+                            onChange={(e) => setRecurringDays(parseInt(e.target.value))}
+                            className="flex-1 accent-primary"
+                          />
+                          <span className="w-16 text-center font-semibold text-primary bg-primary/10 px-3 py-1 rounded-lg">
+                            {recurringDays} days
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Task will be added to {format(date, 'MMM d')} and the next {recurringDays - 1} day{recurringDays > 2 ? 's' : ''}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">Priority</label>
                   <div className="flex gap-2">
@@ -280,7 +348,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                     disabled={!title.trim()}
                     className="flex-1 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50"
                   >
-                    {editingTask ? 'Update' : 'Add Task'}
+                    {editingTask ? 'Update' : isRecurring ? `Add ${recurringDays} Tasks` : 'Add Task'}
                   </button>
                 </div>
               </form>
