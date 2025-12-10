@@ -14,6 +14,8 @@ import { QuotesWidget } from './QuotesWidget';
 import { WeatherWidget } from './WeatherWidget';
 import { StackedNotifications } from './StackedNotifications';
 import { AnimatedBackground } from './AnimatedBackground';
+import { LongTermGoals } from './LongTermGoals';
+import { DailyGoalsWidget } from './DailyGoalsWidget';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme } = useApp();
@@ -66,6 +68,11 @@ export function Dashboard() {
           <div className="max-w-2xl mx-auto space-y-6">
             <h1 className="text-2xl font-bold text-foreground mb-6">Habit Tracker</h1>
             <HabitTracker />
+            <div className="mt-8">
+              <div className="ios-card p-4 sm:p-6">
+                <LongTermGoals />
+              </div>
+            </div>
           </div>
         );
       case 'focus':
@@ -84,7 +91,17 @@ export function Dashboard() {
           </div>
         );
       case 'stats':
-        return <StatsView />;
+        return (
+          <div className="space-y-6">
+            <StatsView />
+            <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <DailyGoalsWidget />
+              <div className="ios-card p-4 sm:p-6">
+                <LongTermGoals />
+              </div>
+            </div>
+          </div>
+        );
       case 'settings':
         return <SettingsView />;
       default:

@@ -16,7 +16,7 @@ interface TemplateTask {
   title: string;
   description?: string;
   week: 1 | 2 | 3 | 4 | 'all';
-  dayOfWeek?: number; // 0-6, Sunday-Saturday
+  dayOfWeek?: number | 'all_week'; // 0-6 for specific day, or 'all_week' for entire week
   priority: 'low' | 'medium' | 'high';
   color: string;
 }
@@ -366,26 +366,43 @@ export function MonthlyPlanTemplates({ onClose }: MonthlyPlanTemplatesProps) {
     const monthEnd = endOfMonth(monthStart);
     const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
+    // Helper to get calendar week number (1-4) for a day in the month
+    const getCalendarWeek = (day: Date): number => {
+      const dayOfMonth = day.getDate();
+      return Math.ceil(dayOfMonth / 7);
+    };
+
     // Add tasks based on the template
     for (const task of customTasks) {
       const tasksToCreate: { date: string }[] = [];
 
       if (task.week === 'all') {
-        // Add for every week on the specified day
-        daysInMonth.forEach(day => {
-          if (task.dayOfWeek !== undefined && getDay(day) === task.dayOfWeek) {
+        // Add for every week
+        if (task.dayOfWeek === 'all_week') {
+          // Add to all days of every week
+          daysInMonth.forEach(day => {
             tasksToCreate.push({ date: format(day, 'yyyy-MM-dd') });
-          }
-        });
+          });
+        } else if (task.dayOfWeek !== undefined) {
+          // Add to specific day of every week
+          daysInMonth.forEach(day => {
+            if (getDay(day) === task.dayOfWeek) {
+              tasksToCreate.push({ date: format(day, 'yyyy-MM-dd') });
+            }
+          });
+        }
       } else {
-        // Add for specific week
+        // Add for specific week (calendar week Mon-Sun)
         const weekNum = task.week as number;
-        const weekDays = daysInMonth.filter(day => {
-          const dayNum = Math.floor((day.getTime() - monthStart.getTime()) / (1000 * 60 * 60 * 24));
-          return dayNum >= (weekNum - 1) * 7 && dayNum < weekNum * 7;
-        });
+        const weekDays = daysInMonth.filter(day => getCalendarWeek(day) === weekNum);
 
-        if (task.dayOfWeek !== undefined) {
+        if (task.dayOfWeek === 'all_week') {
+          // Add to all days of the specified week
+          weekDays.forEach(day => {
+            tasksToCreate.push({ date: format(day, 'yyyy-MM-dd') });
+          });
+        } else if (task.dayOfWeek !== undefined) {
+          // Add to specific day of the specified week
           const targetDay = weekDays.find(d => getDay(d) === task.dayOfWeek);
           if (targetDay) {
             tasksToCreate.push({ date: format(targetDay, 'yyyy-MM-dd') });
@@ -420,8 +437,9 @@ export function MonthlyPlanTemplates({ onClose }: MonthlyPlanTemplatesProps) {
     onClose();
   };
 
-  const getDayName = (day?: number) => {
+  const getDayName = (day?: number | 'all_week') => {
     if (day === undefined) return 'Any day';
+    if (day === 'all_week') return 'All days';
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     return days[day];
   };
@@ -723,10 +741,11 @@ export function MonthlyPlanTemplates({ onClose }: MonthlyPlanTemplatesProps) {
                         </select>
                         <select
                           value={task.dayOfWeek ?? ''}
-                          onChange={(e) => updateNewTemplateTask(index, { dayOfWeek: e.target.value ? parseInt(e.target.value) : undefined })}
+                          onChange={(e) => updateNewTemplateTask(index, { dayOfWeek: e.target.value === 'all_week' ? 'all_week' : e.target.value ? parseInt(e.target.value) : undefined })}
                           className="text-xs px-2 py-1 rounded-lg bg-background border border-border text-foreground"
                         >
                           <option value="">Any day</option>
+                          <option value="all_week">All days (entire week)</option>
                           <option value="0">Sun</option>
                           <option value="1">Mon</option>
                           <option value="2">Tue</option>
@@ -853,10 +872,11 @@ export function MonthlyPlanTemplates({ onClose }: MonthlyPlanTemplatesProps) {
                             </select>
                             <select
                               value={task.dayOfWeek ?? ''}
-                              onChange={(e) => updateTask(index, { dayOfWeek: e.target.value ? parseInt(e.target.value) : undefined })}
+                              onChange={(e) => updateTask(index, { dayOfWeek: e.target.value === 'all_week' ? 'all_week' : e.target.value ? parseInt(e.target.value) : undefined })}
                               className="text-xs px-2 py-1 rounded-lg bg-background border border-border text-foreground"
                             >
                               <option value="">Any day</option>
+                              <option value="all_week">All days (entire week)</option>
                               <option value="0">Sun</option>
                               <option value="1">Mon</option>
                               <option value="2">Tue</option>

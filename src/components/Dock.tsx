@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { Calendar, ListTodo, Clock, StickyNote, BarChart3, Settings, Flame, Quote } from 'lucide-react';
 import { ViewType } from '@/types';
@@ -26,6 +26,8 @@ export function Dock() {
   const { currentView, setCurrentView } = useApp();
   const [clickedId, setClickedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [touchPosition, setTouchPosition] = useState<number | null>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
 
   const handleClick = (id: ViewType) => {
     setClickedId(id);
@@ -33,7 +35,53 @@ export function Dock() {
     setTimeout(() => setClickedId(null), 600);
   };
 
-  // Calculate scale for neighbors on hover (macOS magnification effect)
+  // Calculate which item is closest to touch position
+  const getClosestItemIndex = useCallback((clientX: number): number | null => {
+    if (!dockRef.current) return null;
+    
+    const buttons = dockRef.current.querySelectorAll('button');
+    let closestIndex: number | null = null;
+    let closestDistance = Infinity;
+
+    buttons.forEach((button, index) => {
+      const rect = button.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const distance = Math.abs(clientX - centerX);
+      
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestIndex = index;
+      }
+    });
+
+    return closestIndex;
+  }, []);
+
+  // Handle touch events for mobile magnification
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    setTouchPosition(touch.clientX);
+    const closestIndex = getClosestItemIndex(touch.clientX);
+    if (closestIndex !== null) {
+      setHoveredId(dockItems[closestIndex].id);
+    }
+  }, [getClosestItemIndex]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    setTouchPosition(touch.clientX);
+    const closestIndex = getClosestItemIndex(touch.clientX);
+    if (closestIndex !== null) {
+      setHoveredId(dockItems[closestIndex].id);
+    }
+  }, [getClosestItemIndex]);
+
+  const handleTouchEnd = useCallback(() => {
+    setTouchPosition(null);
+    setHoveredId(null);
+  }, []);
+
+  // Calculate scale for neighbors (macOS magnification effect)
   const getScale = (index: number) => {
     if (!hoveredId) return 1;
     const hoveredIndex = dockItems.findIndex(item => item.id === hoveredId);
@@ -56,7 +104,13 @@ export function Dock() {
 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
-      <div className="dock px-3 sm:px-4 py-2 pb-3 flex items-end gap-1 sm:gap-2">
+      <div 
+        ref={dockRef}
+        className="dock px-3 sm:px-4 py-2 pb-3 flex items-end gap-1 sm:gap-2"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         {dockItems.map((item, index) => {
           const Icon = item.icon;
           const isActive = currentView === item.id;
@@ -70,7 +124,7 @@ export function Dock() {
               onClick={() => handleClick(item.id)}
               onMouseEnter={() => setHoveredId(item.id)}
               onMouseLeave={() => setHoveredId(null)}
-              className="relative flex flex-col items-center dock-item-container group"
+              className="relative flex flex-col items-center dock-item-container group touch-none"
               style={{
                 transform: `scale(${scale}) translateY(${translateY}px)`,
                 transition: 'transform 0.15s cubic-bezier(0.25, 0.1, 0.25, 1)',
@@ -102,9 +156,9 @@ export function Dock() {
                 <div className="absolute -bottom-0.5 w-1 h-1 rounded-full bg-primary" />
               )}
               
-              {/* Hover tooltip with reflection effect */}
+              {/* Hover tooltip with reflection effect - only show on desktop */}
               <div className={cn(
-                "absolute -top-10 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-foreground/90 backdrop-blur-md text-background text-xs font-medium transition-all pointer-events-none whitespace-nowrap shadow-lg",
+                "absolute -top-10 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-foreground/90 backdrop-blur-md text-background text-xs font-medium transition-all pointer-events-none whitespace-nowrap shadow-lg hidden sm:block",
                 hoveredId === item.id ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
               )}>
                 {item.label}
