@@ -120,6 +120,47 @@ export type Database = {
           },
         ]
       }
+      goal_updates: {
+        Row: {
+          created_at: string
+          goal_id: string
+          id: string
+          is_completed: boolean | null
+          is_locked: boolean | null
+          update_date: string
+          update_text: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          goal_id: string
+          id?: string
+          is_completed?: boolean | null
+          is_locked?: boolean | null
+          update_date: string
+          update_text?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          goal_id?: string
+          id?: string
+          is_completed?: boolean | null
+          is_locked?: boolean | null
+          update_date?: string
+          update_text?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_updates_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "long_term_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       habit_completions: {
         Row: {
           completed_at: string
@@ -196,6 +237,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      long_term_goals: {
+        Row: {
+          badge_earned: boolean | null
+          completion_percentage: number | null
+          created_at: string
+          description: string | null
+          end_date: string
+          id: string
+          start_date: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          badge_earned?: boolean | null
+          completion_percentage?: number | null
+          created_at?: string
+          description?: string | null
+          end_date: string
+          id?: string
+          start_date: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          badge_earned?: boolean | null
+          completion_percentage?: number | null
+          created_at?: string
+          description?: string | null
+          end_date?: string
+          id?: string
+          start_date?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       monthly_templates: {
         Row: {
