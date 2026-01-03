@@ -1,8 +1,25 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { format, parseISO, isSameDay, addDays, startOfDay } from 'date-fns';
+import { format, addDays } from 'date-fns';
+
+// VAPID public key - this needs to match your VAPID_PUBLIC_KEY secret
+const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
 
 export function useNotifications(userId: string | undefined) {
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [subscription, setSubscription] = useState<PushSubscription | null>(null);
+
   const requestPermission = useCallback(async () => {
     if (!('Notification' in window)) {
       console.log('This browser does not support notifications');
@@ -20,6 +37,94 @@ export function useNotifications(userId: string | undefined) {
 
     return false;
   }, []);
+
+  // Subscribe to push notifications
+  const subscribeToPush = useCallback(async () => {
+    if (!userId || !VAPID_PUBLIC_KEY) {
+      console.log('Missing userId or VAPID key');
+      return null;
+    }
+
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      
+      // Check for existing subscription
+      let pushSubscription = await registration.pushManager.getSubscription();
+      
+      if (!pushSubscription) {
+        // Create new subscription
+        const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+        pushSubscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: applicationServerKey.buffer as ArrayBuffer
+        });
+      }
+
+      // Extract keys
+      const p256dh = pushSubscription.getKey('p256dh');
+      const auth = pushSubscription.getKey('auth');
+
+      if (!p256dh || !auth) {
+        console.error('Missing push subscription keys');
+        return null;
+      }
+
+      const p256dhBase64 = btoa(String.fromCharCode(...new Uint8Array(p256dh)));
+      const authBase64 = btoa(String.fromCharCode(...new Uint8Array(auth)));
+
+      // Save to database
+      const { error } = await supabase
+        .from('push_subscriptions')
+        .upsert({
+          user_id: userId,
+          endpoint: pushSubscription.endpoint,
+          p256dh: p256dhBase64,
+          auth: authBase64,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id,endpoint'
+        });
+
+      if (error) {
+        console.error('Error saving subscription:', error);
+        return null;
+      }
+
+      setSubscription(pushSubscription);
+      setIsSubscribed(true);
+      console.log('Push subscription saved successfully');
+      return pushSubscription;
+    } catch (error) {
+      console.error('Error subscribing to push:', error);
+      return null;
+    }
+  }, [userId]);
+
+  // Unsubscribe from push notifications
+  const unsubscribeFromPush = useCallback(async () => {
+    if (!userId) return;
+
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const pushSubscription = await registration.pushManager.getSubscription();
+
+      if (pushSubscription) {
+        await pushSubscription.unsubscribe();
+        
+        // Remove from database
+        await supabase
+          .from('push_subscriptions')
+          .delete()
+          .eq('user_id', userId)
+          .eq('endpoint', pushSubscription.endpoint);
+      }
+
+      setSubscription(null);
+      setIsSubscribed(false);
+    } catch (error) {
+      console.error('Error unsubscribing:', error);
+    }
+  }, [userId]);
 
   const sendNotification = useCallback((title: string, options?: NotificationOptions) => {
     if (Notification.permission === 'granted') {
@@ -45,7 +150,6 @@ export function useNotifications(userId: string | undefined) {
       const today = format(new Date(), 'yyyy-MM-dd');
       const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
 
-      // Get pending updates for today and tomorrow
       const { data: pendingUpdates, error } = await supabase
         .from('goal_updates')
         .select(`
@@ -59,7 +163,6 @@ export function useNotifications(userId: string | undefined) {
 
       if (error || !pendingUpdates) return;
 
-      // Check today's pending updates
       const todayUpdates = pendingUpdates.filter(u => u.update_date === today);
       if (todayUpdates.length > 0) {
         const goalTitles = todayUpdates
@@ -79,7 +182,6 @@ export function useNotifications(userId: string | undefined) {
         }
       }
 
-      // Check tomorrow's updates (reminder)
       const tomorrowUpdates = pendingUpdates.filter(u => u.update_date === tomorrow);
       if (tomorrowUpdates.length > 0) {
         const goalTitles = tomorrowUpdates
@@ -103,30 +205,34 @@ export function useNotifications(userId: string | undefined) {
     }
   }, [userId, sendNotification]);
 
-  // Request permission on mount and check for pending updates
+  // Initialize push subscription on mount
   useEffect(() => {
     if (!userId) return;
 
     const init = async () => {
       const hasPermission = await requestPermission();
-      if (hasPermission) {
-        // Check immediately
+      if (hasPermission && 'serviceWorker' in navigator && 'PushManager' in window) {
+        await subscribeToPush();
         checkPendingGoalUpdates();
 
-        // Check every hour
+        // Check every hour for local notifications
         const interval = setInterval(checkPendingGoalUpdates, 60 * 60 * 1000);
         return () => clearInterval(interval);
       }
     };
 
     init();
-  }, [userId, requestPermission, checkPendingGoalUpdates]);
+  }, [userId, requestPermission, subscribeToPush, checkPendingGoalUpdates]);
 
   return {
     requestPermission,
     sendNotification,
     checkPendingGoalUpdates,
-    isSupported: 'Notification' in window,
+    subscribeToPush,
+    unsubscribeFromPush,
+    isSubscribed,
+    subscription,
+    isSupported: 'Notification' in window && 'PushManager' in window,
     permission: 'Notification' in window ? Notification.permission : 'denied',
   };
 }
