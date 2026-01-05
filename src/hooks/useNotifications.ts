@@ -2,9 +2,6 @@ import { useEffect, useCallback, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { format, addDays } from 'date-fns';
 
-// VAPID public key - this needs to match your VAPID_PUBLIC_KEY secret
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
-
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -19,6 +16,26 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 export function useNotifications(userId: string | undefined) {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
+  const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(null);
+
+  // Fetch VAPID public key from edge function
+  const fetchVapidKey = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('get-vapid-public-key');
+      if (error) {
+        console.error('Error fetching VAPID key:', error);
+        return null;
+      }
+      if (data?.vapidPublicKey) {
+        setVapidPublicKey(data.vapidPublicKey);
+        return data.vapidPublicKey;
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching VAPID key:', error);
+      return null;
+    }
+  }, []);
 
   const requestPermission = useCallback(async () => {
     if (!('Notification' in window)) {
@@ -40,9 +57,19 @@ export function useNotifications(userId: string | undefined) {
 
   // Subscribe to push notifications
   const subscribeToPush = useCallback(async () => {
-    if (!userId || !VAPID_PUBLIC_KEY) {
-      console.log('Missing userId or VAPID key');
+    if (!userId) {
+      console.log('Missing userId');
       return null;
+    }
+
+    // Fetch VAPID key if not already available
+    let key = vapidPublicKey;
+    if (!key) {
+      key = await fetchVapidKey();
+      if (!key) {
+        console.error('Could not fetch VAPID public key');
+        return null;
+      }
     }
 
     try {
@@ -53,7 +80,7 @@ export function useNotifications(userId: string | undefined) {
       
       if (!pushSubscription) {
         // Create new subscription
-        const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+        const applicationServerKey = urlBase64ToUint8Array(key);
         pushSubscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: applicationServerKey.buffer as ArrayBuffer
@@ -98,7 +125,7 @@ export function useNotifications(userId: string | undefined) {
       console.error('Error subscribing to push:', error);
       return null;
     }
-  }, [userId]);
+  }, [userId, vapidPublicKey, fetchVapidKey]);
 
   // Unsubscribe from push notifications
   const unsubscribeFromPush = useCallback(async () => {
@@ -210,6 +237,9 @@ export function useNotifications(userId: string | undefined) {
     if (!userId) return;
 
     const init = async () => {
+      // Fetch VAPID key first
+      await fetchVapidKey();
+      
       const hasPermission = await requestPermission();
       if (hasPermission && 'serviceWorker' in navigator && 'PushManager' in window) {
         await subscribeToPush();
@@ -222,7 +252,7 @@ export function useNotifications(userId: string | undefined) {
     };
 
     init();
-  }, [userId, requestPermission, subscribeToPush, checkPendingGoalUpdates]);
+  }, [userId, requestPermission, subscribeToPush, checkPendingGoalUpdates, fetchVapidKey]);
 
   return {
     requestPermission,
