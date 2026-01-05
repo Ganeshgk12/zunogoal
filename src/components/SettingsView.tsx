@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles } from 'lucide-react';
+import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles, Bell, Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from './ConfirmDialog';
 import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
+import { useNotifications } from '@/hooks/useNotifications';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 export function SettingsView() {
   const { 
@@ -13,7 +16,50 @@ export function SettingsView() {
   } = useApp();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [isSendingTest, setIsSendingTest] = useState(false);
   const { triggerHaptic } = useHapticFeedback(hapticIntensity);
+  const { isSupported, permission, subscribeToPush, isSubscribed } = useNotifications(user?.id);
+
+  const handleTestNotification = async () => {
+    setIsSendingTest(true);
+    try {
+      // First ensure we're subscribed
+      if (!isSubscribed) {
+        const result = await subscribeToPush();
+        if (!result) {
+          toast.error('Please enable notifications first');
+          setIsSendingTest(false);
+          return;
+        }
+      }
+      
+      // Call the edge function to send notifications
+      const { data, error } = await supabase.functions.invoke('send-push-notifications', {
+        body: {}
+      });
+      
+      if (error) {
+        toast.error('Failed to send notification: ' + error.message);
+      } else {
+        toast.success('Notification sent! Check your mobile device.');
+        console.log('Notification response:', data);
+      }
+    } catch (err) {
+      toast.error('Error sending notification');
+      console.error(err);
+    } finally {
+      setIsSendingTest(false);
+    }
+  };
+
+  const handleEnableNotifications = async () => {
+    const subscription = await subscribeToPush();
+    if (subscription) {
+      toast.success('Push notifications enabled!');
+    } else {
+      toast.error('Failed to enable notifications. Please allow notifications in your browser settings.');
+    }
+  };
 
   const themes: { id: 'light' | 'dark' | 'system'; label: string; icon: React.ElementType }[] = [
     { id: 'light', label: 'Light', icon: Sun },
@@ -70,7 +116,6 @@ export function SettingsView() {
 
   const handleHapticChange = (intensity: HapticIntensity) => {
     setHapticIntensity(intensity);
-    // Trigger a preview haptic with the new intensity
     if (intensity !== 'off' && 'vibrate' in navigator) {
       const duration = intensity === 'light' ? 5 : intensity === 'strong' ? 30 : 15;
       navigator.vibrate(duration);
@@ -121,6 +166,46 @@ export function SettingsView() {
         </button>
       </div>
 
+      {/* Push Notifications */}
+      {isSupported && (
+        <div className="ios-card p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <Bell className="w-5 h-5 text-ios-red" />
+            <h3 className="font-semibold text-foreground">Push Notifications</h3>
+          </div>
+
+          <div className="space-y-3">
+            {permission !== 'granted' ? (
+              <button
+                onClick={handleEnableNotifications}
+                className="w-full py-3 rounded-xl bg-ios-green/10 text-ios-green font-medium hover:bg-ios-green/20 transition-all flex items-center justify-center gap-2"
+              >
+                <Bell className="w-5 h-5" />
+                Enable Notifications
+              </button>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                  <div className="w-2 h-2 rounded-full bg-ios-green" />
+                  Notifications enabled {isSubscribed && '& subscribed'}
+                </div>
+                <button
+                  onClick={handleTestNotification}
+                  disabled={isSendingTest}
+                  className="w-full py-3 rounded-xl bg-ios-blue/10 text-ios-blue font-medium hover:bg-ios-blue/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Send className="w-5 h-5" />
+                  {isSendingTest ? 'Sending...' : 'Send Test Notification'}
+                </button>
+              </>
+            )}
+            <p className="text-xs text-muted-foreground text-center">
+              Receive hourly reminders about your pending tasks and goals
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Visual Theme */}
       <div className="ios-card p-6">
         <div className="flex items-center gap-3 mb-4">
@@ -140,7 +225,6 @@ export function SettingsView() {
                   : 'bg-secondary hover:bg-accent'
               )}
             >
-              {/* Theme preview gradient */}
               <div 
                 className="absolute inset-0 opacity-30"
                 style={{ background: getThemePreviewGradient(t.id) }}
