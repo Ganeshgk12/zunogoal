@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles, Bell, Send } from 'lucide-react';
+import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles, Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from './ConfirmDialog';
 import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { useNotifications } from '@/hooks/useNotifications';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 export function SettingsView() {
@@ -16,41 +15,8 @@ export function SettingsView() {
   } = useApp();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
-  const [isSendingTest, setIsSendingTest] = useState(false);
   const { triggerHaptic } = useHapticFeedback(hapticIntensity);
   const { isSupported, permission, subscribeToPush, isSubscribed } = useNotifications(user?.id);
-
-  const handleTestNotification = async () => {
-    setIsSendingTest(true);
-    try {
-      // First ensure we're subscribed
-      if (!isSubscribed) {
-        const result = await subscribeToPush();
-        if (!result) {
-          toast.error('Please enable notifications first');
-          setIsSendingTest(false);
-          return;
-        }
-      }
-      
-      // Call the edge function to send notifications
-      const { data, error } = await supabase.functions.invoke('send-push-notifications', {
-        body: {}
-      });
-      
-      if (error) {
-        toast.error('Failed to send notification: ' + error.message);
-      } else {
-        toast.success('Notification sent! Check your mobile device.');
-        console.log('Notification response:', data);
-      }
-    } catch (err) {
-      toast.error('Error sending notification');
-      console.error(err);
-    } finally {
-      setIsSendingTest(false);
-    }
-  };
 
   const handleEnableNotifications = async () => {
     const subscription = await subscribeToPush();
@@ -184,20 +150,10 @@ export function SettingsView() {
                 Enable Notifications
               </button>
             ) : (
-              <>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <div className="w-2 h-2 rounded-full bg-ios-green" />
-                  Notifications enabled {isSubscribed && '& subscribed'}
-                </div>
-                <button
-                  onClick={handleTestNotification}
-                  disabled={isSendingTest}
-                  className="w-full py-3 rounded-xl bg-ios-blue/10 text-ios-blue font-medium hover:bg-ios-blue/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <Send className="w-5 h-5" />
-                  {isSendingTest ? 'Sending...' : 'Send Test Notification'}
-                </button>
-              </>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="w-2 h-2 rounded-full bg-ios-green" />
+                Notifications enabled {isSubscribed && '& subscribed'}
+              </div>
             )}
             <p className="text-xs text-muted-foreground text-center">
               Receive hourly reminders about your pending tasks and goals
