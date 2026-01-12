@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { format, addDays } from 'date-fns';
-import { X, Plus, Check, Trash2, Edit3, Repeat } from 'lucide-react';
+import { format, addDays, isToday, startOfDay, isPast } from 'date-fns';
+import { X, Plus, Check, Trash2, Edit3, Repeat, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -140,17 +140,40 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                       task.completed && 'opacity-60'
                     )}
                   >
-                    <button
-                      onClick={() => updateTask(task.id, { completed: !task.completed })}
-                      className={cn(
-                        'flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all',
-                        task.completed 
-                          ? 'border-ios-green bg-ios-green' 
-                          : 'border-muted-foreground hover:border-primary'
-                      )}
-                    >
-                      {task.completed && <Check className="w-3 h-3 text-primary-foreground" />}
-                    </button>
+                    {(() => {
+                      const taskDate = startOfDay(date);
+                      const today = startOfDay(new Date());
+                      const canComplete = isToday(taskDate) || task.completed;
+                      const isOverdue = isPast(taskDate) && !isToday(taskDate) && !task.completed;
+                      
+                      if (isOverdue) {
+                        return (
+                          <div
+                            className="flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center border-destructive/50 bg-destructive/10 cursor-not-allowed"
+                            title="Task missed - cannot complete after due date"
+                          >
+                            <Lock className="w-3 h-3 text-destructive/70" />
+                          </div>
+                        );
+                      }
+                      
+                      return (
+                        <button
+                          onClick={() => canComplete && updateTask(task.id, { completed: !task.completed })}
+                          disabled={!canComplete}
+                          className={cn(
+                            'flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all',
+                            task.completed 
+                              ? 'border-ios-green bg-ios-green' 
+                              : canComplete 
+                                ? 'border-muted-foreground hover:border-primary'
+                                : 'border-muted-foreground/30 cursor-not-allowed'
+                          )}
+                        >
+                          {task.completed && <Check className="w-3 h-3 text-primary-foreground" />}
+                        </button>
+                      );
+                    })()}
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">

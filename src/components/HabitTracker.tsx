@@ -46,8 +46,9 @@ export function HabitTracker() {
       </div>
 
       {/* Week header */}
-      <div className="grid grid-cols-8 gap-1 mb-3">
-        <div className="text-xs text-muted-foreground" />
+      {/* Week header */}
+      <div className="grid grid-cols-[minmax(100px,1fr)_repeat(7,1fr)] gap-1 mb-3">
+        <div className="text-xs text-muted-foreground font-medium">Habit</div>
         {weekDays.map((day, i) => (
           <div
             key={i}
@@ -56,7 +57,8 @@ export function HabitTracker() {
               isSameDay(day, today) && "bg-primary text-primary-foreground"
             )}
           >
-            {format(day, 'EEE').charAt(0)}
+            <span className="hidden sm:inline">{format(day, 'EEE')}</span>
+            <span className="sm:hidden">{format(day, 'EEE').charAt(0)}</span>
           </div>
         ))}
       </div>
@@ -68,14 +70,22 @@ export function HabitTracker() {
           return (
             <div
               key={habit.id}
-              className="grid grid-cols-8 gap-1 items-center group"
+              className="grid grid-cols-[minmax(100px,1fr)_repeat(7,1fr)] gap-1 items-center group relative"
             >
-              <div className="flex items-center gap-1 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 pr-2">
                 <span className="text-lg flex-shrink-0">{habit.icon}</span>
-                <span className="text-xs text-foreground truncate hidden sm:block">{habit.name}</span>
-                {streak > 0 && (
-                  <span className="text-[10px] text-ios-orange font-medium hidden sm:block">{streak}🔥</span>
-                )}
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs text-foreground truncate">{habit.name}</span>
+                  {streak > 0 && (
+                    <span className="text-[10px] text-ios-orange font-medium">{streak}🔥</span>
+                  )}
+                </div>
+                <button
+                  onClick={() => deleteHabit(habit.id)}
+                  className="ml-auto opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-destructive/10 text-destructive transition-all flex-shrink-0"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
               </div>
               {weekDays.map((day, i) => {
                 const completed = isHabitCompleted(habit.id, day);
@@ -86,7 +96,7 @@ export function HabitTracker() {
                     onClick={() => isPast && toggleHabitCompletion(habit.id, format(day, 'yyyy-MM-dd'))}
                     disabled={!isPast}
                     className={cn(
-                      "aspect-square rounded-lg flex items-center justify-center transition-all",
+                      "aspect-square rounded-lg flex items-center justify-center transition-all min-w-[28px]",
                       completed
                         ? "text-primary-foreground"
                         : "bg-secondary/50 hover:bg-secondary",
@@ -98,12 +108,6 @@ export function HabitTracker() {
                   </button>
                 );
               })}
-              <button
-                onClick={() => deleteHabit(habit.id)}
-                className="absolute right-0 opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-destructive/10 text-destructive transition-all"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
             </div>
           );
         })}
