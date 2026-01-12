@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, isToday, isTomorrow, isPast, parseISO, startOfDay, isSameDay } from 'date-fns';
-import { Check, Plus, Trash2, Edit3, Calendar, Filter, LayoutTemplate, Lock } from 'lucide-react';
+import { Check, Plus, Trash2, Edit3, Calendar, Filter, LayoutTemplate, CalendarClock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PRIORITY_COLORS, Task, TASK_COLORS } from '@/types';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -15,6 +15,8 @@ export function TasksView() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
+  const [newDate, setNewDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   // Form state
   const [title, setTitle] = useState('');
@@ -75,6 +77,14 @@ export function TasksView() {
       color,
     });
     resetForm();
+  };
+
+  const handleReschedule = () => {
+    if (rescheduleTask && newDate) {
+      updateTask(rescheduleTask.id, { date: newDate });
+      setRescheduleTask(null);
+      setNewDate(format(new Date(), 'yyyy-MM-dd'));
+    }
   };
 
   const getDateLabel = (dateStr: string) => {
@@ -229,12 +239,16 @@ export function TasksView() {
                 
                 if (isOverdue) {
                   return (
-                    <div
-                      className="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 border-destructive/50 bg-destructive/10 cursor-not-allowed"
-                      title="Task missed - cannot complete after due date"
+                    <button
+                      onClick={() => {
+                        setRescheduleTask(task);
+                        setNewDate(format(new Date(), 'yyyy-MM-dd'));
+                      }}
+                      className="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 border-ios-orange/50 bg-ios-orange/10 hover:bg-ios-orange/20 transition-colors"
+                      title="Click to reschedule this missed task"
                     >
-                      <Lock className="w-3 h-3 text-destructive/70" />
-                    </div>
+                      <CalendarClock className="w-4 h-4 text-ios-orange" />
+                    </button>
                   );
                 }
                 
@@ -321,6 +335,54 @@ export function TasksView() {
 
       {showTemplates && (
         <MonthlyPlanTemplates onClose={() => setShowTemplates(false)} />
+      )}
+
+      {/* Reschedule dialog */}
+      {rescheduleTask && (
+        <div className="fixed inset-0 bg-foreground/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setRescheduleTask(null)}>
+          <div 
+            className="ios-card w-full max-w-sm p-6 animate-modal-appear"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-ios-orange/20 flex items-center justify-center">
+                <CalendarClock className="w-5 h-5 text-ios-orange" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">Reschedule Task</h3>
+                <p className="text-sm text-muted-foreground">Pick a new date</p>
+              </div>
+            </div>
+            
+            <div className="p-3 rounded-xl bg-secondary/50 mb-4">
+              <p className="font-medium text-foreground truncate">{rescheduleTask.title}</p>
+              <p className="text-sm text-muted-foreground">Originally due: {format(parseISO(rescheduleTask.date), 'MMM d, yyyy')}</p>
+            </div>
+            
+            <input
+              type="date"
+              value={newDate}
+              min={format(new Date(), 'yyyy-MM-dd')}
+              onChange={(e) => setNewDate(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground mb-4"
+            />
+            
+            <div className="flex gap-2">
+              <button
+                onClick={() => setRescheduleTask(null)}
+                className="flex-1 py-3 rounded-xl bg-secondary text-foreground font-medium hover:bg-accent transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleReschedule}
+                className="flex-1 py-3 rounded-xl bg-ios-orange text-white font-medium hover:opacity-90 transition-all"
+              >
+                Reschedule
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

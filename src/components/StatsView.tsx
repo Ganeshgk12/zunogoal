@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, subDays, startOfWeek, endOfWeek, eachDayOfInterval, parseISO } from 'date-fns';
-import { Flame, Trophy, Zap, CheckCircle, Target, Award } from 'lucide-react';
+import { Flame, Trophy, Zap, CheckCircle, Target, Award, Star, Moon, Sun, FileText, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function StatsView() {
@@ -56,18 +56,22 @@ export function StatsView() {
   }, [tasks, user, focusSessions, dailyGoals]);
 
   const userBadges = badges.filter(b => b.userId === user?.id);
+  const earnedBadgeTypes = new Set(userBadges.map(b => b.type as string));
 
   if (!stats) return null;
 
   const maxCompleted = Math.max(...stats.weeklyData.map(d => d.completed), 1);
 
-  const badgeInfo: Record<string, { icon: typeof Trophy; label: string; color: string }> = {
-    monthly_streak: { icon: Trophy, label: 'Monthly Champion', color: 'text-ios-yellow' },
-    weekly_streak: { icon: Flame, label: 'Week Warrior', color: 'text-ios-orange' },
-    first_task: { icon: CheckCircle, label: 'First Step', color: 'text-ios-green' },
-    focus_master: { icon: Zap, label: 'Focus Master', color: 'text-ios-purple' },
-    note_taker: { icon: Target, label: 'Note Taker', color: 'text-ios-blue' },
-  };
+  const allBadges: { type: string; icon: typeof Trophy; label: string; color: string; description: string }[] = [
+    { type: 'monthly_streak', icon: Trophy, label: 'Monthly Champion', color: 'text-ios-yellow', description: 'Complete tasks every day for a month' },
+    { type: 'weekly_streak', icon: Flame, label: 'Week Warrior', color: 'text-ios-orange', description: 'Maintain a 7-day streak' },
+    { type: 'first_task', icon: CheckCircle, label: 'First Step', color: 'text-ios-green', description: 'Complete your first task' },
+    { type: 'focus_master', icon: Zap, label: 'Focus Master', color: 'text-ios-purple', description: 'Complete 10 focus sessions' },
+    { type: 'note_taker', icon: FileText, label: 'Note Taker', color: 'text-ios-blue', description: 'Create 5 notes' },
+    { type: 'all_goals', icon: Target, label: 'Goal Crusher', color: 'text-ios-teal', description: 'Complete all daily goals' },
+    { type: 'early_bird', icon: Sun, label: 'Early Bird', color: 'text-ios-yellow', description: 'Complete a task before 8 AM' },
+    { type: 'night_owl', icon: Moon, label: 'Night Owl', color: 'text-ios-purple', description: 'Complete a task after 10 PM' },
+  ];
 
   return (
     <div className="animate-fade-in max-w-4xl mx-auto space-y-6">
@@ -143,43 +147,68 @@ export function StatsView() {
         </div>
       </div>
 
-      {/* Badges */}
+      {/* All Badges */}
       <div className="ios-card p-6">
         <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
           <Award className="w-5 h-5 text-ios-yellow" />
           Badges & Achievements
         </h3>
         
-        {userBadges.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {userBadges.map((badge) => {
-              const info = badgeInfo[badge.type];
-              const Icon = info.icon;
-              
-              return (
-                <div
-                  key={badge.id}
-                  className="flex flex-col items-center p-4 rounded-xl bg-secondary/50 text-center"
-                >
-                  <div className={cn('w-12 h-12 rounded-full bg-background flex items-center justify-center mb-2', info.color)}>
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <span className="font-medium text-foreground text-sm">{info.label}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {format(parseISO(badge.earnedAt), 'MMM d, yyyy')}
-                  </span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {allBadges.map((badge) => {
+            const isEarned = earnedBadgeTypes.has(badge.type);
+            const earnedBadge = userBadges.find(b => b.type === badge.type);
+            const Icon = badge.icon;
+            
+            return (
+              <div
+                key={badge.type}
+                className={cn(
+                  "flex flex-col items-center p-4 rounded-xl text-center transition-all relative group",
+                  isEarned 
+                    ? "bg-gradient-to-br from-secondary/80 to-secondary/40 shadow-sm" 
+                    : "bg-secondary/20 opacity-60"
+                )}
+              >
+                {/* Badge icon */}
+                <div className={cn(
+                  'w-14 h-14 rounded-full flex items-center justify-center mb-3 transition-all',
+                  isEarned 
+                    ? `bg-background shadow-lg ${badge.color}` 
+                    : 'bg-muted/30 text-muted-foreground/40'
+                )}>
+                  {isEarned ? (
+                    <Icon className="w-7 h-7" />
+                  ) : (
+                    <Lock className="w-5 h-5" />
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <Award className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
-            <p className="text-muted-foreground">
-              Complete tasks consistently to earn badges!
-            </p>
-          </div>
-        )}
+                
+                {/* Badge name */}
+                <span className={cn(
+                  "font-medium text-sm",
+                  isEarned ? "text-foreground" : "text-muted-foreground"
+                )}>
+                  {badge.label}
+                </span>
+                
+                {/* Earned date or locked status */}
+                <span className="text-xs text-muted-foreground mt-1">
+                  {isEarned && earnedBadge 
+                    ? format(parseISO(earnedBadge.earnedAt), 'MMM d, yyyy')
+                    : 'Locked'
+                  }
+                </span>
+
+                {/* Tooltip on hover */}
+                <div className="absolute -top-12 left-1/2 -translate-x-1/2 px-3 py-2 rounded-lg bg-foreground text-background text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-lg">
+                  {badge.description}
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rotate-45 w-2 h-2 bg-foreground" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Focus sessions this week */}
