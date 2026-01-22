@@ -1,26 +1,37 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, isToday, isTomorrow, isPast, parseISO, startOfDay, isSameDay } from 'date-fns';
-import { Check, Plus, Trash2, Calendar, LayoutTemplate, CalendarClock } from 'lucide-react';
+import { Check, Plus, Trash2, Calendar, LayoutTemplate, CalendarClock, ArrowUpDown, CheckSquare, Square, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PRIORITY_COLORS, Task, TASK_COLORS } from '@/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MonthlyPlanTemplates } from './MonthlyPlanTemplates';
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 type FilterType = 'all' | 'today' | 'upcoming' | 'completed' | 'overdue';
+type SortType = 'date' | 'priority' | 'status';
 const TASKS_PER_PAGE = 10;
 
 export function TasksView() {
   const { tasks, addTask, updateTask, deleteTask, user } = useApp();
   const [filter, setFilter] = useState<FilterType>('all');
+  const [sortBy, setSortBy] = useState<SortType>('date');
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleteAllConfirm, setDeleteAllConfirm] = useState(false);
+  const [deleteSelectedConfirm, setDeleteSelectedConfirm] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
   const [newDate, setNewDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedTasks, setSelectedTasks] = useState<Set<string>>(new Set());
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   // Form state
   const [title, setTitle] = useState('');
@@ -37,7 +48,7 @@ export function TasksView() {
   const filteredTasks = useMemo(() => {
     const today = startOfDay(new Date());
     
-    return userTasks.filter(task => {
+    const filtered = userTasks.filter(task => {
       const taskDate = startOfDay(parseISO(task.date));
       
       switch (filter) {
@@ -52,12 +63,29 @@ export function TasksView() {
         default:
           return true;
       }
-    }).sort((a, b) => {
-      // Sort by date, then by completed status
-      if (a.completed !== b.completed) return a.completed ? 1 : -1;
-      return a.date.localeCompare(b.date);
     });
-  }, [userTasks, filter]);
+
+    // Apply sorting
+    return filtered.sort((a, b) => {
+      switch (sortBy) {
+        case 'priority': {
+          const priorityOrder = { high: 0, medium: 1, low: 2 };
+          if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+            return priorityOrder[a.priority] - priorityOrder[b.priority];
+          }
+          return a.date.localeCompare(b.date);
+        }
+        case 'status': {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return a.date.localeCompare(b.date);
+        }
+        case 'date':
+        default:
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          return a.date.localeCompare(b.date);
+      }
+    });
+  }, [userTasks, filter, sortBy]);
 
   // Pagination logic
   const totalPages = Math.ceil(filteredTasks.length / TASKS_PER_PAGE);
@@ -76,6 +104,36 @@ export function TasksView() {
     userTasks.forEach(task => deleteTask(task.id));
     setDeleteAllConfirm(false);
     setCurrentPage(1);
+  };
+
+  const handleDeleteSelectedTasks = () => {
+    selectedTasks.forEach(taskId => deleteTask(taskId));
+    setSelectedTasks(new Set());
+    setDeleteSelectedConfirm(false);
+    setIsSelectionMode(false);
+  };
+
+  const toggleTaskSelection = (taskId: string) => {
+    const newSelected = new Set(selectedTasks);
+    if (newSelected.has(taskId)) {
+      newSelected.delete(taskId);
+    } else {
+      newSelected.add(taskId);
+    }
+    setSelectedTasks(newSelected);
+  };
+
+  const selectAllTasks = () => {
+    if (selectedTasks.size === paginatedTasks.length) {
+      setSelectedTasks(new Set());
+    } else {
+      setSelectedTasks(new Set(paginatedTasks.map(t => t.id)));
+    }
+  };
+
+  const exitSelectionMode = () => {
+    setIsSelectionMode(false);
+    setSelectedTasks(new Set());
   };
 
   const resetForm = () => {
@@ -132,28 +190,102 @@ export function TasksView() {
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Tasks</h2>
         <div className="flex items-center gap-2">
-          {userTasks.length > 0 && (
-            <button
-              onClick={() => setDeleteAllConfirm(true)}
-              className="p-2 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive transition-all"
-              title="Delete All Tasks"
-            >
-              <Trash2 className="w-5 h-5" />
-            </button>
+          {isSelectionMode ? (
+            <>
+              <button
+                onClick={selectAllTasks}
+                className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
+                title={selectedTasks.size === paginatedTasks.length ? "Deselect All" : "Select All"}
+              >
+                {selectedTasks.size === paginatedTasks.length ? (
+                  <CheckSquare className="w-5 h-5" />
+                ) : (
+                  <Square className="w-5 h-5" />
+                )}
+              </button>
+              {selectedTasks.size > 0 && (
+                <button
+                  onClick={() => setDeleteSelectedConfirm(true)}
+                  className="p-2 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive transition-all"
+                  title={`Delete ${selectedTasks.size} selected`}
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+              )}
+              <button
+                onClick={exitSelectionMode}
+                className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
+                title="Cancel selection"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </>
+          ) : (
+            <>
+              {userTasks.length > 0 && (
+                <button
+                  onClick={() => setIsSelectionMode(true)}
+                  className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
+                  title="Select tasks"
+                >
+                  <CheckSquare className="w-5 h-5" />
+                </button>
+              )}
+              {userTasks.length > 0 && (
+                <button
+                  onClick={() => setDeleteAllConfirm(true)}
+                  className="p-2 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive transition-all"
+                  title="Delete All Tasks"
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+              )}
+              {/* Sort dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
+                    title="Sort tasks"
+                  >
+                    <ArrowUpDown className="w-5 h-5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-popover border border-border shadow-lg z-50">
+                  <DropdownMenuItem 
+                    onClick={() => setSortBy('date')}
+                    className={cn(sortBy === 'date' && 'bg-accent')}
+                  >
+                    Sort by Date
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => setSortBy('priority')}
+                    className={cn(sortBy === 'priority' && 'bg-accent')}
+                  >
+                    Sort by Priority
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => setSortBy('status')}
+                    className={cn(sortBy === 'status' && 'bg-accent')}
+                  >
+                    Sort by Status
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <button
+                onClick={() => setShowTemplates(true)}
+                className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
+                title="Monthly Plan Templates"
+              >
+                <LayoutTemplate className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setShowAddForm(true)}
+                className="p-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
+            </>
           )}
-          <button
-            onClick={() => setShowTemplates(true)}
-            className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
-            title="Monthly Plan Templates"
-          >
-            <LayoutTemplate className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="p-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all"
-          >
-            <Plus className="w-5 h-5" />
-          </button>
         </div>
       </div>
 
@@ -260,47 +392,57 @@ export function TasksView() {
               key={task.id}
               className={cn(
                 'flex items-start gap-3 p-4 rounded-xl bg-secondary/50 group transition-all',
-                task.completed && 'opacity-60'
+                task.completed && 'opacity-60',
+                isSelectionMode && selectedTasks.has(task.id) && 'ring-2 ring-primary'
               )}
             >
-              {(() => {
-                const taskDate = startOfDay(parseISO(task.date));
-                const today = startOfDay(new Date());
-                const canComplete = isSameDay(taskDate, today) || task.completed;
-                const isOverdue = isPast(taskDate) && !isToday(taskDate) && !task.completed;
-                
-                if (isOverdue) {
+              {isSelectionMode ? (
+                <button
+                  onClick={() => toggleTaskSelection(task.id)}
+                  className="flex-shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center mt-0.5 border-muted-foreground hover:border-primary transition-colors"
+                >
+                  {selectedTasks.has(task.id) && <Check className="w-4 h-4 text-primary" />}
+                </button>
+              ) : (
+                (() => {
+                  const taskDate = startOfDay(parseISO(task.date));
+                  const today = startOfDay(new Date());
+                  const canComplete = isSameDay(taskDate, today) || task.completed;
+                  const isOverdue = isPast(taskDate) && !isToday(taskDate) && !task.completed;
+                  
+                  if (isOverdue) {
+                    return (
+                      <button
+                        onClick={() => {
+                          setRescheduleTask(task);
+                          setNewDate(format(new Date(), 'yyyy-MM-dd'));
+                        }}
+                        className="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 border-ios-orange/50 bg-ios-orange/10 hover:bg-ios-orange/20 transition-colors"
+                        title="Click to reschedule this missed task"
+                      >
+                        <CalendarClock className="w-4 h-4 text-ios-orange" />
+                      </button>
+                    );
+                  }
+                  
                   return (
                     <button
-                      onClick={() => {
-                        setRescheduleTask(task);
-                        setNewDate(format(new Date(), 'yyyy-MM-dd'));
-                      }}
-                      className="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 border-ios-orange/50 bg-ios-orange/10 hover:bg-ios-orange/20 transition-colors"
-                      title="Click to reschedule this missed task"
+                      onClick={() => canComplete && updateTask(task.id, { completed: !task.completed })}
+                      disabled={!canComplete}
+                      className={cn(
+                        'flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all mt-0.5',
+                        task.completed
+                          ? 'border-ios-green bg-ios-green'
+                          : canComplete 
+                            ? 'border-muted-foreground hover:border-primary'
+                            : 'border-muted-foreground/30 cursor-not-allowed'
+                      )}
                     >
-                      <CalendarClock className="w-4 h-4 text-ios-orange" />
+                      {task.completed && <Check className="w-4 h-4 text-primary-foreground" />}
                     </button>
                   );
-                }
-                
-                return (
-                  <button
-                    onClick={() => canComplete && updateTask(task.id, { completed: !task.completed })}
-                    disabled={!canComplete}
-                    className={cn(
-                      'flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all mt-0.5',
-                      task.completed
-                        ? 'border-ios-green bg-ios-green'
-                        : canComplete 
-                          ? 'border-muted-foreground hover:border-primary'
-                          : 'border-muted-foreground/30 cursor-not-allowed'
-                    )}
-                  >
-                    {task.completed && <Check className="w-4 h-4 text-primary-foreground" />}
-                  </button>
-                );
-              })()}
+                })()
+              )}
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -341,8 +483,11 @@ export function TasksView() {
               </div>
 
               <button
-                onClick={() => setDeleteConfirm(task.id)}
-                className="p-2 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-all"
+                onClick={() => !isSelectionMode && setDeleteConfirm(task.id)}
+                className={cn(
+                  "p-2 rounded-lg hover:bg-destructive/10 text-destructive transition-all",
+                  isSelectionMode ? "opacity-0" : "opacity-0 group-hover:opacity-100"
+                )}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -404,6 +549,17 @@ export function TasksView() {
           confirmLabel="Delete All"
           onConfirm={handleDeleteAllTasks}
           onCancel={() => setDeleteAllConfirm(false)}
+          destructive
+        />
+      )}
+
+      {deleteSelectedConfirm && (
+        <ConfirmDialog
+          title="Delete Selected Tasks"
+          message={`Are you sure you want to delete ${selectedTasks.size} selected task(s)? This action cannot be undone.`}
+          confirmLabel="Delete Selected"
+          onConfirm={handleDeleteSelectedTasks}
+          onCancel={() => setDeleteSelectedConfirm(false)}
           destructive
         />
       )}
