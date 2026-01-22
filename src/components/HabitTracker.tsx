@@ -46,9 +46,8 @@ export function HabitTracker() {
       </div>
 
       {/* Week header */}
-      {/* Week header */}
-      <div className="grid grid-cols-[minmax(100px,1fr)_repeat(7,1fr)] gap-1 mb-3">
-        <div className="text-xs text-muted-foreground font-medium">Habit</div>
+      <div className="grid grid-cols-8 gap-1 mb-3">
+        <div className="text-xs text-muted-foreground font-medium truncate">Habit</div>
         {weekDays.map((day, i) => (
           <div
             key={i}
@@ -58,31 +57,32 @@ export function HabitTracker() {
             )}
           >
             <span className="hidden sm:inline">{format(day, 'EEE')}</span>
-            <span className="sm:hidden">{format(day, 'EEE').charAt(0)}</span>
+            <span className="sm:hidden">{format(day, 'EEEEE')}</span>
           </div>
         ))}
       </div>
 
-      {/* Habits grid */}
       <div className="space-y-2">
         {habits.map((habit) => {
           const streak = getHabitStreak(habit.id);
           return (
             <div
               key={habit.id}
-              className="grid grid-cols-[minmax(100px,1fr)_repeat(7,1fr)] gap-1 items-center group relative"
+              className="grid grid-cols-8 gap-1 items-center group relative"
             >
-              <div className="flex items-center gap-2 min-w-0 pr-2">
-                <span className="text-lg flex-shrink-0">{habit.icon}</span>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-xs text-foreground truncate">{habit.name}</span>
+              <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                <span className="text-sm sm:text-lg flex-shrink-0">{habit.icon}</span>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-[10px] sm:text-xs text-foreground truncate block" title={habit.name}>
+                    {habit.name}
+                  </span>
                   {streak > 0 && (
-                    <span className="text-[10px] text-ios-orange font-medium">{streak}🔥</span>
+                    <span className="text-[9px] sm:text-[10px] text-ios-orange font-medium">{streak}🔥</span>
                   )}
                 </div>
                 <button
                   onClick={() => deleteHabit(habit.id)}
-                  className="ml-auto opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-destructive/10 text-destructive transition-all flex-shrink-0"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded-lg hover:bg-destructive/10 text-destructive transition-all flex-shrink-0"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -96,7 +96,7 @@ export function HabitTracker() {
                     onClick={() => isPast && toggleHabitCompletion(habit.id, format(day, 'yyyy-MM-dd'))}
                     disabled={!isPast}
                     className={cn(
-                      "aspect-square rounded-lg flex items-center justify-center transition-all min-w-[28px]",
+                      "aspect-square rounded-lg flex items-center justify-center transition-all min-w-[24px] sm:min-w-[28px]",
                       completed
                         ? "text-primary-foreground"
                         : "bg-secondary/50 hover:bg-secondary",
@@ -104,7 +104,7 @@ export function HabitTracker() {
                     )}
                     style={{ backgroundColor: completed ? habit.color : undefined }}
                   >
-                    {completed && <Check className="w-3 h-3" />}
+                    {completed && <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" />}
                   </button>
                 );
               })}
