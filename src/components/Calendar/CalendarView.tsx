@@ -33,12 +33,17 @@ export function CalendarView() {
 
   return (
     <div className="space-y-4">
-      {/* Clock Widget */}
-      {showClockWidget && (
-        <div className="max-w-md">
-          <ClockWidget onClose={() => setShowClockWidget(false)} showSettings />
+      {/* Clock Widget and Habit Tracker Row */}
+      <div className="flex flex-col lg:flex-row gap-4">
+        {showClockWidget && (
+          <div className="flex-shrink-0 lg:w-80">
+            <ClockWidget onClose={() => setShowClockWidget(false)} showSettings />
+          </div>
+        )}
+        <div className="flex-1 lg:max-w-sm">
+          <HabitTracker />
         </div>
-      )}
+      </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Calendar */}
@@ -136,7 +141,6 @@ export function CalendarView() {
         {/* Sidebar widgets */}
         <div className="lg:w-80 space-y-4">
           <DailyGoalsWidget />
-          <HabitTracker />
         </div>
 
         {/* Task Popup */}

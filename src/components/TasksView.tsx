@@ -1,22 +1,26 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, isToday, isTomorrow, isPast, parseISO, startOfDay, isSameDay } from 'date-fns';
-import { Check, Plus, Trash2, Edit3, Calendar, Filter, LayoutTemplate, CalendarClock } from 'lucide-react';
+import { Check, Plus, Trash2, Calendar, LayoutTemplate, CalendarClock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PRIORITY_COLORS, Task, TASK_COLORS } from '@/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MonthlyPlanTemplates } from './MonthlyPlanTemplates';
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 
 type FilterType = 'all' | 'today' | 'upcoming' | 'completed' | 'overdue';
+const TASKS_PER_PAGE = 10;
 
 export function TasksView() {
   const { tasks, addTask, updateTask, deleteTask, user } = useApp();
   const [filter, setFilter] = useState<FilterType>('all');
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [deleteAllConfirm, setDeleteAllConfirm] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
   const [newDate, setNewDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Form state
   const [title, setTitle] = useState('');
@@ -54,6 +58,25 @@ export function TasksView() {
       return a.date.localeCompare(b.date);
     });
   }, [userTasks, filter]);
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredTasks.length / TASKS_PER_PAGE);
+  const paginatedTasks = useMemo(() => {
+    const start = (currentPage - 1) * TASKS_PER_PAGE;
+    return filteredTasks.slice(start, start + TASKS_PER_PAGE);
+  }, [filteredTasks, currentPage]);
+
+  // Reset to page 1 when filter changes
+  const handleFilterChange = (newFilter: FilterType) => {
+    setFilter(newFilter);
+    setCurrentPage(1);
+  };
+
+  const handleDeleteAllTasks = () => {
+    userTasks.forEach(task => deleteTask(task.id));
+    setDeleteAllConfirm(false);
+    setCurrentPage(1);
+  };
 
   const resetForm = () => {
     setTitle('');
@@ -109,6 +132,15 @@ export function TasksView() {
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Tasks</h2>
         <div className="flex items-center gap-2">
+          {userTasks.length > 0 && (
+            <button
+              onClick={() => setDeleteAllConfirm(true)}
+              className="p-2 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive transition-all"
+              title="Delete All Tasks"
+            >
+              <Trash2 className="w-5 h-5" />
+            </button>
+          )}
           <button
             onClick={() => setShowTemplates(true)}
             className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
@@ -130,7 +162,7 @@ export function TasksView() {
         {filters.map((f) => (
           <button
             key={f.id}
-            onClick={() => setFilter(f.id)}
+            onClick={() => handleFilterChange(f.id)}
             className={cn(
               'px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all',
               filter === f.id
@@ -223,7 +255,7 @@ export function TasksView() {
             <p className="text-muted-foreground">No tasks found</p>
           </div>
         ) : (
-          filteredTasks.map((task) => (
+          paginatedTasks.map((task) => (
             <div
               key={task.id}
               className={cn(
@@ -319,6 +351,38 @@ export function TasksView() {
         )}
       </div>
 
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="mt-6">
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  className={cn(currentPage === 1 && 'pointer-events-none opacity-50')}
+                />
+              </PaginationItem>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                <PaginationItem key={page}>
+                  <PaginationLink
+                    onClick={() => setCurrentPage(page)}
+                    isActive={currentPage === page}
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationNext 
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  className={cn(currentPage === totalPages && 'pointer-events-none opacity-50')}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
+
       {deleteConfirm && (
         <ConfirmDialog
           title="Delete Task"
@@ -329,6 +393,17 @@ export function TasksView() {
             setDeleteConfirm(null);
           }}
           onCancel={() => setDeleteConfirm(null)}
+          destructive
+        />
+      )}
+
+      {deleteAllConfirm && (
+        <ConfirmDialog
+          title="Delete All Tasks"
+          message={`Are you sure you want to delete all ${userTasks.length} tasks? This action cannot be undone.`}
+          confirmLabel="Delete All"
+          onConfirm={handleDeleteAllTasks}
+          onCancel={() => setDeleteAllConfirm(false)}
           destructive
         />
       )}
