@@ -20,6 +20,7 @@ interface AppContextType {
   updateTask: (id: string, updates: Partial<Task>) => void;
   deleteTask: (id: string) => void;
   getTasksForDate: (date: string) => Task[];
+  refreshTasks: () => Promise<void>;
   
   dailyGoals: DailyGoal[];
   addDailyGoal: (text: string) => void;
@@ -553,6 +554,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return tasks.filter(t => t.date === date && t.userId === user?.id);
   };
 
+  const refreshTasks = async () => {
+    if (!user) return;
+    const { data: tasksData } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('user_id', user.id);
+    
+    if (tasksData) {
+      setTasks(tasksData.map(t => ({
+        id: t.id,
+        userId: t.user_id,
+        title: t.title,
+        description: t.description || undefined,
+        date: t.date,
+        completed: t.completed || false,
+        completedAt: t.completed_at || undefined,
+        priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
+        color: t.color || undefined,
+        tag: t.tag || undefined,
+        createdAt: t.created_at,
+      })));
+    }
+  };
+
   const addDailyGoal = async (text: string) => {
     if (!user) return;
     const today = format(new Date(), 'yyyy-MM-dd');
@@ -787,6 +812,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateTask,
       deleteTask,
       getTasksForDate,
+      refreshTasks,
       dailyGoals,
       addDailyGoal,
       toggleDailyGoal,
