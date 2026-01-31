@@ -46,8 +46,8 @@ export function HabitTracker() {
       </div>
 
       {/* Week header */}
-      <div className="grid grid-cols-8 gap-1 mb-3">
-        <div className="text-xs text-muted-foreground font-medium truncate">Habit</div>
+      <div className="grid grid-cols-[minmax(80px,120px)_repeat(7,1fr)] gap-1 mb-3">
+        <div className="text-xs text-muted-foreground font-medium">Habit</div>
         {weekDays.map((day, i) => (
           <div
             key={i}
@@ -68,12 +68,12 @@ export function HabitTracker() {
           return (
             <div
               key={habit.id}
-              className="grid grid-cols-8 gap-1 items-center group relative"
+              className="grid grid-cols-[minmax(80px,120px)_repeat(7,1fr)] gap-1 items-center group relative"
             >
-              <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                <span className="text-sm sm:text-lg flex-shrink-0">{habit.icon}</span>
-                <div className="flex flex-col min-w-0 flex-1">
-                  <span className="text-[10px] sm:text-xs text-foreground truncate block" title={habit.name}>
+              <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                <span className="text-sm sm:text-base flex-shrink-0">{habit.icon}</span>
+                <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
+                  <span className="text-[10px] sm:text-xs text-foreground truncate" title={habit.name}>
                     {habit.name}
                   </span>
                   {streak > 0 && (
