@@ -37,7 +37,7 @@ interface GoalUpdate {
 const CONFETTI_COLORS = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE', '#FF2D55'];
 
 export function LongTermGoals() {
-  const { user } = useApp();
+  const { user, refreshTasks } = useApp();
   const { playCelebration } = useSoundEffects();
   const { requestPermission, isSupported, permission } = useNotifications(user?.id);
   const [goals, setGoals] = useState<LongTermGoal[]>([]);
@@ -191,6 +191,9 @@ export function LongTermGoals() {
     }));
 
     await supabase.from('tasks').insert(taskRecords);
+
+    // Refresh tasks in the global context so calendar/tasks view updates
+    await refreshTasks();
 
     // Reset form and reload
     setNewTitle('');
