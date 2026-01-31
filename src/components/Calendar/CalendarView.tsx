@@ -40,7 +40,7 @@ export function CalendarView() {
             <ClockWidget onClose={() => setShowClockWidget(false)} showSettings />
           </div>
         )}
-        <div className="flex-1 lg:max-w-sm">
+        <div className="flex-1 lg:max-w-md">
           <HabitTracker />
         </div>
       </div>
