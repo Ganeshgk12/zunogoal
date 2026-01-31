@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-type FilterType = 'all' | 'today' | 'upcoming' | 'completed' | 'overdue';
+type FilterType = 'all' | 'today' | 'upcoming' | 'completed' | 'overdue' | 'goal-updates';
 type SortType = 'date' | 'priority' | 'status';
 const TASKS_PER_PAGE = 10;
 
@@ -60,6 +60,8 @@ export function TasksView() {
           return task.completed;
         case 'overdue':
           return isPast(taskDate) && !isToday(taskDate) && !task.completed;
+        case 'goal-updates':
+          return task.tag === 'Goal Update';
         default:
           return true;
       }
@@ -182,6 +184,7 @@ export function TasksView() {
     { id: 'upcoming', label: 'Upcoming' },
     { id: 'completed', label: 'Done' },
     { id: 'overdue', label: 'Overdue' },
+    { id: 'goal-updates', label: 'Goal Updates' },
   ];
 
   return (
