@@ -178,6 +178,20 @@ export function LongTermGoals() {
 
     await supabase.from('goal_updates').insert(updateRecords);
 
+    // Create tasks for each weekly update date
+    const taskRecords = updateDates.map(date => ({
+      user_id: user.id,
+      title: `📋 Update: ${newTitle.trim()}`,
+      description: `Weekly update required for long-term goal: "${newTitle.trim()}"`,
+      date: date,
+      priority: 'high',
+      color: '#AF52DE', // iOS Purple to match long-term goals
+      tag: 'Goal Update',
+      completed: false,
+    }));
+
+    await supabase.from('tasks').insert(taskRecords);
+
     // Reset form and reload
     setNewTitle('');
     setNewDescription('');
