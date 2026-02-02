@@ -273,9 +273,26 @@ export function LongTermGoals() {
   };
 
   const handleDeleteGoal = async (goalId: string) => {
+    // Find the goal to get its title for matching tasks
+    const goalToDelete = goals.find(g => g.id === goalId);
+    
+    if (goalToDelete) {
+      // Delete associated tasks (weekly update tasks)
+      await supabase
+        .from('tasks')
+        .delete()
+        .eq('user_id', user?.id)
+        .eq('tag', 'Goal Update')
+        .like('title', `📋 Update: ${goalToDelete.title}%`);
+    }
+    
+    // Delete the goal (this will cascade delete goal_updates due to foreign key)
     await supabase.from('long_term_goals').delete().eq('id', goalId);
+    
+    // Refresh data
     loadGoals();
     loadUpdates();
+    await refreshTasks();
   };
 
   const getGoalUpdates = (goalId: string) => {
