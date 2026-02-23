@@ -7,6 +7,7 @@ import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/t
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { useNotifications } from '@/hooks/useNotifications';
 import { toast } from 'sonner';
+import { format, parseISO } from 'date-fns';
 
 export function SettingsView() {
   const { 
@@ -34,22 +35,201 @@ export function SettingsView() {
   ];
 
   const handleExport = () => {
-    const data = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      user,
-      tasks: tasks.filter(t => t.userId === user?.id),
-      notes: notes.filter(n => n.userId === user?.id),
-      focusSessions: focusSessions.filter(f => f.userId === user?.id),
-      badges: badges.filter(b => b.userId === user?.id),
-      dailyGoals: dailyGoals.filter(g => g.userId === user?.id),
+    const userTasks = tasks.filter(t => t.userId === user?.id);
+    const userNotes = notes.filter(n => n.userId === user?.id);
+    const userSessions = focusSessions.filter(f => f.userId === user?.id);
+    const userBadges = badges.filter(b => b.userId === user?.id);
+    const userGoals = dailyGoals.filter(g => g.userId === user?.id);
+
+    const completedTasks = userTasks.filter(t => t.completed);
+    const pendingTasks = userTasks.filter(t => !t.completed);
+    const totalFocusMinutes = Math.round(userSessions.reduce((a, s) => a + s.duration, 0) / 60);
+    const exportDate = format(new Date(), 'MMMM d, yyyy');
+    const exportTime = format(new Date(), 'h:mm a');
+
+    const priorityOrder = { high: 0, medium: 1, low: 2 };
+    const sortedPending = [...pendingTasks].sort((a, b) => {
+      const pa = priorityOrder[a.priority as keyof typeof priorityOrder] ?? 1;
+      const pb = priorityOrder[b.priority as keyof typeof priorityOrder] ?? 1;
+      return pa - pb || a.date.localeCompare(b.date);
+    });
+
+    const tasksByDate = new Map<string, typeof userTasks>();
+    sortedPending.forEach(t => {
+      const list = tasksByDate.get(t.date) || [];
+      list.push(t);
+      tasksByDate.set(t.date, list);
+    });
+
+    const priorityColor = (p: string) => {
+      if (p === 'high') return '#FF3B30';
+      if (p === 'low') return '#34C759';
+      return '#FF9500';
     };
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const priorityLabel = (p: string) => {
+      if (p === 'high') return '🔴 High';
+      if (p === 'low') return '🟢 Low';
+      return '🟠 Medium';
+    };
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Productivity Report - ${exportDate}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f0f1a; color: #e4e4e7; line-height: 1.6; padding: 40px 20px; }
+  .container { max-width: 800px; margin: 0 auto; }
+  .header { text-align: center; padding: 40px 30px; background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); border-radius: 20px; margin-bottom: 30px; border: 1px solid rgba(255,255,255,0.08); }
+  .header h1 { font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+  .header .subtitle { color: #a1a1aa; font-size: 14px; }
+  .header .user-name { font-size: 20px; color: #e4e4e7; margin-top: 12px; font-weight: 600; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 30px; }
+  .stat-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px; text-align: center; }
+  .stat-card .number { font-size: 32px; font-weight: 700; }
+  .stat-card .label { font-size: 13px; color: #a1a1aa; margin-top: 4px; }
+  .section { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .section-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .task-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: rgba(255,255,255,0.03); border-radius: 10px; margin-bottom: 8px; }
+  .task-row .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .task-row .task-title { flex: 1; font-size: 14px; }
+  .task-row .task-meta { font-size: 12px; color: #a1a1aa; }
+  .date-group { margin-bottom: 16px; }
+  .date-group .date-label { font-size: 13px; font-weight: 600; color: #7c3aed; margin-bottom: 8px; padding-left: 4px; }
+  .badge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .badge-card { text-align: center; padding: 16px 12px; background: rgba(255,255,255,0.03); border-radius: 12px; }
+  .badge-card .badge-icon { font-size: 28px; margin-bottom: 6px; }
+  .badge-card .badge-name { font-size: 13px; font-weight: 600; }
+  .badge-card .badge-date { font-size: 11px; color: #a1a1aa; }
+  .note-card { padding: 14px; background: rgba(255,255,255,0.03); border-radius: 10px; margin-bottom: 8px; border-left: 3px solid #f59e0b; }
+  .note-card .note-text { font-size: 14px; white-space: pre-wrap; }
+  .note-card .note-date { font-size: 11px; color: #a1a1aa; margin-top: 6px; }
+  .footer { text-align: center; padding: 20px; color: #71717a; font-size: 12px; }
+  .streak-fire { color: #f59e0b; }
+  .completed-row { opacity: 0.6; }
+  .completed-row .task-title { text-decoration: line-through; }
+  .empty { color: #71717a; font-style: italic; font-size: 14px; padding: 10px 0; }
+  @media print { body { background: #fff; color: #18181b; } .header { background: #f4f4f5; } .section, .stat-card { background: #fafafa; border-color: #e4e4e7; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📊 Productivity Report</h1>
+    <div class="subtitle">Generated on ${exportDate} at ${exportTime}</div>
+    <div class="user-name">${user?.name || 'User'}</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="number streak-fire">🔥 ${streakData.currentStreak}</div>
+      <div class="label">Current Streak</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" style="color:#34C759">✅ ${completedTasks.length}</div>
+      <div class="label">Tasks Completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" style="color:#FF9500">📋 ${pendingTasks.length}</div>
+      <div class="label">Tasks Pending</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" style="color:#AF52DE">⏱ ${totalFocusMinutes}</div>
+      <div class="label">Focus Minutes</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" style="color:#007AFF">📝 ${userNotes.length}</div>
+      <div class="label">Notes</div>
+    </div>
+    <div class="stat-card">
+      <div class="number" style="color:#FFD700">🏆 ${userBadges.length}</div>
+      <div class="label">Badges Earned</div>
+    </div>
+  </div>
+
+  ${sortedPending.length > 0 ? `
+  <div class="section">
+    <div class="section-title">📋 Upcoming Tasks</div>
+    ${Array.from(tasksByDate.entries()).map(([date, tasks]) => `
+      <div class="date-group">
+        <div class="date-label">${(() => { try { return format(parseISO(date), 'EEEE, MMM d, yyyy'); } catch { return date; } })()}</div>
+        ${tasks.map(t => `
+          <div class="task-row">
+            <div class="dot" style="background:${t.color || priorityColor(t.priority || 'medium')}"></div>
+            <div class="task-title">${t.title}${t.tag ? ` <span style="color:#a1a1aa;font-size:11px;">[${t.tag}]</span>` : ''}</div>
+            <div class="task-meta">${priorityLabel(t.priority || 'medium')}</div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('')}
+  </div>` : ''}
+
+  ${completedTasks.length > 0 ? `
+  <div class="section">
+    <div class="section-title">✅ Completed Tasks (${completedTasks.length})</div>
+    ${completedTasks.slice(0, 20).map(t => `
+      <div class="task-row completed-row">
+        <div class="dot" style="background:#34C759"></div>
+        <div class="task-title">${t.title}</div>
+        <div class="task-meta">${t.completedAt ? (() => { try { return format(parseISO(t.completedAt), 'MMM d'); } catch { return ''; } })() : t.date}</div>
+      </div>
+    `).join('')}
+    ${completedTasks.length > 20 ? `<div class="empty">...and ${completedTasks.length - 20} more</div>` : ''}
+  </div>` : ''}
+
+  ${userBadges.length > 0 ? `
+  <div class="section">
+    <div class="section-title">🏆 Badges & Achievements</div>
+    <div class="badge-grid">
+      ${userBadges.map(b => `
+        <div class="badge-card">
+          <div class="badge-icon">${b.type === 'monthly_streak' ? '🏆' : b.type === 'weekly_streak' ? '🔥' : b.type === 'first_task' ? '✅' : b.type === 'focus_master' ? '⚡' : b.type === 'note_taker' ? '📝' : b.type === 'all_goals' ? '🎯' : b.type === 'early_bird' ? '🌅' : b.type === 'night_owl' ? '🌙' : '⭐'}</div>
+          <div class="badge-name">${b.type.replace(/_/g, ' ').replace(/\\b\\w/g, l => l.toUpperCase())}</div>
+          <div class="badge-date">${(() => { try { return format(parseISO(b.earnedAt), 'MMM d, yyyy'); } catch { return ''; } })()}</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>` : ''}
+
+  ${userNotes.length > 0 ? `
+  <div class="section">
+    <div class="section-title">📝 Notes</div>
+    ${userNotes.map(n => `
+      <div class="note-card">
+        <div class="note-text">${n.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+        <div class="note-date">${(() => { try { return format(parseISO(n.createdAt), 'MMM d, yyyy'); } catch { return ''; } })()}</div>
+      </div>
+    `).join('')}
+  </div>` : ''}
+
+  ${userGoals.length > 0 ? `
+  <div class="section">
+    <div class="section-title">🎯 Daily Goals</div>
+    ${userGoals.map(g => `
+      <div class="task-row ${g.completed ? 'completed-row' : ''}">
+        <div class="dot" style="background:${g.completed ? '#34C759' : '#FF9500'}"></div>
+        <div class="task-title">${g.text}</div>
+        <div class="task-meta">${g.date}</div>
+      </div>
+    `).join('')}
+  </div>` : ''}
+
+  <div class="footer">
+    <p>Productivity Dashboard &mdash; Report generated on ${exportDate}</p>
+    <p style="margin-top:4px">Best Streak: ${streakData.longestStreak} days</p>
+  </div>
+</div>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `productivity-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `productivity-report-${format(new Date(), 'yyyy-MM-dd')}.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
