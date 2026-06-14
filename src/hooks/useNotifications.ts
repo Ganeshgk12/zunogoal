@@ -76,12 +76,12 @@ export function useNotifications(userId: string | undefined) {
       const registration = await navigator.serviceWorker.ready;
       
       // Check for existing subscription
-      let pushSubscription = await (registration as any).pushManager.getSubscription();
+      let pushSubscription = await registration.pushManager.getSubscription();
       
       if (!pushSubscription) {
         // Create new subscription
         const applicationServerKey = urlBase64ToUint8Array(key);
-        pushSubscription = await (registration as any).pushManager.subscribe({
+        pushSubscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: applicationServerKey.buffer as ArrayBuffer
         });
@@ -133,7 +133,7 @@ export function useNotifications(userId: string | undefined) {
 
     try {
       const registration = await navigator.serviceWorker.ready;
-      const pushSubscription = await (registration as any).pushManager.getSubscription();
+      const pushSubscription = await registration.pushManager.getSubscription();
 
       if (pushSubscription) {
         await pushSubscription.unsubscribe();

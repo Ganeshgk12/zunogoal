@@ -172,16 +172,15 @@ export function StatsView() {
               >
                 {/* Badge icon */}
                 <div className={cn(
-                  'w-14 h-14 rounded-full flex items-center justify-center mb-3 transition-all relative',
+                  'w-14 h-14 rounded-full flex items-center justify-center mb-3 transition-all',
                   isEarned 
                     ? `bg-background shadow-lg ${badge.color}` 
-                    : `bg-muted/30 ${badge.color} opacity-40`
+                    : 'bg-muted/30 text-muted-foreground/40'
                 )}>
-                  <Icon className="w-7 h-7" />
-                  {!isEarned && (
-                    <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-muted flex items-center justify-center shadow">
-                      <Lock className="w-3 h-3 text-muted-foreground" />
-                    </div>
+                  {isEarned ? (
+                    <Icon className="w-7 h-7" />
+                  ) : (
+                    <Lock className="w-5 h-5" />
                   )}
                 </div>
                 
