@@ -16,6 +16,7 @@ import { StackedNotifications } from './StackedNotifications';
 import { AnimatedBackground } from './AnimatedBackground';
 import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
+import { ClockWidget } from './ClockWidget';
 import { useNotifications } from '@/hooks/useNotifications';
 
 export function Dashboard() {
