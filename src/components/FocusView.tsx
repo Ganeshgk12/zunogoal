@@ -17,7 +17,7 @@ export function FocusView() {
   const [isRunning, setIsRunning] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [customMinutes, setCustomMinutes] = useState('');
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const today = format(new Date(), 'yyyy-MM-dd');
   const todaysTasks = tasks.filter(t => t.date === today && t.userId === user?.id && !t.completed);
