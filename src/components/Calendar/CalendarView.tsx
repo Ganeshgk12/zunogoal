@@ -20,6 +20,7 @@ import { DailyGoalsWidget } from '../DailyGoalsWidget';
 import { HabitTracker } from '../HabitTracker';
 import { ClockWidget } from '../ClockWidget';
 
+
 export function CalendarView() {
   const { selectedDate, setSelectedDate, getTasksForDate, user, tasks } = useApp();
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -88,18 +89,7 @@ export function CalendarView() {
         </div>
       </div>
 
-      {/* Middle: Clock / Timer centered */}
-      {showClockWidget && (
-        <div className="flex justify-center">
-          <div className="w-full max-w-xl">
-            <div className="ios-card p-4 sm:p-5 flex items-center justify-center">
-              <div className="w-full">
-                <ClockWidget onClose={() => setShowClockWidget(false)} showSettings />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Clock moved to dashboard top row */}
 
       {/* Calendar — full width */}
       <section className="ios-card p-4 sm:p-6 animate-fade-in">
@@ -203,6 +193,59 @@ export function CalendarView() {
                     </span>
                   )}
                 </div>
+
+                {/* Sticky-note hover popup (desktop only) */}
+                {dayTasks.length > 0 && (
+                  <div
+                    className={cn(
+                      'hidden md:block pointer-events-none absolute z-30 left-1/2 bottom-full mb-2 -translate-x-1/2',
+                      'w-52 origin-bottom opacity-0 scale-90 -rotate-3 translate-y-1',
+                      'group-hover:opacity-100 group-hover:scale-100 group-hover:rotate-[-2deg] group-hover:translate-y-0',
+                      'transition-all duration-300 ease-out'
+                    )}
+                  >
+                    <div
+                      className="relative rounded-lg p-3 shadow-2xl border border-yellow-300/60"
+                      style={{
+                        background: 'linear-gradient(135deg, #fef9c3 0%, #fde68a 100%)',
+                        boxShadow: '0 10px 25px -5px rgba(0,0,0,0.25), 0 4px 6px -2px rgba(0,0,0,0.1)',
+                      }}
+                    >
+                      {/* Tape strip */}
+                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-3 bg-white/60 rounded-sm shadow-sm rotate-[-4deg]" />
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1.5">
+                        {format(day, 'MMM d')} • {dayTasks.length} {dayTasks.length === 1 ? 'task' : 'tasks'}
+                      </p>
+                      <ul className="space-y-1">
+                        {dayTasks.slice(0, 5).map((task) => (
+                          <li
+                            key={task.id}
+                            className={cn(
+                              'text-xs text-slate-800 flex items-start gap-1.5 leading-snug',
+                              task.completed && 'line-through opacity-60'
+                            )}
+                          >
+                            <span
+                              className="mt-1 inline-block w-1.5 h-1.5 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: task.color }}
+                            />
+                            <span className="truncate">{task.title}</span>
+                          </li>
+                        ))}
+                        {dayTasks.length > 5 && (
+                          <li className="text-[10px] text-amber-700 font-medium">
+                            +{dayTasks.length - 5} more…
+                          </li>
+                        )}
+                      </ul>
+                      {/* Tail / fold */}
+                      <div
+                        className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45"
+                        style={{ background: '#fde68a' }}
+                      />
+                    </div>
+                  </div>
+                )}
               </button>
             );
           })}

@@ -16,6 +16,7 @@ import { StackedNotifications } from './StackedNotifications';
 import { AnimatedBackground } from './AnimatedBackground';
 import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
+import { ClockWidget } from './ClockWidget';
 import { useNotifications } from '@/hooks/useNotifications';
 
 export function Dashboard() {
@@ -59,8 +60,13 @@ export function Dashboard() {
       case 'calendar':
         return (
           <div className="space-y-6">
-            <div className="max-w-4xl mx-auto">
-              <StackedNotifications />
+            <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+              <div className="ios-card p-4 sm:p-5 order-1">
+                <ClockWidget showSettings />
+              </div>
+              <div className="order-2">
+                <StackedNotifications />
+              </div>
             </div>
             <CalendarView />
           </div>
