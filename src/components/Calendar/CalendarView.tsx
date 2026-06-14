@@ -88,18 +88,7 @@ export function CalendarView() {
         </div>
       </div>
 
-      {/* Middle: Clock / Timer centered */}
-      {showClockWidget && (
-        <div className="flex justify-center">
-          <div className="w-full max-w-xl">
-            <div className="ios-card p-4 sm:p-5 flex items-center justify-center">
-              <div className="w-full">
-                <ClockWidget onClose={() => setShowClockWidget(false)} showSettings />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Clock moved to dashboard top row */}
 
       {/* Calendar — full width */}
       <section className="ios-card p-4 sm:p-6 animate-fade-in">
