@@ -1,13 +1,18 @@
 {
+  "id": "goalsprint-app",
   "name": "GoalSprint - Track Goals & Boost Productivity",
   "short_name": "GoalSprint",
   "description": "GoalSprint helps you track goals, manage tasks, and boost productivity with a beautiful dashboard featuring calendar, focus timer, habit tracking, and more.",
   "theme_color": "#007AFF",
   "background_color": "#000000",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
   "orientation": "portrait-primary",
   "scope": "/",
   "start_url": "/",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
   "icons": [
     {
       "src": "/icons/icon-72x72.png",
