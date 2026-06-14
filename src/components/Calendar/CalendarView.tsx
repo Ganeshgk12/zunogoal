@@ -20,6 +20,7 @@ import { DailyGoalsWidget } from '../DailyGoalsWidget';
 import { HabitTracker } from '../HabitTracker';
 import { ClockWidget } from '../ClockWidget';
 
+
 export function CalendarView() {
   const { selectedDate, setSelectedDate, getTasksForDate, user, tasks } = useApp();
   const [currentMonth, setCurrentMonth] = useState(new Date());
