@@ -86,6 +86,8 @@ export function Dashboard() {
             </div>
           </div>
         );
+      case 'map':
+        return <GoalMapView />;
       case 'focus':
         return <FocusView />;
       case 'notes':
