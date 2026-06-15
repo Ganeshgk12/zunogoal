@@ -120,6 +120,170 @@ export type Database = {
           },
         ]
       }
+      goal_map_levels: {
+        Row: {
+          completed_at: string | null
+          completion_criteria: string | null
+          created_at: string
+          description: string | null
+          id: string
+          level_number: number
+          map_id: string
+          notes: string | null
+          reward_badge: string | null
+          status: Database["public"]["Enums"]["goal_map_level_status"]
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          completion_criteria?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          level_number: number
+          map_id: string
+          notes?: string | null
+          reward_badge?: string | null
+          status?: Database["public"]["Enums"]["goal_map_level_status"]
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          completion_criteria?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          level_number?: number
+          map_id?: string
+          notes?: string | null
+          reward_badge?: string | null
+          status?: Database["public"]["Enums"]["goal_map_level_status"]
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_map_levels_map_id_fkey"
+            columns: ["map_id"]
+            isOneToOne: false
+            referencedRelation: "goal_maps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goal_map_memories: {
+        Row: {
+          achievement_card: Json
+          completed_at: string
+          created_at: string
+          difficulty: Database["public"]["Enums"]["goal_map_difficulty"]
+          id: string
+          map_id: string | null
+          name: string
+          started_at: string
+          theme: string
+          time_taken_days: number
+          timeline: Json
+          total_levels: number
+          user_id: string
+          xp_earned: number
+        }
+        Insert: {
+          achievement_card?: Json
+          completed_at: string
+          created_at?: string
+          difficulty: Database["public"]["Enums"]["goal_map_difficulty"]
+          id?: string
+          map_id?: string | null
+          name: string
+          started_at: string
+          theme: string
+          time_taken_days: number
+          timeline?: Json
+          total_levels: number
+          user_id: string
+          xp_earned?: number
+        }
+        Update: {
+          achievement_card?: Json
+          completed_at?: string
+          created_at?: string
+          difficulty?: Database["public"]["Enums"]["goal_map_difficulty"]
+          id?: string
+          map_id?: string | null
+          name?: string
+          started_at?: string
+          theme?: string
+          time_taken_days?: number
+          timeline?: Json
+          total_levels?: number
+          user_id?: string
+          xp_earned?: number
+        }
+        Relationships: []
+      }
+      goal_maps: {
+        Row: {
+          category: string | null
+          completed_at: string | null
+          cover_color: string | null
+          created_at: string
+          description: string | null
+          difficulty: Database["public"]["Enums"]["goal_map_difficulty"]
+          due_date: string | null
+          final_destination: string
+          id: string
+          name: string
+          started_at: string
+          status: Database["public"]["Enums"]["goal_map_status"]
+          theme: string
+          updated_at: string
+          user_id: string
+          xp_earned: number
+        }
+        Insert: {
+          category?: string | null
+          completed_at?: string | null
+          cover_color?: string | null
+          created_at?: string
+          description?: string | null
+          difficulty?: Database["public"]["Enums"]["goal_map_difficulty"]
+          due_date?: string | null
+          final_destination: string
+          id?: string
+          name: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["goal_map_status"]
+          theme?: string
+          updated_at?: string
+          user_id: string
+          xp_earned?: number
+        }
+        Update: {
+          category?: string | null
+          completed_at?: string | null
+          cover_color?: string | null
+          created_at?: string
+          description?: string | null
+          difficulty?: Database["public"]["Enums"]["goal_map_difficulty"]
+          due_date?: string | null
+          final_destination?: string
+          id?: string
+          name?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["goal_map_status"]
+          theme?: string
+          updated_at?: string
+          user_id?: string
+          xp_earned?: number
+        }
+        Relationships: []
+      }
       goal_updates: {
         Row: {
           created_at: string
@@ -483,7 +647,13 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      goal_map_difficulty: "easy" | "medium" | "hard" | "legendary"
+      goal_map_level_status:
+        | "locked"
+        | "available"
+        | "in_progress"
+        | "completed"
+      goal_map_status: "active" | "completed" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -610,6 +780,15 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      goal_map_difficulty: ["easy", "medium", "hard", "legendary"],
+      goal_map_level_status: [
+        "locked",
+        "available",
+        "in_progress",
+        "completed",
+      ],
+      goal_map_status: ["active", "completed", "archived"],
+    },
   },
 } as const

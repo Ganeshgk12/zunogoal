@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Calendar, ListTodo, Clock, StickyNote, BarChart3, Settings, Flame, Quote } from 'lucide-react';
+import { Calendar, ListTodo, Clock, StickyNote, BarChart3, Settings, Flame, Quote, Map as MapIcon } from 'lucide-react';
 import { ViewType } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +15,7 @@ const dockItems: DockItem[] = [
   { id: 'calendar', icon: Calendar, label: 'Calendar', color: 'from-ios-red to-ios-orange' },
   { id: 'tasks', icon: ListTodo, label: 'Tasks', color: 'from-ios-blue to-ios-teal' },
   { id: 'habits', icon: Flame, label: 'Habits', color: 'from-ios-orange to-ios-yellow' },
+  { id: 'map', icon: MapIcon, label: 'Map', color: 'from-ios-purple to-ios-blue' },
   { id: 'focus', icon: Clock, label: 'Focus', color: 'from-ios-purple to-ios-pink' },
   { id: 'notes', icon: StickyNote, label: 'Notes', color: 'from-ios-yellow to-ios-orange' },
   { id: 'quotes', icon: Quote, label: 'Quotes', color: 'from-ios-pink to-ios-purple' },
