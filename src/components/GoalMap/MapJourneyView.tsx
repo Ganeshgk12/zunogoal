@@ -286,33 +286,66 @@ function LevelNode({
       style={{ left: `${xRatio * 100}%`, top: y }}
     >
       <div className="relative flex flex-col items-center">
-        {/* Pulse for available */}
+        {/* Rotating conic ring for available */}
         {isAvailable && (
+          <>
+            <motion.div
+              className="absolute w-24 h-24 rounded-full"
+              style={{
+                background: `conic-gradient(from 0deg, transparent, ${theme.pathColor}, transparent)`,
+                filter: 'blur(2px)',
+              }}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+            />
+            <motion.div
+              className="absolute w-20 h-20 rounded-full"
+              style={{ background: theme.glow }}
+              animate={{ scale: [1, 1.5, 1], opacity: [0.6, 0, 0.6] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </>
+        )}
+        {/* Floating star above completed */}
+        {isCompleted && (
           <motion.div
-            className="absolute w-20 h-20 rounded-full"
-            style={{ background: theme.glow }}
-            animate={{ scale: [1, 1.4, 1], opacity: [0.5, 0, 0.5] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          />
+            className="absolute -top-3 text-yellow-300 text-sm pointer-events-none"
+            animate={{ y: [-2, -6, -2], rotate: [0, 15, -15, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ filter: `drop-shadow(0 0 6px ${theme.glow})` }}
+          >
+            ⭐
+          </motion.div>
         )}
         <div
-          className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-bold text-white text-xl shadow-2xl border-2 ${
+          className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-bold text-xl shadow-2xl border-2 overflow-hidden ${
             isCompleted
-              ? `bg-gradient-to-br ${theme.nodeGradient} border-white/50`
+              ? `bg-gradient-to-br ${theme.nodeGradient} border-white/60 text-white`
               : isAvailable
-              ? 'bg-gradient-to-br from-white/95 to-white/70 border-white text-foreground'
-              : 'bg-black/40 border-white/20 text-white/40'
+              ? 'bg-gradient-to-br from-white/95 to-white/75 border-white text-foreground'
+              : 'bg-black/50 border-white/20 text-white/40'
           }`}
-          style={isAvailable ? { boxShadow: `0 0 30px ${theme.glow}` } : undefined}
+          style={isAvailable ? { boxShadow: `0 0 35px ${theme.glow}` } : undefined}
         >
+          {/* Inner shine */}
+          {(isAvailable || isCompleted) && (
+            <div
+              className="absolute inset-0 opacity-40 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%)',
+              }}
+            />
+          )}
           {isLocked ? (
             <Lock className="w-6 h-6" />
           ) : isCompleted ? (
-            <Check className="w-7 h-7" strokeWidth={3} />
+            <Check className="w-7 h-7 relative z-10" strokeWidth={3} />
           ) : (
-            <span>{level.level_number}</span>
+            <span className="relative z-10">{level.level_number}</span>
           )}
         </div>
+
         <div
           className={`mt-2 px-2.5 py-1 rounded-lg text-xs font-medium backdrop-blur-md max-w-[140px] text-center ${
             isLocked ? 'bg-black/30 text-white/50' : 'bg-black/40 text-white'
