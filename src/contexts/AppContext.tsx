@@ -7,6 +7,7 @@ import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 
 interface AppContextType {
   user: User | null;
+  setUser: (user: User | null) => void;
   session: Session | null;
   isAuthenticated: boolean;
   logout: () => Promise<void>;
@@ -804,6 +805,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider value={{
       user,
+      setUser,
       session,
       isAuthenticated,
       logout,
