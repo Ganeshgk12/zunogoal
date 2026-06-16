@@ -108,7 +108,7 @@ export function SettingsView() {
   };
 
   return (
-    <div className="animate-fade-in max-w-2xl mx-auto space-y-6">
+    <div className="animate-fade-in max-w-4xl mx-auto lg:max-w-none lg:mx-0 space-y-6">
       {/* Profile */}
       <div className="ios-card p-6">
         <div className="flex items-center gap-4 mb-6">

@@ -76,10 +76,10 @@ export function Dashboard() {
         return <TasksView />;
       case 'habits':
         return (
-          <div className="max-w-2xl mx-auto space-y-6">
+          <div className="w-full space-y-6">
             <h1 className="text-2xl font-bold text-foreground mb-6">Habit Tracker</h1>
-            <HabitTracker />
-            <div className="mt-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <HabitTracker />
               <div className="ios-card p-4 sm:p-6">
                 <LongTermGoals />
               </div>
@@ -94,16 +94,16 @@ export function Dashboard() {
         return <NotesView />;
       case 'quotes':
         return (
-          <div className="max-w-2xl mx-auto space-y-6">
+          <div className="w-full space-y-6">
             <h1 className="text-2xl font-bold text-foreground mb-6">Daily Inspiration</h1>
             <QuotesWidget />
           </div>
         );
       case 'stats':
         return (
-          <div className="space-y-6">
+          <div className="space-y-6 w-full">
             <StatsView />
-            <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
               <DailyGoalsWidget />
               <div className="ios-card p-4 sm:p-6">
                 <LongTermGoals />

@@ -50,11 +50,15 @@ export function MapJourneyView({ map: initialMap, onBack, onRefresh }: Props) {
 
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden" style={{ background: theme.background }}>
-      {/* Floating decorations */}
+      {/* Layered ambience */}
+      <Starfield />
+      <ParallaxOrbs theme={theme} />
       <FloatingDecor decorations={theme.decorations} />
+      <VignetteFrame theme={theme} />
 
       {/* Top bar */}
-      <div className="relative z-10 flex items-center justify-between px-4 sm:px-6 pt-4 pb-3 backdrop-blur-md bg-black/20 border-b border-white/10">
+      <div className="relative z-10 flex items-center justify-between px-4 sm:px-6 pt-4 pb-3 backdrop-blur-md bg-black/30 border-b border-white/10">
+
         <button
           onClick={onBack}
           className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium backdrop-blur"
@@ -178,22 +182,36 @@ function JourneyPath({
         </defs>
         <path
           d={buildPath(positions, height)}
-          stroke="rgba(255,255,255,0.12)"
-          strokeWidth="1.2"
+          stroke="rgba(255,255,255,0.18)"
+          strokeWidth="1.6"
           fill="none"
-          strokeDasharray="2 2"
+          strokeDasharray="0.8 2.4"
+          strokeLinecap="round"
         />
         <motion.path
           d={buildPath(positions.slice(0, progressedTo + 1), height)}
           stroke="url(#pathGrad)"
-          strokeWidth="1.6"
+          strokeWidth="2.2"
           fill="none"
           strokeLinecap="round"
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1 }}
-          transition={{ duration: 1.2, ease: 'easeInOut' }}
-          style={{ filter: `drop-shadow(0 0 4px ${theme.glow})` }}
+          transition={{ duration: 1.4, ease: 'easeInOut' }}
+          style={{ filter: `drop-shadow(0 0 6px ${theme.glow})` }}
         />
+        {/* Animated comet traveling along completed path */}
+        {progressedTo > 0 && (
+          <circle r="1.2" fill="#ffffff" style={{ filter: `drop-shadow(0 0 5px ${theme.glow})` }}>
+            <animateMotion
+              dur="5s"
+              repeatCount="indefinite"
+              rotate="auto"
+              path={buildPath(positions.slice(0, progressedTo + 1), height)}
+            />
+          </circle>
+        )}
+
+
       </svg>
 
       {/* Nodes */}
@@ -268,33 +286,66 @@ function LevelNode({
       style={{ left: `${xRatio * 100}%`, top: y }}
     >
       <div className="relative flex flex-col items-center">
-        {/* Pulse for available */}
+        {/* Rotating conic ring for available */}
         {isAvailable && (
+          <>
+            <motion.div
+              className="absolute w-24 h-24 rounded-full"
+              style={{
+                background: `conic-gradient(from 0deg, transparent, ${theme.pathColor}, transparent)`,
+                filter: 'blur(2px)',
+              }}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+            />
+            <motion.div
+              className="absolute w-20 h-20 rounded-full"
+              style={{ background: theme.glow }}
+              animate={{ scale: [1, 1.5, 1], opacity: [0.6, 0, 0.6] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </>
+        )}
+        {/* Floating star above completed */}
+        {isCompleted && (
           <motion.div
-            className="absolute w-20 h-20 rounded-full"
-            style={{ background: theme.glow }}
-            animate={{ scale: [1, 1.4, 1], opacity: [0.5, 0, 0.5] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          />
+            className="absolute -top-3 text-yellow-300 text-sm pointer-events-none"
+            animate={{ y: [-2, -6, -2], rotate: [0, 15, -15, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ filter: `drop-shadow(0 0 6px ${theme.glow})` }}
+          >
+            ⭐
+          </motion.div>
         )}
         <div
-          className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-bold text-white text-xl shadow-2xl border-2 ${
+          className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-bold text-xl shadow-2xl border-2 overflow-hidden ${
             isCompleted
-              ? `bg-gradient-to-br ${theme.nodeGradient} border-white/50`
+              ? `bg-gradient-to-br ${theme.nodeGradient} border-white/60 text-white`
               : isAvailable
-              ? 'bg-gradient-to-br from-white/95 to-white/70 border-white text-foreground'
-              : 'bg-black/40 border-white/20 text-white/40'
+              ? 'bg-gradient-to-br from-white/95 to-white/75 border-white text-foreground'
+              : 'bg-black/50 border-white/20 text-white/40'
           }`}
-          style={isAvailable ? { boxShadow: `0 0 30px ${theme.glow}` } : undefined}
+          style={isAvailable ? { boxShadow: `0 0 35px ${theme.glow}` } : undefined}
         >
+          {/* Inner shine */}
+          {(isAvailable || isCompleted) && (
+            <div
+              className="absolute inset-0 opacity-40 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%)',
+              }}
+            />
+          )}
           {isLocked ? (
             <Lock className="w-6 h-6" />
           ) : isCompleted ? (
-            <Check className="w-7 h-7" strokeWidth={3} />
+            <Check className="w-7 h-7 relative z-10" strokeWidth={3} />
           ) : (
-            <span>{level.level_number}</span>
+            <span className="relative z-10">{level.level_number}</span>
           )}
         </div>
+
         <div
           className={`mt-2 px-2.5 py-1 rounded-lg text-xs font-medium backdrop-blur-md max-w-[140px] text-center ${
             isLocked ? 'bg-black/30 text-white/50' : 'bg-black/40 text-white'
@@ -347,7 +398,96 @@ function FinalFlag({
 
 /* ---------- Decorations ---------- */
 
+function Starfield() {
+  const stars = useMemo(
+    () =>
+      Array.from({ length: 80 }).map(() => ({
+        x: Math.random() * 100,
+        y: Math.random() * 100,
+        size: Math.random() * 2 + 0.5,
+        delay: Math.random() * 4,
+        duration: 2 + Math.random() * 3,
+      })),
+    [],
+  );
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {stars.map((s, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full bg-white"
+          style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size }}
+          animate={{ opacity: [0.2, 1, 0.2], scale: [1, 1.4, 1] }}
+          transition={{ duration: s.duration, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
+        />
+      ))}
+      {/* Shooting stars */}
+      {Array.from({ length: 3 }).map((_, i) => (
+        <motion.div
+          key={`shoot-${i}`}
+          className="absolute h-px w-24 bg-gradient-to-r from-transparent via-white to-transparent"
+          style={{ top: `${10 + i * 25}%`, left: '-10%' }}
+          animate={{ x: ['0vw', '120vw'], opacity: [0, 1, 0] }}
+          transition={{ duration: 2.5, repeat: Infinity, delay: i * 4 + 2, ease: 'easeOut' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ParallaxOrbs({ theme }: { theme: (typeof THEMES)[ThemeId] }) {
+  const orbs = useMemo(
+    () =>
+      Array.from({ length: 6 }).map((_, i) => ({
+        x: (i * 37) % 100,
+        y: (i * 53) % 100,
+        size: 120 + Math.random() * 180,
+        delay: Math.random() * 3,
+        duration: 10 + Math.random() * 8,
+      })),
+    [],
+  );
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {orbs.map((o, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full blur-3xl opacity-40"
+          style={{
+            left: `${o.x}%`,
+            top: `${o.y}%`,
+            width: o.size,
+            height: o.size,
+            background: theme.glow,
+          }}
+          animate={{ x: [0, 40, -20, 0], y: [0, -30, 20, 0] }}
+          transition={{ duration: o.duration, repeat: Infinity, delay: o.delay, ease: 'easeInOut' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function VignetteFrame({ theme }: { theme: (typeof THEMES)[ThemeId] }) {
+  return (
+    <>
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.55) 100%)',
+        }}
+      />
+      <div
+        className="absolute inset-0 pointer-events-none border-[6px] rounded-none"
+        style={{ borderColor: 'transparent', boxShadow: `inset 0 0 120px ${theme.glow}` }}
+      />
+    </>
+  );
+}
+
 function FloatingDecor({ decorations }: { decorations: string[] }) {
+
   const items = useMemo(() => {
     return Array.from({ length: 14 }).map((_, i) => ({
       char: decorations[i % decorations.length],
