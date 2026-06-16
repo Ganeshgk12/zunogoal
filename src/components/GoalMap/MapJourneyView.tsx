@@ -365,7 +365,96 @@ function FinalFlag({
 
 /* ---------- Decorations ---------- */
 
+function Starfield() {
+  const stars = useMemo(
+    () =>
+      Array.from({ length: 80 }).map(() => ({
+        x: Math.random() * 100,
+        y: Math.random() * 100,
+        size: Math.random() * 2 + 0.5,
+        delay: Math.random() * 4,
+        duration: 2 + Math.random() * 3,
+      })),
+    [],
+  );
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {stars.map((s, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full bg-white"
+          style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size }}
+          animate={{ opacity: [0.2, 1, 0.2], scale: [1, 1.4, 1] }}
+          transition={{ duration: s.duration, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
+        />
+      ))}
+      {/* Shooting stars */}
+      {Array.from({ length: 3 }).map((_, i) => (
+        <motion.div
+          key={`shoot-${i}`}
+          className="absolute h-px w-24 bg-gradient-to-r from-transparent via-white to-transparent"
+          style={{ top: `${10 + i * 25}%`, left: '-10%' }}
+          animate={{ x: ['0vw', '120vw'], opacity: [0, 1, 0] }}
+          transition={{ duration: 2.5, repeat: Infinity, delay: i * 4 + 2, ease: 'easeOut' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ParallaxOrbs({ theme }: { theme: (typeof THEMES)[ThemeId] }) {
+  const orbs = useMemo(
+    () =>
+      Array.from({ length: 6 }).map((_, i) => ({
+        x: (i * 37) % 100,
+        y: (i * 53) % 100,
+        size: 120 + Math.random() * 180,
+        delay: Math.random() * 3,
+        duration: 10 + Math.random() * 8,
+      })),
+    [],
+  );
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {orbs.map((o, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-full blur-3xl opacity-40"
+          style={{
+            left: `${o.x}%`,
+            top: `${o.y}%`,
+            width: o.size,
+            height: o.size,
+            background: theme.glow,
+          }}
+          animate={{ x: [0, 40, -20, 0], y: [0, -30, 20, 0] }}
+          transition={{ duration: o.duration, repeat: Infinity, delay: o.delay, ease: 'easeInOut' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function VignetteFrame({ theme }: { theme: (typeof THEMES)[ThemeId] }) {
+  return (
+    <>
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.55) 100%)',
+        }}
+      />
+      <div
+        className="absolute inset-0 pointer-events-none border-[6px] rounded-none"
+        style={{ borderColor: 'transparent', boxShadow: `inset 0 0 120px ${theme.glow}` }}
+      />
+    </>
+  );
+}
+
 function FloatingDecor({ decorations }: { decorations: string[] }) {
+
   const items = useMemo(() => {
     return Array.from({ length: 14 }).map((_, i) => ({
       char: decorations[i % decorations.length],
