@@ -50,11 +50,15 @@ export function MapJourneyView({ map: initialMap, onBack, onRefresh }: Props) {
 
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden" style={{ background: theme.background }}>
-      {/* Floating decorations */}
+      {/* Layered ambience */}
+      <Starfield />
+      <ParallaxOrbs theme={theme} />
       <FloatingDecor decorations={theme.decorations} />
+      <VignetteFrame theme={theme} />
 
       {/* Top bar */}
-      <div className="relative z-10 flex items-center justify-between px-4 sm:px-6 pt-4 pb-3 backdrop-blur-md bg-black/20 border-b border-white/10">
+      <div className="relative z-10 flex items-center justify-between px-4 sm:px-6 pt-4 pb-3 backdrop-blur-md bg-black/30 border-b border-white/10">
+
         <button
           onClick={onBack}
           className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium backdrop-blur"
