@@ -182,22 +182,45 @@ function JourneyPath({
         </defs>
         <path
           d={buildPath(positions, height)}
-          stroke="rgba(255,255,255,0.12)"
-          strokeWidth="1.2"
+          stroke="rgba(255,255,255,0.18)"
+          strokeWidth="1.6"
           fill="none"
-          strokeDasharray="2 2"
+          strokeDasharray="0.8 2.4"
+          strokeLinecap="round"
         />
         <motion.path
           d={buildPath(positions.slice(0, progressedTo + 1), height)}
           stroke="url(#pathGrad)"
-          strokeWidth="1.6"
+          strokeWidth="2.2"
           fill="none"
           strokeLinecap="round"
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1 }}
-          transition={{ duration: 1.2, ease: 'easeInOut' }}
-          style={{ filter: `drop-shadow(0 0 4px ${theme.glow})` }}
+          transition={{ duration: 1.4, ease: 'easeInOut' }}
+          style={{ filter: `drop-shadow(0 0 6px ${theme.glow})` }}
         />
+        {/* Animated comet traveling along completed path */}
+        {progressedTo > 0 && (
+          <motion.circle
+            r="1.1"
+            fill="#fff"
+            style={{ filter: `drop-shadow(0 0 4px ${theme.glow})` }}
+            initial={{ offsetDistance: '0%' }}
+            animate={{ offsetDistance: '100%' }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+            // @ts-expect-error offsetPath is valid CSS
+            css={{}}
+            // eslint-disable-next-line react/no-unknown-property
+            pathLength={1}
+          >
+            <animateMotion
+              dur="4s"
+              repeatCount="indefinite"
+              path={buildPath(positions.slice(0, progressedTo + 1), height)}
+            />
+          </motion.circle>
+        )}
+
       </svg>
 
       {/* Nodes */}
