@@ -201,25 +201,16 @@ function JourneyPath({
         />
         {/* Animated comet traveling along completed path */}
         {progressedTo > 0 && (
-          <motion.circle
-            r="1.1"
-            fill="#fff"
-            style={{ filter: `drop-shadow(0 0 4px ${theme.glow})` }}
-            initial={{ offsetDistance: '0%' }}
-            animate={{ offsetDistance: '100%' }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-            // @ts-expect-error offsetPath is valid CSS
-            css={{}}
-            // eslint-disable-next-line react/no-unknown-property
-            pathLength={1}
-          >
+          <circle r="1.2" fill="#ffffff" style={{ filter: `drop-shadow(0 0 5px ${theme.glow})` }}>
             <animateMotion
-              dur="4s"
+              dur="5s"
               repeatCount="indefinite"
+              rotate="auto"
               path={buildPath(positions.slice(0, progressedTo + 1), height)}
             />
-          </motion.circle>
+          </circle>
         )}
+
 
       </svg>
 
