@@ -74,7 +74,7 @@ export function StatsView() {
   ];
 
   return (
-    <div className="animate-fade-in max-w-4xl mx-auto space-y-6">
+    <div className="animate-fade-in w-full space-y-6">
       {/* Overview cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="ios-card p-4">

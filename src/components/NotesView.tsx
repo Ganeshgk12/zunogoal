@@ -55,7 +55,7 @@ export function NotesView() {
 
   return (
     <div className="animate-fade-in">
-      <div className="ios-card p-4 sm:p-6 mb-6 max-w-2xl mx-auto">
+      <div className="ios-card p-4 sm:p-6 mb-6 w-full">
         <h2 className="text-2xl font-bold text-foreground mb-4">Quick Notes</h2>
         
         {/* Add note form */}
@@ -79,7 +79,7 @@ export function NotesView() {
       </div>
 
       {/* Notes grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
         {userNotes.length === 0 ? (
           <div className="col-span-full text-center py-12">
             <StickyNote className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
