@@ -10,6 +10,9 @@ export interface User {
   clockWidget?: ClockWidgetSettings;
   visualTheme?: VisualTheme;
   hapticIntensity?: HapticIntensity;
+  avatar?: string;
+  bio?: string;
+  email?: string;
 }
 
 export interface Task {

@@ -3,12 +3,15 @@ import { useApp } from '@/contexts/AppContext';
 import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
 import { format } from 'date-fns';
 import { BatteryIndicator } from './BatteryIndicator';
+import { AvatarBadge } from './Profile/AvatarBadge';
+import { ProfileSheet } from './Profile/ProfileSheet';
 
 export function MenuBar() {
   const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isEditingFocus, setIsEditingFocus] = useState(false);
   const [focusInput, setFocusInput] = useState(todaysFocus);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -42,11 +45,19 @@ export function MenuBar() {
 
   return (
     <div className="fixed top-0 left-0 right-0 h-8 menubar z-50 flex items-center justify-between px-4 text-sm">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         <span className="font-semibold text-foreground">Productivity</span>
         <span className="text-muted-foreground hidden sm:block">
           {format(currentTime, 'EEEE, MMMM d, yyyy')}
         </span>
+        <button
+          onClick={() => setProfileOpen(true)}
+          className="ml-1 group flex items-center gap-1.5 px-1.5 py-0.5 rounded-full hover:bg-accent/60 transition-colors"
+          title="Edit profile"
+          aria-label="Open profile"
+        >
+          <AvatarBadge avatarId={user?.avatar} size={22} ring={false} />
+        </button>
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4">
@@ -113,6 +124,7 @@ export function MenuBar() {
           {formatTimeWithSeconds(currentTime)}
         </span>
       </div>
+      <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   );
 }

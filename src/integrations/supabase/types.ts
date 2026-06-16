@@ -608,30 +608,39 @@ export type Database = {
       }
       users: {
         Row: {
+          avatar: string | null
+          bio: string | null
           clock_widget_enabled: boolean | null
           clock_widget_style: string | null
           clock_widget_type: string | null
           created_at: string
+          email: string | null
           id: string
           theme: string | null
           todays_focus: string | null
           username: string
         }
         Insert: {
+          avatar?: string | null
+          bio?: string | null
           clock_widget_enabled?: boolean | null
           clock_widget_style?: string | null
           clock_widget_type?: string | null
           created_at?: string
+          email?: string | null
           id?: string
           theme?: string | null
           todays_focus?: string | null
           username: string
         }
         Update: {
+          avatar?: string | null
+          bio?: string | null
           clock_widget_enabled?: boolean | null
           clock_widget_style?: string | null
           clock_widget_type?: string | null
           created_at?: string
+          email?: string | null
           id?: string
           theme?: string | null
           todays_focus?: string | null
