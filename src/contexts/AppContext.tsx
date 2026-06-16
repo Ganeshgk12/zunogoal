@@ -250,6 +250,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createdAt: userData.created_at,
         theme: (userData.theme as 'light' | 'dark' | 'system') || 'system',
         todaysFocus: userData.todays_focus || '',
+        avatar: (userData as any).avatar || 'explorer',
+        bio: (userData as any).bio || '',
+        email: (userData as any).email || authUser.email || '',
         clockWidget: {
           enabled: userData.clock_widget_enabled ?? true,
           type: (userData.clock_widget_type as 'digital' | 'analog') || 'digital',
