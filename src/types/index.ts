@@ -21,7 +21,10 @@ export interface Task {
   title: string;
   description?: string;
   date: string; // YYYY-MM-DD
-  time?: string; // HH:mm (optional)
+  time?: string; // HH:mm start time (optional)
+  endTime?: string; // HH:mm end time (optional)
+  endDate?: string; // YYYY-MM-DD (optional, for multi-day / timeline items)
+  allDay?: boolean;
   completed: boolean;
   priority: 'low' | 'medium' | 'high';
   color?: string;
