@@ -159,14 +159,17 @@
     --border: 0 0% 90%;
     --input: 0 0% 90%;
     --ring: 0 0% 20%;
-    --ios-blue: 0 0% 25%;
-    --ios-green: 0 0% 35%;
-    --ios-orange: 0 0% 45%;
-    --ios-red: 0 0% 20%;
-    --ios-purple: 0 0% 40%;
-    --ios-pink: 0 0% 50%;
-    --ios-yellow: 0 0% 60%;
-    --ios-teal: 0 0% 30%;
+    /* Functional accent colors — used for icons and indicators only */
+    --ios-blue: 211 100% 50%;
+    --ios-green: 142 66% 38%;
+    --ios-orange: 28 100% 50%;
+    --ios-red: 4 82% 55%;
+    --ios-purple: 272 80% 58%;
+    --ios-pink: 340 80% 58%;
+    --ios-yellow: 42 95% 48%;
+    --ios-teal: 180 70% 36%;
+    --border: 0 0% 87%;
+    --input: 0 0% 87%;
     --glass-bg: 0 0% 100% / 0.85;
     --glass-border: 0 0% 88% / 0.9;
     --dock-bg: 0 0% 100% / 0.9;
@@ -198,14 +201,16 @@
     --border: 0 0% 16%;
     --input: 0 0% 16%;
     --ring: 0 0% 80%;
-    --ios-blue: 0 0% 80%;
-    --ios-green: 0 0% 70%;
-    --ios-orange: 0 0% 60%;
-    --ios-red: 0 0% 85%;
-    --ios-purple: 0 0% 65%;
-    --ios-pink: 0 0% 55%;
-    --ios-yellow: 0 0% 75%;
-    --ios-teal: 0 0% 72%;
+    --ios-blue: 211 100% 62%;
+    --ios-green: 142 60% 50%;
+    --ios-orange: 28 95% 58%;
+    --ios-red: 4 82% 62%;
+    --ios-purple: 272 78% 68%;
+    --ios-pink: 340 78% 65%;
+    --ios-yellow: 42 92% 58%;
+    --ios-teal: 180 62% 48%;
+    --border: 0 0% 20%;
+    --input: 0 0% 20%;
     --glass-bg: 0 0% 10% / 0.85;
     --glass-border: 0 0% 22% / 0.8;
     --dock-bg: 0 0% 8% / 0.9;
@@ -247,11 +252,30 @@
     @apply w-full px-3 py-2.5 rounded-xl bg-background/60 border border-border/60 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-all;
   }
 
-  /* Mono theme — minimal black & white */
+  /* Mono theme — minimal black & white surfaces, colored functional icons */
   .theme-mono .ios-card {
-    @apply bg-card rounded-xl border border-border;
+    @apply bg-card rounded-2xl border border-border;
+    box-shadow: 0 1px 2px hsl(0 0% 0% / 0.04);
+  }
+
+  .dark.theme-mono .ios-card {
     box-shadow: none;
   }
+
+  /* Functional icon colors — kept in the Mono theme only, surfaces stay monochrome */
+  .theme-mono .dock-icon {
+    background-image: linear-gradient(135deg, hsl(var(--fn-color)) 0%, hsl(var(--fn-color) / 0.82) 100%);
+  }
+  .theme-mono .dock-icon[data-view='calendar'] { --fn-color: 211 100% 50%; }
+  .theme-mono .dock-icon[data-view='timeline'] { --fn-color: 258 85% 62%; }
+  .theme-mono .dock-icon[data-view='tasks'] { --fn-color: 28 100% 52%; }
+  .theme-mono .dock-icon[data-view='habits'] { --fn-color: 142 66% 40%; }
+  .theme-mono .dock-icon[data-view='map'] { --fn-color: 280 80% 60%; }
+  .theme-mono .dock-icon[data-view='focus'] { --fn-color: 230 85% 60%; }
+  .theme-mono .dock-icon[data-view='notes'] { --fn-color: 205 25% 45%; }
+  .theme-mono .dock-icon[data-view='quotes'] { --fn-color: 285 70% 58%; }
+  .theme-mono .dock-icon[data-view='stats'] { --fn-color: 180 70% 38%; }
+  .theme-mono .dock-icon[data-view='settings'] { --fn-color: 220 8% 38%; }
 
   .theme-mono .dock {
     @apply backdrop-blur-[24px];

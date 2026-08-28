@@ -134,8 +134,9 @@ export function Dock() {
               }}
             >
               <div 
+                data-view={item.id}
                 className={cn(
-                  'w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl flex items-center justify-center bg-gradient-to-br shadow-lg transition-all',
+                  'dock-icon w-11 h-11 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl flex items-center justify-center bg-gradient-to-br shadow-lg transition-all',
                   item.color,
                   isActive && 'shadow-glow ring-2 ring-primary-foreground/30',
                   isClicked && 'dock-bounce'
