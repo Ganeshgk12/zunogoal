@@ -288,97 +288,24 @@
     @apply w-full px-3 py-2.5 rounded-xl bg-background/60 border border-border/60 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-all;
   }
 
-  /* Liquid glass card for theme - iPhone style */
-  .theme-liquid-glass .ios-card {
-    @apply backdrop-blur-[60px];
-    background: linear-gradient(
-      135deg,
-      hsl(0 0% 100% / 0.22) 0%,
-      hsl(0 0% 100% / 0.12) 50%,
-      hsl(0 0% 100% / 0.18) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.35);
-    box-shadow: 
-      0 8px 32px -8px hsl(220 50% 30% / 0.15),
-      inset 0 1px 0 hsl(0 0% 100% / 0.4),
-      inset 0 -1px 0 hsl(0 0% 100% / 0.1);
+  /* Mono theme — minimal black & white */
+  .theme-mono .ios-card {
+    @apply bg-card rounded-xl border border-border;
+    box-shadow: none;
   }
 
-  .dark.theme-liquid-glass .ios-card {
-    background: linear-gradient(
-      135deg,
-      hsl(220 25% 15% / 0.4) 0%,
-      hsl(220 25% 10% / 0.3) 50%,
-      hsl(220 25% 12% / 0.35) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.1);
-    box-shadow: 
-      0 8px 32px -8px hsl(0 0% 0% / 0.4),
-      inset 0 1px 0 hsl(0 0% 100% / 0.15),
-      inset 0 -1px 0 hsl(0 0% 100% / 0.05);
+  .theme-mono .dock {
+    @apply backdrop-blur-[24px];
+    background: hsl(var(--dock-bg));
+    border: 1px solid hsl(var(--dock-border));
+    box-shadow: 0 8px 24px -12px hsl(0 0% 0% / 0.35);
   }
 
-  /* Liquid glass dock */
-  .theme-liquid-glass .dock {
-    @apply backdrop-blur-[60px];
-    background: linear-gradient(
-      180deg,
-      hsl(0 0% 100% / 0.28) 0%,
-      hsl(0 0% 100% / 0.18) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.45);
-    box-shadow: 
-      0 12px 40px -8px hsl(220 50% 30% / 0.2),
-      inset 0 1px 0 hsl(0 0% 100% / 0.5);
+  .theme-mono .wallpaper {
+    background: hsl(var(--background));
   }
 
-  .dark.theme-liquid-glass .dock {
-    background: linear-gradient(
-      180deg,
-      hsl(220 25% 12% / 0.55) 0%,
-      hsl(220 25% 8% / 0.45) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.1);
-    box-shadow: 
-      0 12px 40px -8px hsl(0 0% 0% / 0.5),
-      inset 0 1px 0 hsl(0 0% 100% / 0.12);
-  }
 
-  /* Liquid glass menubar */
-  .theme-liquid-glass .menubar {
-    @apply backdrop-blur-[60px];
-    background: linear-gradient(
-      180deg,
-      hsl(0 0% 100% / 0.25) 0%,
-      hsl(0 0% 100% / 0.15) 100%
-    );
-    border-bottom: 1px solid hsl(0 0% 100% / 0.3);
-  }
-
-  .dark.theme-liquid-glass .menubar {
-    background: linear-gradient(
-      180deg,
-      hsl(220 25% 10% / 0.45) 0%,
-      hsl(220 25% 8% / 0.35) 100%
-    );
-    border-bottom: 1px solid hsl(0 0% 100% / 0.08);
-  }
-
-  /* Neon glow effects */
-  .theme-neon .ios-card {
-    box-shadow: 0 0 20px hsl(var(--glow-color) / var(--glow-intensity)),
-                inset 0 1px 0 hsl(0 0% 100% / 0.1);
-  }
-
-  .theme-neon .dock {
-    box-shadow: 0 0 30px hsl(var(--glow-color) / var(--glow-intensity)),
-                var(--dock-shadow);
-  }
-
-  /* Aurora shimmer effect */
-  .theme-aurora .wallpaper {
-    animation: aurora-shimmer 10s ease-in-out infinite;
-  }
   
   /* Dock styling - Enhanced macOS look */
   .dock {
