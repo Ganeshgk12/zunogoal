@@ -13,6 +13,7 @@ interface DockItem {
 
 const dockItems: DockItem[] = [
   { id: 'calendar', icon: Calendar, label: 'Calendar', color: 'from-ios-red to-ios-orange' },
+  { id: 'timeline', icon: GanttChartSquare, label: 'Timeline', color: 'from-ios-teal to-ios-green' },
   { id: 'tasks', icon: ListTodo, label: 'Tasks', color: 'from-ios-blue to-ios-teal' },
   { id: 'habits', icon: Flame, label: 'Habits', color: 'from-ios-orange to-ios-yellow' },
   { id: 'map', icon: MapIcon, label: 'Map', color: 'from-ios-purple to-ios-blue' },
