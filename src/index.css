@@ -137,126 +137,85 @@
   }
 
   /* ===============================
-     LIQUID GLASS THEME (iOS 26 Style)
+     MONO THEME (Minimal Black & White, iOS style)
      =============================== */
-  .theme-liquid-glass {
-    --glass-bg: 0 0% 100% / 0.18;
-    --glass-border: 0 0% 100% / 0.35;
-    --glass-blur: 60px;
-    --dock-bg: 0 0% 100% / 0.22;
-    --dock-border: 0 0% 100% / 0.45;
-    --menubar-bg: 0 0% 100% / 0.2;
-    --card: 0 0% 100% / 0.18;
-    --secondary: 0 0% 100% / 0.12;
-    --muted: 0 0% 100% / 0.08;
-    --accent: 0 0% 100% / 0.15;
-    --border: 0 0% 100% / 0.25;
-    --glow-intensity: 0.15;
-    --liquid-refraction: 1;
-    --wallpaper-start: 210 75% 68%;
-    --wallpaper-mid: 270 65% 62%;
-    --wallpaper-end: 330 70% 68%;
-  }
-
-  .dark.theme-liquid-glass {
-    --glass-bg: 220 25% 8% / 0.35;
-    --glass-border: 0 0% 100% / 0.12;
-    --dock-bg: 220 25% 6% / 0.45;
-    --dock-border: 0 0% 100% / 0.08;
-    --menubar-bg: 220 25% 6% / 0.35;
-    --card: 220 25% 10% / 0.35;
-    --secondary: 220 25% 15% / 0.25;
-    --muted: 220 25% 15% / 0.15;
-    --accent: 220 25% 20% / 0.25;
-    --border: 0 0% 100% / 0.1;
-    --wallpaper-start: 220 55% 18%;
-    --wallpaper-mid: 280 55% 22%;
-    --wallpaper-end: 330 55% 20%;
-  }
-
-  /* ===============================
-     AURORA THEME (Northern Lights)
-     =============================== */
-  .theme-aurora {
-    --primary: 160 84% 45%;
+  .theme-mono {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 7%;
+    --primary: 0 0% 9%;
     --primary-foreground: 0 0% 100%;
-    --ring: 160 84% 45%;
-    --ios-blue: 180 70% 45%;
-    --ios-green: 160 84% 45%;
-    --ios-purple: 280 70% 60%;
-    --glass-bg: 160 40% 95% / 0.7;
-    --glass-border: 160 50% 80% / 0.5;
-    --dock-bg: 160 30% 95% / 0.85;
-    --dock-border: 160 40% 85% / 0.6;
-    --menubar-bg: 160 30% 98% / 0.8;
-    --wallpaper-start: 160 70% 60%;
-    --wallpaper-mid: 200 60% 55%;
-    --wallpaper-end: 280 50% 60%;
-    --glow-color: 160 84% 45%;
-    --glow-intensity: 0.2;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 12%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
+    --accent: 0 0% 93%;
+    --accent-foreground: 0 0% 12%;
+    --destructive: 0 0% 25%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 0 0% 20%;
+    --ios-blue: 0 0% 25%;
+    --ios-green: 0 0% 35%;
+    --ios-orange: 0 0% 45%;
+    --ios-red: 0 0% 20%;
+    --ios-purple: 0 0% 40%;
+    --ios-pink: 0 0% 50%;
+    --ios-yellow: 0 0% 60%;
+    --ios-teal: 0 0% 30%;
+    --glass-bg: 0 0% 100% / 0.85;
+    --glass-border: 0 0% 88% / 0.9;
+    --dock-bg: 0 0% 100% / 0.9;
+    --dock-border: 0 0% 88% / 0.9;
+    --menubar-bg: 0 0% 100% / 0.9;
+    --wallpaper-start: 0 0% 100%;
+    --wallpaper-mid: 0 0% 98%;
+    --wallpaper-end: 0 0% 96%;
+    --glow-intensity: 0;
   }
 
-  .dark.theme-aurora {
-    --primary: 160 84% 55%;
-    --glass-bg: 160 30% 12% / 0.8;
-    --glass-border: 160 40% 30% / 0.4;
-    --dock-bg: 160 25% 10% / 0.9;
-    --dock-border: 160 35% 25% / 0.5;
-    --menubar-bg: 160 25% 8% / 0.85;
-    --wallpaper-start: 160 50% 15%;
-    --wallpaper-mid: 200 45% 18%;
-    --wallpaper-end: 280 40% 20%;
-    --card: 160 25% 12%;
-    --secondary: 160 20% 18%;
-    --muted: 160 20% 16%;
-    --accent: 160 20% 20%;
-    --border: 160 25% 22%;
-  }
-
-  /* ===============================
-     NEON THEME (Cyberpunk)
-     =============================== */
-  .theme-neon {
-    --primary: 320 100% 60%;
-    --primary-foreground: 0 0% 100%;
-    --ring: 320 100% 60%;
-    --ios-blue: 200 100% 55%;
-    --ios-green: 150 100% 50%;
-    --ios-purple: 280 100% 65%;
-    --ios-pink: 320 100% 60%;
-    --glass-bg: 260 30% 95% / 0.6;
-    --glass-border: 320 50% 70% / 0.4;
-    --dock-bg: 260 30% 95% / 0.75;
-    --dock-border: 320 50% 75% / 0.5;
-    --menubar-bg: 260 30% 98% / 0.7;
-    --wallpaper-start: 320 80% 50%;
-    --wallpaper-mid: 260 70% 55%;
-    --wallpaper-end: 200 80% 50%;
-    --glow-color: 320 100% 60%;
-    --glow-intensity: 0.5;
-  }
-
-  .dark.theme-neon {
-    --background: 260 30% 5%;
+  .dark.theme-mono {
+    --background: 0 0% 5%;
     --foreground: 0 0% 98%;
-    --primary: 320 100% 65%;
-    --card: 260 30% 8%;
+    --card: 0 0% 8%;
     --card-foreground: 0 0% 98%;
-    --secondary: 260 30% 12%;
-    --secondary-foreground: 0 0% 95%;
-    --muted: 260 30% 10%;
-    --muted-foreground: 260 20% 60%;
-    --accent: 260 30% 15%;
-    --border: 260 30% 18%;
-    --glass-bg: 260 40% 8% / 0.85;
-    --glass-border: 320 60% 40% / 0.4;
-    --dock-bg: 260 40% 6% / 0.9;
-    --dock-border: 320 60% 45% / 0.4;
-    --menubar-bg: 260 40% 5% / 0.9;
-    --wallpaper-start: 320 60% 20%;
-    --wallpaper-mid: 260 50% 15%;
-    --wallpaper-end: 200 60% 18%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 6%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 92%;
+    --muted: 0 0% 11%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 0 0% 16%;
+    --accent-foreground: 0 0% 95%;
+    --destructive: 0 0% 80%;
+    --destructive-foreground: 0 0% 8%;
+    --border: 0 0% 16%;
+    --input: 0 0% 16%;
+    --ring: 0 0% 80%;
+    --ios-blue: 0 0% 80%;
+    --ios-green: 0 0% 70%;
+    --ios-orange: 0 0% 60%;
+    --ios-red: 0 0% 85%;
+    --ios-purple: 0 0% 65%;
+    --ios-pink: 0 0% 55%;
+    --ios-yellow: 0 0% 75%;
+    --ios-teal: 0 0% 72%;
+    --glass-bg: 0 0% 10% / 0.85;
+    --glass-border: 0 0% 22% / 0.8;
+    --dock-bg: 0 0% 8% / 0.9;
+    --dock-border: 0 0% 20% / 0.8;
+    --menubar-bg: 0 0% 6% / 0.9;
+    --wallpaper-start: 0 0% 5%;
+    --wallpaper-mid: 0 0% 6%;
+    --wallpaper-end: 0 0% 7%;
   }
+
 }
 
 @layer base {
@@ -288,97 +247,24 @@
     @apply w-full px-3 py-2.5 rounded-xl bg-background/60 border border-border/60 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-all;
   }
 
-  /* Liquid glass card for theme - iPhone style */
-  .theme-liquid-glass .ios-card {
-    @apply backdrop-blur-[60px];
-    background: linear-gradient(
-      135deg,
-      hsl(0 0% 100% / 0.22) 0%,
-      hsl(0 0% 100% / 0.12) 50%,
-      hsl(0 0% 100% / 0.18) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.35);
-    box-shadow: 
-      0 8px 32px -8px hsl(220 50% 30% / 0.15),
-      inset 0 1px 0 hsl(0 0% 100% / 0.4),
-      inset 0 -1px 0 hsl(0 0% 100% / 0.1);
+  /* Mono theme — minimal black & white */
+  .theme-mono .ios-card {
+    @apply bg-card rounded-xl border border-border;
+    box-shadow: none;
   }
 
-  .dark.theme-liquid-glass .ios-card {
-    background: linear-gradient(
-      135deg,
-      hsl(220 25% 15% / 0.4) 0%,
-      hsl(220 25% 10% / 0.3) 50%,
-      hsl(220 25% 12% / 0.35) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.1);
-    box-shadow: 
-      0 8px 32px -8px hsl(0 0% 0% / 0.4),
-      inset 0 1px 0 hsl(0 0% 100% / 0.15),
-      inset 0 -1px 0 hsl(0 0% 100% / 0.05);
+  .theme-mono .dock {
+    @apply backdrop-blur-[24px];
+    background: hsl(var(--dock-bg));
+    border: 1px solid hsl(var(--dock-border));
+    box-shadow: 0 8px 24px -12px hsl(0 0% 0% / 0.35);
   }
 
-  /* Liquid glass dock */
-  .theme-liquid-glass .dock {
-    @apply backdrop-blur-[60px];
-    background: linear-gradient(
-      180deg,
-      hsl(0 0% 100% / 0.28) 0%,
-      hsl(0 0% 100% / 0.18) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.45);
-    box-shadow: 
-      0 12px 40px -8px hsl(220 50% 30% / 0.2),
-      inset 0 1px 0 hsl(0 0% 100% / 0.5);
+  .theme-mono .wallpaper {
+    background: hsl(var(--background));
   }
 
-  .dark.theme-liquid-glass .dock {
-    background: linear-gradient(
-      180deg,
-      hsl(220 25% 12% / 0.55) 0%,
-      hsl(220 25% 8% / 0.45) 100%
-    );
-    border: 1px solid hsl(0 0% 100% / 0.1);
-    box-shadow: 
-      0 12px 40px -8px hsl(0 0% 0% / 0.5),
-      inset 0 1px 0 hsl(0 0% 100% / 0.12);
-  }
 
-  /* Liquid glass menubar */
-  .theme-liquid-glass .menubar {
-    @apply backdrop-blur-[60px];
-    background: linear-gradient(
-      180deg,
-      hsl(0 0% 100% / 0.25) 0%,
-      hsl(0 0% 100% / 0.15) 100%
-    );
-    border-bottom: 1px solid hsl(0 0% 100% / 0.3);
-  }
-
-  .dark.theme-liquid-glass .menubar {
-    background: linear-gradient(
-      180deg,
-      hsl(220 25% 10% / 0.45) 0%,
-      hsl(220 25% 8% / 0.35) 100%
-    );
-    border-bottom: 1px solid hsl(0 0% 100% / 0.08);
-  }
-
-  /* Neon glow effects */
-  .theme-neon .ios-card {
-    box-shadow: 0 0 20px hsl(var(--glow-color) / var(--glow-intensity)),
-                inset 0 1px 0 hsl(0 0% 100% / 0.1);
-  }
-
-  .theme-neon .dock {
-    box-shadow: 0 0 30px hsl(var(--glow-color) / var(--glow-intensity)),
-                var(--dock-shadow);
-  }
-
-  /* Aurora shimmer effect */
-  .theme-aurora .wallpaper {
-    animation: aurora-shimmer 10s ease-in-out infinite;
-  }
   
   /* Dock styling - Enhanced macOS look */
   .dock {

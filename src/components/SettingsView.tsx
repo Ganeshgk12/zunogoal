@@ -96,12 +96,8 @@ export function SettingsView() {
 
   const getThemePreviewGradient = (themeId: VisualTheme) => {
     switch (themeId) {
-      case 'liquid-glass':
-        return 'linear-gradient(135deg, hsl(200, 80%, 65%), hsl(260, 70%, 60%), hsl(320, 70%, 65%))';
-      case 'aurora':
-        return 'linear-gradient(135deg, hsl(160, 70%, 60%), hsl(200, 60%, 55%), hsl(280, 50%, 60%))';
-      case 'neon':
-        return 'linear-gradient(135deg, hsl(320, 80%, 50%), hsl(260, 70%, 55%), hsl(200, 80%, 50%))';
+      case 'mono':
+        return 'linear-gradient(135deg, hsl(0, 0%, 100%), hsl(0, 0%, 55%), hsl(0, 0%, 10%))';
       default:
         return 'linear-gradient(135deg, hsl(211, 60%, 70%), hsl(280, 60%, 70%), hsl(330, 60%, 75%))';
     }

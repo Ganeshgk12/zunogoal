@@ -28,6 +28,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [color, setColor] = useState(TASK_COLORS[0]);
   const [tag, setTag] = useState('');
+  const [time, setTime] = useState('');
   
   // Recurring task state
   const [isRecurring, setIsRecurring] = useState(false);
@@ -39,6 +40,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
     setPriority('medium');
     setColor(TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)]);
     setTag('');
+    setTime('');
     setIsRecurring(false);
     setRecurringDays(2);
     setShowAddForm(false);
@@ -56,6 +58,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         priority,
         color,
         tag: tag.trim(),
+        time: time || undefined,
       });
     } else {
       // Add task for the selected date
@@ -67,6 +70,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         priority,
         color,
         tag: tag.trim(),
+        time: time || undefined,
       });
 
       // If recurring, add tasks for the next X days
@@ -81,6 +85,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
             priority,
             color,
             tag: tag.trim(),
+            time: time || undefined,
           });
         }
       }
@@ -95,6 +100,7 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
     setPriority(task.priority);
     setColor(task.color || TASK_COLORS[0]);
     setTag(task.tag || '');
+    setTime(task.time || '');
     setIsRecurring(false);
     setShowAddForm(true);
   };
@@ -278,7 +284,13 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                   />
                 </div>
 
-                <div>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="time"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
+                  />
                   <input
                     type="text"
                     value={tag}

@@ -94,7 +94,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('system');
   const [visualTheme, setVisualThemeState] = useState<VisualTheme>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.VISUAL_THEME);
-    return (saved as VisualTheme) || 'default';
+    return saved === 'mono' ? 'mono' : 'default';
   });
   const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.HAPTIC_INTENSITY);
@@ -122,6 +122,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           title: t.title,
           description: t.description || undefined,
           date: t.date,
+          time: (t as any).time || undefined,
           completed: t.completed || false,
           completedAt: t.completed_at || undefined,
           priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
@@ -367,9 +368,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Apply visual theme
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove('theme-liquid-glass', 'theme-aurora', 'theme-neon');
+    root.classList.remove('theme-liquid-glass', 'theme-aurora', 'theme-neon', 'theme-mono');
     
-    if (visualTheme !== 'default') {
+    if (visualTheme === 'mono') {
       root.classList.add(`theme-${visualTheme}`);
     }
     
@@ -516,6 +517,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       title: newTask.title,
       description: newTask.description,
       date: newTask.date,
+      time: newTask.time || null,
       completed: newTask.completed,
       completed_at: newTask.completedAt,
       priority: newTask.priority,
@@ -539,6 +541,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       title: updated.title,
       description: updated.description,
       date: updated.date,
+      time: updated.time || null,
       completed: updated.completed,
       completed_at: updated.completedAt,
       priority: updated.priority,
@@ -572,6 +575,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         title: t.title,
         description: t.description || undefined,
         date: t.date,
+        time: (t as any).time || undefined,
         completed: t.completed || false,
         completedAt: t.completed_at || undefined,
         priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
