@@ -73,6 +73,8 @@ export function Dashboard() {
             <CalendarView />
           </div>
         );
+      case 'timeline':
+        return <TimelineView />;
       case 'tasks':
         return <TasksView />;
       case 'habits':
