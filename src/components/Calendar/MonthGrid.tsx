@@ -1,0 +1,139 @@
+import React, { useMemo } from 'react';
+import {
+  format,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  startOfWeek,
+  endOfWeek,
+  isSameMonth,
+  isSameDay,
+  isToday,
+} from 'date-fns';
+import { cn } from '@/lib/utils';
+import { useApp } from '@/contexts/AppContext';
+import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
+
+const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MAX_VISIBLE = 3;
+
+interface Props {
+  month: Date;
+  selectedDate: Date;
+  onSelectDay: (d: Date) => void;
+}
+
+export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
+  const { getTasksForDate } = useApp();
+
+  const days = useMemo(() => {
+    const start = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
+    const end = endOfWeek(endOfMonth(month), { weekStartsOn: 0 });
+    return eachDayOfInterval({ start, end });
+  }, [month]);
+
+  return (
+    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="grid grid-cols-7 bg-muted/60 border-b border-border">
+        {WEEK_DAYS.map((d) => (
+          <div
+            key={d}
+            className="text-center text-[10px] font-semibold tracking-widest text-muted-foreground uppercase py-2.5"
+          >
+            {d}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7">
+        {days.map((day, index) => {
+          const dateStr = format(day, 'yyyy-MM-dd');
+          const dayTasks = [...getTasksForDate(dateStr)].sort((a, b) => {
+            const am = toMinutes(a.time);
+            const bm = toMinutes(b.time);
+            if (am === null && bm === null) return 0;
+            if (am === null) return -1;
+            if (bm === null) return 1;
+            return am - bm;
+          });
+          const isCurrentMonth = isSameMonth(day, month);
+          const isSelected = isSameDay(day, selectedDate);
+          const dayIsToday = isToday(day);
+
+          return (
+            <button
+              key={index}
+              onClick={() => onSelectDay(day)}
+              className={cn(
+                'group relative flex flex-col items-stretch text-left p-1.5 border-b border-r border-border transition-colors',
+                'min-h-[92px] sm:min-h-[112px] lg:min-h-[128px]',
+                index % 7 === 6 && 'border-r-0',
+                isCurrentMonth ? 'bg-card' : 'bg-muted/30',
+                'hover:bg-accent/50',
+                isSelected && 'ring-2 ring-inset ring-primary/50',
+                dayIsToday && 'bg-primary/[0.05]'
+              )}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <span
+                  className={cn(
+                    'text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full',
+                    !isCurrentMonth && 'text-muted-foreground/60',
+                    dayIsToday && 'bg-primary text-primary-foreground'
+                  )}
+                >
+                  {format(day, 'd')}
+                </span>
+                {dayTasks.length > 0 && (
+                  <span className="text-[9px] font-medium text-muted-foreground pr-0.5">
+                    {dayTasks.length}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1 w-full overflow-hidden">
+                {dayTasks.slice(0, MAX_VISIBLE).map((task) => (
+                  <div
+                    key={task.id}
+                    className={cn(
+                      'flex items-center gap-1 px-1.5 py-0.5 rounded-md border min-w-0',
+                      task.completed && 'opacity-55'
+                    )}
+                    style={{
+                      backgroundColor: `${task.color || '#8E8E93'}17`,
+                      borderColor: `${task.color || '#8E8E93'}45`,
+                    }}
+                    title={task.title}
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: task.color || '#8E8E93' }}
+                    />
+                    {!isAllDay(task) && (
+                      <span className="text-[9px] font-medium text-muted-foreground shrink-0 hidden sm:inline">
+                        {formatTimeLabel(task.time)}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        'text-[10px] font-medium text-foreground truncate',
+                        task.completed && 'line-through'
+                      )}
+                    >
+                      {task.title}
+                    </span>
+                  </div>
+                ))}
+                {dayTasks.length > MAX_VISIBLE && (
+                  <span className="text-[10px] text-muted-foreground font-medium pl-1 hover:text-foreground">
+                    + {dayTasks.length - MAX_VISIBLE} more
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
