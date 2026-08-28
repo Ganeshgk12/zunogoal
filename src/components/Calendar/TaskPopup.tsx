@@ -8,15 +8,16 @@ import { ConfirmDialog } from '../ConfirmDialog';
 
 interface TaskPopupProps {
   date: Date;
+  initialTime?: string;
   onClose: () => void;
 }
 
-export function TaskPopup({ date, onClose }: TaskPopupProps) {
+export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
   const { getTasksForDate, addTask, updateTask, deleteTask } = useApp();
   const dateStr = format(date, 'yyyy-MM-dd');
   const tasks = getTasksForDate(dateStr);
   
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(Boolean(initialTime));
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
@@ -28,7 +29,9 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [color, setColor] = useState(TASK_COLORS[0]);
   const [tag, setTag] = useState('');
-  const [time, setTime] = useState('');
+  const [time, setTime] = useState(initialTime || '');
+  const [endTime, setEndTime] = useState('');
+  const [allDay, setAllDay] = useState(!initialTime);
   
   // Recurring task state
   const [isRecurring, setIsRecurring] = useState(false);
@@ -41,6 +44,8 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
     setColor(TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)]);
     setTag('');
     setTime('');
+    setEndTime('');
+    setAllDay(true);
     setIsRecurring(false);
     setRecurringDays(2);
     setShowAddForm(false);
@@ -58,7 +63,9 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         priority,
         color,
         tag: tag.trim(),
-        time: time || undefined,
+        time: allDay ? undefined : time || undefined,
+        endTime: allDay ? undefined : endTime || undefined,
+        allDay,
       });
     } else {
       // Add task for the selected date
@@ -70,7 +77,9 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
         priority,
         color,
         tag: tag.trim(),
-        time: time || undefined,
+        time: allDay ? undefined : time || undefined,
+        endTime: allDay ? undefined : endTime || undefined,
+        allDay,
       });
 
       // If recurring, add tasks for the next X days
@@ -85,7 +94,9 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
             priority,
             color,
             tag: tag.trim(),
-            time: time || undefined,
+            time: allDay ? undefined : time || undefined,
+            endTime: allDay ? undefined : endTime || undefined,
+            allDay,
           });
         }
       }
@@ -101,6 +112,8 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
     setColor(task.color || TASK_COLORS[0]);
     setTag(task.tag || '');
     setTime(task.time || '');
+    setEndTime(task.endTime || '');
+    setAllDay(task.allDay ?? !task.time);
     setIsRecurring(false);
     setShowAddForm(true);
   };
@@ -284,13 +297,46 @@ export function TaskPopup({ date, onClose }: TaskPopupProps) {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="time"
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
-                  />
+                <button
+                  type="button"
+                  onClick={() => setAllDay(!allDay)}
+                  className={cn(
+                    'flex items-center justify-between w-full p-3 rounded-xl border transition-all',
+                    allDay
+                      ? 'bg-primary/10 border-primary text-primary'
+                      : 'bg-secondary/50 border-border text-foreground hover:bg-accent'
+                  )}
+                >
+                  <span className="text-sm font-medium">All-day task</span>
+                  <span className={cn('w-9 h-5 rounded-full relative transition-colors', allDay ? 'bg-primary' : 'bg-muted-foreground/30')}>
+                    <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-card transition-all', allDay ? 'left-[18px]' : 'left-0.5')} />
+                  </span>
+                </button>
+
+                {!allDay && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Start</label>
+                      <input
+                        type="time"
+                        value={time}
+                        onChange={(e) => setTime(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">End</label>
+                      <input
+                        type="time"
+                        value={endTime}
+                        onChange={(e) => setEndTime(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3">
                   <input
                     type="text"
                     value={tag}
