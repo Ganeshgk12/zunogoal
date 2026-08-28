@@ -567,6 +567,7 @@ export type Database = {
           id: string
           priority: string | null
           tag: string | null
+          time: string | null
           title: string
           user_id: string
         }
@@ -580,6 +581,7 @@ export type Database = {
           id?: string
           priority?: string | null
           tag?: string | null
+          time?: string | null
           title: string
           user_id: string
         }
@@ -593,6 +595,7 @@ export type Database = {
           id?: string
           priority?: string | null
           tag?: string | null
+          time?: string | null
           title?: string
           user_id?: string
         }
