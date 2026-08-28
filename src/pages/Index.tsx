@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AppProvider, useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/AppContext';
 import { AuthPage } from '@/components/AuthPage';
 import { Dashboard } from '@/components/Dashboard';
 import { LandingPage } from '@/components/LandingPage';
@@ -58,11 +58,7 @@ function AppContent() {
 }
 
 const Index = () => {
-  return (
-    <AppProvider>
-      <AppContent />
-    </AppProvider>
-  );
+  return <AppContent />;
 };
 
 export default Index;
