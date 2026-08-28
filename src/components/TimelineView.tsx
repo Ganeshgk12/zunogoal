@@ -11,15 +11,19 @@ import {
 } from 'date-fns';
 import { ChevronLeft, ChevronRight, GanttChartSquare, CheckCircle2, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ScheduleGrid } from './Calendar/ScheduleGrid';
 
 const COL_WIDTH = 64;
 
 type Range = 14 | 30;
+type Mode = 'day' | 'week' | 'timeline';
 
 export function TimelineView() {
   const { tasks, setSelectedDate } = useApp();
   const [anchor, setAnchor] = useState(() => startOfWeek(new Date(), { weekStartsOn: 0 }));
   const [range, setRange] = useState<Range>(14);
+  const [mode, setMode] = useState<Mode>('timeline');
+  const [scheduleAnchor, setScheduleAnchor] = useState(() => new Date());
 
   const days = useMemo(
     () => Array.from({ length: range }, (_, i) => addDays(anchor, i)),
@@ -62,44 +66,75 @@ export function TimelineView() {
           <div>
             <h1 className="text-lg sm:text-xl font-bold text-foreground leading-tight">Timeline</h1>
             <p className="text-xs text-muted-foreground">
-              {format(days[0], 'MMM d')} – {format(days[days.length - 1], 'MMM d, yyyy')}
+              {mode === 'timeline'
+                ? `${format(days[0], 'MMM d')} – ${format(days[days.length - 1], 'MMM d, yyyy')}`
+                : format(scheduleAnchor, 'EEEE, MMMM d, yyyy')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary/60 border border-border/40">
-            {([14, 30] as Range[]).map((r) => (
+            {(['day', 'week', 'timeline'] as Mode[]).map((m) => (
               <button
-                key={r}
-                onClick={() => setRange(r)}
+                key={m}
+                onClick={() => setMode(m)}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-medium rounded-lg transition-colors',
-                  range === r ? 'bg-primary text-primary-foreground' : 'hover:bg-background/80'
+                  'px-3 py-1.5 text-xs font-medium rounded-lg capitalize transition-colors',
+                  mode === m ? 'bg-primary text-primary-foreground' : 'hover:bg-background/80'
                 )}
               >
-                {r} days
+                {m}
               </button>
             ))}
           </div>
+
+          {mode === 'timeline' && (
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary/60 border border-border/40">
+              {([14, 30] as Range[]).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRange(r)}
+                  className={cn(
+                    'px-3 py-1.5 text-xs font-medium rounded-lg transition-colors',
+                    range === r ? 'bg-primary text-primary-foreground' : 'hover:bg-background/80'
+                  )}
+                >
+                  {r} days
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary/60 border border-border/40">
             <button
-              onClick={() => setAnchor(addDays(anchor, -7))}
+              onClick={() =>
+                mode === 'timeline'
+                  ? setAnchor(addDays(anchor, -7))
+                  : setScheduleAnchor(addDays(scheduleAnchor, mode === 'day' ? -1 : -7))
+              }
               className="p-2 rounded-lg hover:bg-background/80 transition-colors"
-              aria-label="Previous week"
+              aria-label="Previous"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setAnchor(startOfWeek(new Date(), { weekStartsOn: 0 }))}
+              onClick={() => {
+                setAnchor(startOfWeek(new Date(), { weekStartsOn: 0 }));
+                setScheduleAnchor(new Date());
+              }}
               className="px-3 py-1.5 text-sm font-medium rounded-lg hover:bg-background/80 transition-colors"
             >
               Today
             </button>
             <button
-              onClick={() => setAnchor(addDays(anchor, 7))}
+              onClick={() =>
+                mode === 'timeline'
+                  ? setAnchor(addDays(anchor, 7))
+                  : setScheduleAnchor(addDays(scheduleAnchor, mode === 'day' ? 1 : 7))
+              }
               className="p-2 rounded-lg hover:bg-background/80 transition-colors"
-              aria-label="Next week"
+              aria-label="Next"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -107,8 +142,20 @@ export function TimelineView() {
         </div>
       </header>
 
-      {/* Timeline board */}
+      {mode !== 'timeline' ? (
+        <section className="ios-card overflow-hidden">
+          <ScheduleGrid
+            mode={mode}
+            anchorDate={scheduleAnchor}
+            onSelectDay={(d) => {
+              setScheduleAnchor(d);
+              setSelectedDate(d);
+            }}
+          />
+        </section>
+      ) : (
       <section className="ios-card overflow-hidden">
+
         <div className="overflow-x-auto">
           <div style={{ minWidth: totalWidth + 200 }}>
             {/* Date header */}
@@ -222,6 +269,7 @@ export function TimelineView() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }
