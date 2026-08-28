@@ -269,6 +269,7 @@ export function TimelineView() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }
