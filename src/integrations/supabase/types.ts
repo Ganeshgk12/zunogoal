@@ -558,12 +558,15 @@ export type Database = {
       }
       tasks: {
         Row: {
+          all_day: boolean
           color: string | null
           completed: boolean | null
           completed_at: string | null
           created_at: string
           date: string
           description: string | null
+          end_date: string | null
+          end_time: string | null
           id: string
           priority: string | null
           tag: string | null
@@ -572,12 +575,15 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          all_day?: boolean
           color?: string | null
           completed?: boolean | null
           completed_at?: string | null
           created_at?: string
           date: string
           description?: string | null
+          end_date?: string | null
+          end_time?: string | null
           id?: string
           priority?: string | null
           tag?: string | null
@@ -586,12 +592,15 @@ export type Database = {
           user_id: string
         }
         Update: {
+          all_day?: boolean
           color?: string | null
           completed?: boolean | null
           completed_at?: string | null
           created_at?: string
           date?: string
           description?: string | null
+          end_date?: string | null
+          end_time?: string | null
           id?: string
           priority?: string | null
           tag?: string | null
