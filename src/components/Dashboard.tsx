@@ -3,6 +3,7 @@ import { useApp } from '@/contexts/AppContext';
 import { MenuBar } from './MenuBar';
 import { Dock } from './Dock';
 import { CalendarView } from './Calendar/CalendarView';
+import { TimelineView } from './TimelineView';
 import { TasksView } from './TasksView';
 import { FocusView } from './FocusView';
 import { NotesView } from './NotesView';
