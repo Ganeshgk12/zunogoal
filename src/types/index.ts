@@ -1,4 +1,4 @@
-export type VisualTheme = 'default' | 'liquid-glass' | 'aurora' | 'neon';
+export type VisualTheme = 'default' | 'mono';
 export type HapticIntensity = 'off' | 'light' | 'medium' | 'strong';
 
 export interface User {
@@ -21,6 +21,7 @@ export interface Task {
   title: string;
   description?: string;
   date: string; // YYYY-MM-DD
+  time?: string; // HH:mm (optional)
   completed: boolean;
   priority: 'low' | 'medium' | 'high';
   color?: string;
@@ -92,7 +93,7 @@ export interface ClockWidgetSettings {
   style: 'minimal' | 'classic' | 'modern' | 'neon' | 'retro';
 }
 
-export type ViewType = 'calendar' | 'tasks' | 'focus' | 'notes' | 'stats' | 'settings' | 'habits' | 'pomodoro' | 'quotes' | 'map';
+export type ViewType = 'calendar' | 'timeline' | 'tasks' | 'focus' | 'notes' | 'stats' | 'settings' | 'habits' | 'pomodoro' | 'quotes' | 'map';
 
 export const TASK_COLORS: string[] = [
   '#007AFF', // iOS Blue
@@ -117,9 +118,7 @@ export const PRIORITY_COLORS = {
 
 export const VISUAL_THEMES: { id: VisualTheme; name: string; description: string }[] = [
   { id: 'default', name: 'Classic', description: 'Clean macOS-inspired design' },
-  { id: 'liquid-glass', name: 'Liquid Glass', description: 'iOS 26 inspired transparency' },
-  { id: 'aurora', name: 'Aurora', description: 'Northern lights gradient theme' },
-  { id: 'neon', name: 'Neon', description: 'Cyberpunk neon glow effects' },
+  { id: 'mono', name: 'Mono', description: 'Minimal black & white iOS style' },
 ];
 
 export const HAPTIC_OPTIONS: { id: HapticIntensity; name: string; duration: number }[] = [
