@@ -11,15 +11,19 @@ import {
 } from 'date-fns';
 import { ChevronLeft, ChevronRight, GanttChartSquare, CheckCircle2, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ScheduleGrid } from './Calendar/ScheduleGrid';
 
 const COL_WIDTH = 64;
 
 type Range = 14 | 30;
+type Mode = 'day' | 'week' | 'timeline';
 
 export function TimelineView() {
   const { tasks, setSelectedDate } = useApp();
   const [anchor, setAnchor] = useState(() => startOfWeek(new Date(), { weekStartsOn: 0 }));
   const [range, setRange] = useState<Range>(14);
+  const [mode, setMode] = useState<Mode>('timeline');
+  const [scheduleAnchor, setScheduleAnchor] = useState(() => new Date());
 
   const days = useMemo(
     () => Array.from({ length: range }, (_, i) => addDays(anchor, i)),
