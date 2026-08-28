@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Calendar, ListTodo, Clock, StickyNote, BarChart3, Settings, Flame, Quote, Map as MapIcon } from 'lucide-react';
+import { Calendar, ListTodo, Clock, StickyNote, BarChart3, Settings, Flame, Quote, Map as MapIcon, GanttChartSquare } from 'lucide-react';
 import { ViewType } from '@/types';
 import { cn } from '@/lib/utils';
 
