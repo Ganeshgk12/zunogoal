@@ -13,7 +13,6 @@ import { CelebrationPopup } from './CelebrationPopup';
 import { HabitTracker } from './HabitTracker';
 import { QuotesWidget } from './QuotesWidget';
 
-import { StackedNotifications } from './StackedNotifications';
 import { AnimatedBackground } from './AnimatedBackground';
 import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
