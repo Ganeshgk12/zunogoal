@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
+import { Sun, Moon, Monitor, Flame, Pencil, Check, Bell } from 'lucide-react';
 import { format } from 'date-fns';
 import { BatteryIndicator } from './BatteryIndicator';
 import { AvatarBadge } from './Profile/AvatarBadge';
 import { ProfileSheet } from './Profile/ProfileSheet';
+import { StackedNotifications } from './StackedNotifications';
 
 export function MenuBar() {
   const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
@@ -12,6 +13,7 @@ export function MenuBar() {
   const [isEditingFocus, setIsEditingFocus] = useState(false);
   const [focusInput, setFocusInput] = useState(todaysFocus);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
