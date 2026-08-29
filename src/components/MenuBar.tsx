@@ -96,6 +96,29 @@ export function MenuBar() {
           )}
         </div>
 
+        {/* Notifications */}
+        <div className="relative">
+          <button
+            onClick={() => setNotificationsOpen((v) => !v)}
+            className="p-1.5 rounded-lg hover:bg-accent transition-colors"
+            title="Notifications"
+            aria-label="Open notifications"
+          >
+            <Bell className="w-4 h-4" />
+          </button>
+          {notificationsOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setNotificationsOpen(false)}
+              />
+              <div className="absolute right-0 top-full mt-2 z-50 w-[min(92vw,380px)] animate-fade-in">
+                <StackedNotifications />
+              </div>
+            </>
+          )}
+        </div>
+
         {/* Battery Indicator */}
         <BatteryIndicator />
 
