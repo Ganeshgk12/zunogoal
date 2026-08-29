@@ -62,14 +62,7 @@ export function Dashboard() {
       case 'calendar':
         return (
           <div className="space-y-6">
-            <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
-              <div className="ios-card p-4 sm:p-5 order-1">
-                <ClockWidget showSettings />
-              </div>
-              <div className="order-2">
-                <StackedNotifications />
-              </div>
-            </div>
+            <DashboardGreeting />
             <CalendarView />
           </div>
         );
