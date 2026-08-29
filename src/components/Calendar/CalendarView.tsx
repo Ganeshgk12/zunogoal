@@ -24,18 +24,6 @@ export function CalendarView() {
   const [popupTime, setPopupTime] = useState<string | undefined>(undefined);
 
   const today = new Date();
-  const todayStr = format(today, 'yyyy-MM-dd');
-  const todaysTaskCount = useMemo(
-    () => (tasks || []).filter((t) => t.date === todayStr).length,
-    [tasks, todayStr]
-  );
-
-  const greeting = useMemo(() => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
-  }, []);
 
   const weekDays = useMemo(() => {
     const start = startOfWeek(anchor, { weekStartsOn: 0 });
