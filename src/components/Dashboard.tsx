@@ -20,6 +20,43 @@ import { DailyGoalsWidget } from './DailyGoalsWidget';
 import { ClockWidget } from './ClockWidget';
 import { GoalMapView } from './GoalMap/GoalMapView';
 import { useNotifications } from '@/hooks/useNotifications';
+import { format } from 'date-fns';
+import { Sparkles } from 'lucide-react';
+
+function DashboardGreeting() {
+  const { user, tasks } = useApp();
+  const today = new Date();
+  const todayStr = format(today, 'yyyy-MM-dd');
+  const todaysTaskCount = (tasks || []).filter((t) => t.date === todayStr).length;
+  const h = today.getHours();
+  const greeting = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+
+  return (
+    <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6 items-stretch">
+      <div className="ios-card p-4 sm:p-5 h-full flex items-center">
+        <ClockWidget showSettings />
+      </div>
+      <header className="ios-card px-5 sm:px-6 py-4 sm:py-5 h-full flex flex-col justify-center gap-2 animate-fade-in">
+        <div>
+          <p className="text-xs sm:text-sm text-muted-foreground font-medium">
+            {format(today, 'EEEE, MMMM d')}
+          </p>
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground mt-0.5">
+            {greeting}
+            {user?.name ? `, ${user.name.split(' ')[0]}` : ''}
+            <span className="ml-2 inline-block">✨</span>
+          </h1>
+        </div>
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-secondary border border-border self-start">
+          <Sparkles className="w-4 h-4 text-ios-orange" />
+          <span className="text-sm font-medium text-foreground">
+            {todaysTaskCount} {todaysTaskCount === 1 ? 'task' : 'tasks'} today
+          </span>
+        </div>
+      </header>
+    </div>
+  );
+}
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme, user } = useApp();
