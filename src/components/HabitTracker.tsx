@@ -31,7 +31,7 @@ export function HabitTracker() {
   };
 
   return (
-    <div className="ios-card p-4 sm:p-6 animate-fade-in">
+    <div className="ios-card p-4 sm:p-6 animate-fade-in h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Flame className="w-5 h-5 text-ios-orange" />
@@ -62,7 +62,7 @@ export function HabitTracker() {
         ))}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2 flex-1 min-h-0 overflow-y-auto scroll-smooth pr-1">
         {habits.map((habit) => {
           const streak = getHabitStreak(habit.id);
           return (

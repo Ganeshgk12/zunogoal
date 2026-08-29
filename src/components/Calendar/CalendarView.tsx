@@ -9,7 +9,6 @@ import {
   endOfWeek,
   isSameMonth,
 } from 'date-fns';
-import { Sparkles } from 'lucide-react';
 import { TaskPopup } from './TaskPopup';
 import { DailyGoalsWidget } from '../DailyGoalsWidget';
 import { HabitTracker } from '../HabitTracker';
@@ -18,7 +17,7 @@ import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
 
 export function CalendarView() {
-  const { selectedDate, setSelectedDate, user, tasks } = useApp();
+  const { selectedDate, setSelectedDate } = useApp();
   const [mode, setMode] = useState<CalendarMode>('month');
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [popupDate, setPopupDate] = useState<Date | null>(null);
@@ -119,6 +118,18 @@ export function CalendarView() {
           />
         )}
       </section>
+
+      {/* Today's Goals + Habit Tracker — fixed, independent heights */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+        <div className="h-[380px]">
+          <div className="h-full overflow-y-auto rounded-2xl scroll-smooth">
+            <DailyGoalsWidget />
+          </div>
+        </div>
+        <div className="h-[380px]">
+          <HabitTracker />
+        </div>
+      </div>
 
       {popupDate && (
         <TaskPopup
