@@ -9,7 +9,6 @@ import {
   endOfWeek,
   isSameMonth,
 } from 'date-fns';
-import { Sparkles } from 'lucide-react';
 import { TaskPopup } from './TaskPopup';
 import { DailyGoalsWidget } from '../DailyGoalsWidget';
 import { HabitTracker } from '../HabitTracker';
@@ -18,25 +17,13 @@ import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
 
 export function CalendarView() {
-  const { selectedDate, setSelectedDate, user, tasks } = useApp();
+  const { selectedDate, setSelectedDate } = useApp();
   const [mode, setMode] = useState<CalendarMode>('month');
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [popupDate, setPopupDate] = useState<Date | null>(null);
   const [popupTime, setPopupTime] = useState<string | undefined>(undefined);
 
   const today = new Date();
-  const todayStr = format(today, 'yyyy-MM-dd');
-  const todaysTaskCount = useMemo(
-    () => (tasks || []).filter((t) => t.date === todayStr).length,
-    [tasks, todayStr]
-  );
-
-  const greeting = useMemo(() => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
-  }, []);
 
   const weekDays = useMemo(() => {
     const start = startOfWeek(anchor, { weekStartsOn: 0 });
@@ -74,40 +61,6 @@ export function CalendarView() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Greeting header */}
-      <header className="ios-card px-5 sm:px-7 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-fade-in">
-        <div>
-          <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-            {format(today, 'EEEE, MMMM d')}
-          </p>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground mt-0.5">
-            {greeting}
-            {user?.name ? `, ${user.name.split(' ')[0]}` : ''}
-            <span className="ml-2 inline-block">✨</span>
-          </h1>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-secondary border border-border self-start sm:self-auto">
-          <Sparkles className="w-4 h-4 text-ios-orange" />
-          <span className="text-sm font-medium text-foreground">
-            {todaysTaskCount} {todaysTaskCount === 1 ? 'task' : 'tasks'} today
-          </span>
-        </div>
-      </header>
-
-      {/* Top Row: Today's Goals + Habit Tracker */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
-        <div className="flex flex-col min-h-[360px] max-h-[460px]">
-          <div className="flex-1 overflow-y-auto rounded-2xl scroll-smooth">
-            <DailyGoalsWidget />
-          </div>
-        </div>
-        <div className="flex flex-col min-h-[360px] max-h-[460px]">
-          <div className="flex-1 overflow-y-auto rounded-2xl scroll-smooth">
-            <HabitTracker />
-          </div>
-        </div>
-      </div>
-
       {/* Calendar */}
       <section className="ios-card p-4 sm:p-6 space-y-4 animate-fade-in">
         <CalendarHeader
@@ -153,6 +106,18 @@ export function CalendarView() {
           />
         )}
       </section>
+
+      {/* Today's Goals + Habit Tracker — fixed, independent heights */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+        <div className="h-[380px]">
+          <div className="h-full overflow-y-auto rounded-2xl scroll-smooth">
+            <DailyGoalsWidget />
+          </div>
+        </div>
+        <div className="h-[380px]">
+          <HabitTracker />
+        </div>
+      </div>
 
       {popupDate && (
         <TaskPopup

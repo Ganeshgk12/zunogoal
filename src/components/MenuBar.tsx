@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
+import { Sun, Moon, Monitor, Flame, Pencil, Check, Bell } from 'lucide-react';
 import { format } from 'date-fns';
 import { BatteryIndicator } from './BatteryIndicator';
 import { AvatarBadge } from './Profile/AvatarBadge';
 import { ProfileSheet } from './Profile/ProfileSheet';
+import { StackedNotifications } from './StackedNotifications';
 
 export function MenuBar() {
   const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
@@ -12,6 +13,7 @@ export function MenuBar() {
   const [isEditingFocus, setIsEditingFocus] = useState(false);
   const [focusInput, setFocusInput] = useState(todaysFocus);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -91,6 +93,29 @@ export function MenuBar() {
               </span>
               <Pencil className="w-3 h-3" />
             </button>
+          )}
+        </div>
+
+        {/* Notifications */}
+        <div className="relative">
+          <button
+            onClick={() => setNotificationsOpen((v) => !v)}
+            className="p-1.5 rounded-lg hover:bg-accent transition-colors"
+            title="Notifications"
+            aria-label="Open notifications"
+          >
+            <Bell className="w-4 h-4" />
+          </button>
+          {notificationsOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setNotificationsOpen(false)}
+              />
+              <div className="absolute right-0 top-full mt-2 z-50 w-[min(92vw,380px)] animate-fade-in">
+                <StackedNotifications />
+              </div>
+            </>
           )}
         </div>
 
