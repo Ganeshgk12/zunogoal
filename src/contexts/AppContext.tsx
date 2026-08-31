@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { Session, User as SupabaseUser } from '@supabase/supabase-js';
+import { toast } from 'sonner';
 
 interface AppContextType {
   user: User | null;
@@ -75,6 +76,18 @@ const STORAGE_KEYS = {
   VISUAL_THEME: 'productivity_visual_theme',
   HAPTIC_INTENSITY: 'productivity_haptic_intensity',
 };
+
+async function saveSucceeded(
+  operation: PromiseLike<{ error: { message: string } | null }>,
+  failureMessage: string,
+) {
+  const { error } = await operation;
+  if (!error) return true;
+
+  console.error(failureMessage, error);
+  toast.error(failureMessage);
+  return false;
+}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -513,7 +526,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
     };
     
-    await supabase.from('tasks').insert({
+    const saved = await saveSucceeded(supabase.from('tasks').insert({
       id: newTask.id,
       user_id: newTask.userId,
       title: newTask.title,
@@ -528,7 +541,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       priority: newTask.priority,
       color: newTask.color,
       tag: newTask.tag,
-    });
+    }), 'Task could not be saved');
+    if (!saved) return;
     
     setTasks(prev => [...prev, newTask]);
   };
@@ -542,7 +556,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updated.completedAt = new Date().toISOString();
     }
     
-    await supabase.from('tasks').update({
+    const saved = await saveSucceeded(supabase.from('tasks').update({
       title: updated.title,
       description: updated.description,
       date: updated.date,
@@ -555,13 +569,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       priority: updated.priority,
       color: updated.color,
       tag: updated.tag,
-    }).eq('id', id);
+    }).eq('id', id), 'Task changes could not be saved');
+    if (!saved) return;
     
     setTasks(prev => prev.map(t => t.id === id ? updated : t));
   };
 
   const deleteTask = async (id: string) => {
-    await supabase.from('tasks').delete().eq('id', id);
+    const saved = await saveSucceeded(
+      supabase.from('tasks').delete().eq('id', id),
+      'Task could not be deleted',
+    );
+    if (!saved) return;
     setTasks(prev => prev.filter(task => task.id !== id));
   };
 
@@ -608,13 +627,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       date: today,
     };
     
-    await supabase.from('daily_goals').insert({
+    const saved = await saveSucceeded(supabase.from('daily_goals').insert({
       id: newGoal.id,
       user_id: newGoal.userId,
       text: newGoal.text,
       completed: newGoal.completed,
       date: newGoal.date,
-    });
+    }), 'Goal could not be saved');
+    if (!saved) return;
     
     setDailyGoals(prev => [...prev, newGoal]);
   };
@@ -624,7 +644,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!goal) return;
     
     const newCompleted = !goal.completed;
-    await supabase.from('daily_goals').update({ completed: newCompleted }).eq('id', id);
+    const saved = await saveSucceeded(
+      supabase.from('daily_goals').update({ completed: newCompleted }).eq('id', id),
+      'Goal changes could not be saved',
+    );
+    if (!saved) return;
     
     setDailyGoals(prev => prev.map(g =>
       g.id === id ? { ...g, completed: newCompleted } : g
@@ -632,7 +656,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteDailyGoal = async (id: string) => {
-    await supabase.from('daily_goals').delete().eq('id', id);
+    const saved = await saveSucceeded(
+      supabase.from('daily_goals').delete().eq('id', id),
+      'Goal could not be deleted',
+    );
+    if (!saved) return;
     setDailyGoals(prev => prev.filter(goal => goal.id !== id));
   };
 
@@ -647,19 +675,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updatedAt: new Date().toISOString(),
     };
     
-    await supabase.from('notes').insert({
+    const saved = await saveSucceeded(supabase.from('notes').insert({
       id: newNote.id,
       user_id: newNote.userId,
       content: newNote.content,
       pinned: newNote.pinned,
-    });
+    }), 'Note could not be saved');
+    if (!saved) return;
     
     setNotes(prev => [...prev, newNote]);
   };
 
   const updateNote = async (id: string, content: string) => {
     const now = new Date().toISOString();
-    await supabase.from('notes').update({ content, updated_at: now }).eq('id', id);
+    const saved = await saveSucceeded(
+      supabase.from('notes').update({ content, updated_at: now }).eq('id', id),
+      'Note changes could not be saved',
+    );
+    if (!saved) return;
     
     setNotes(prev => prev.map(note =>
       note.id === id ? { ...note, content, updatedAt: now } : note
@@ -667,7 +700,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteNote = async (id: string) => {
-    await supabase.from('notes').delete().eq('id', id);
+    const saved = await saveSucceeded(
+      supabase.from('notes').delete().eq('id', id),
+      'Note could not be deleted',
+    );
+    if (!saved) return;
     setNotes(prev => prev.filter(note => note.id !== id));
   };
 
@@ -676,7 +713,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!note) return;
     
     const newPinned = !note.pinned;
-    await supabase.from('notes').update({ pinned: newPinned }).eq('id', id);
+    const saved = await saveSucceeded(
+      supabase.from('notes').update({ pinned: newPinned }).eq('id', id),
+      'Note pin could not be saved',
+    );
+    if (!saved) return;
     
     setNotes(prev => prev.map(n =>
       n.id === id ? { ...n, pinned: newPinned } : n
@@ -691,13 +732,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       userId: user.id,
     };
     
-    await supabase.from('focus_sessions').insert({
+    const saved = await saveSucceeded(supabase.from('focus_sessions').insert({
       id: newSession.id,
       user_id: newSession.userId,
       task_id: newSession.taskId,
       duration: newSession.duration,
       completed_at: newSession.completedAt,
-    });
+    }), 'Focus session could not be saved');
+    if (!saved) return;
     
     setFocusSessions(prev => [...prev, newSession]);
   };
@@ -714,21 +756,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
     };
     
-    await supabase.from('habits').insert({
+    const saved = await saveSucceeded(supabase.from('habits').insert({
       id: newHabit.id,
       user_id: newHabit.userId,
       name: newHabit.name,
       icon: newHabit.icon,
       color: newHabit.color,
       frequency: newHabit.frequency,
-    });
+    }), 'Habit could not be saved');
+    if (!saved) return;
     
     setHabits(prev => [...prev, newHabit]);
   };
 
   const deleteHabit = async (id: string) => {
-    await supabase.from('habit_completions').delete().eq('habit_id', id);
-    await supabase.from('habits').delete().eq('id', id);
+    const completionsDeleted = await saveSucceeded(
+      supabase.from('habit_completions').delete().eq('habit_id', id),
+      'Habit could not be deleted',
+    );
+    if (!completionsDeleted) return;
+    const habitDeleted = await saveSucceeded(
+      supabase.from('habits').delete().eq('id', id),
+      'Habit could not be deleted',
+    );
+    if (!habitDeleted) return;
     
     setHabits(prev => prev.filter(habit => habit.id !== id));
     setHabitCompletions(prev => prev.filter(c => c.habitId !== id));
@@ -739,7 +790,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const existing = habitCompletions.find(c => c.habitId === habitId && c.date === date);
     
     if (existing) {
-      await supabase.from('habit_completions').delete().eq('id', existing.id);
+      const saved = await saveSucceeded(
+        supabase.from('habit_completions').delete().eq('id', existing.id),
+        'Habit progress could not be saved',
+      );
+      if (!saved) return;
       setHabitCompletions(prev => prev.filter(c => c.id !== existing.id));
     } else {
       const newCompletion: HabitCompletion = {
@@ -750,13 +805,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         completedAt: new Date().toISOString(),
       };
       
-      await supabase.from('habit_completions').insert({
+      const saved = await saveSucceeded(supabase.from('habit_completions').insert({
         id: newCompletion.id,
         habit_id: newCompletion.habitId,
         user_id: newCompletion.userId,
         date: newCompletion.date,
         completed_at: newCompletion.completedAt,
-      });
+      }), 'Habit progress could not be saved');
+      if (!saved) return;
       
       setHabitCompletions(prev => [...prev, newCompletion]);
     }
@@ -789,25 +845,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setTheme = async (newTheme: 'light' | 'dark' | 'system') => {
     setThemeState(newTheme);
     if (user) {
-      await supabase.from('users').update({ theme: newTheme }).eq('id', user.id);
+      const saved = await saveSucceeded(
+        supabase.from('users').update({ theme: newTheme }).eq('id', user.id),
+        'Theme preference could not be saved',
+      );
+      if (!saved) return;
       setUser({ ...user, theme: newTheme });
     }
   };
 
   const setTodaysFocus = async (focus: string) => {
     if (user) {
-      await supabase.from('users').update({ todays_focus: focus }).eq('id', user.id);
+      const saved = await saveSucceeded(
+        supabase.from('users').update({ todays_focus: focus }).eq('id', user.id),
+        "Today's focus could not be saved",
+      );
+      if (!saved) return;
       setUser({ ...user, todaysFocus: focus });
     }
   };
 
   const updateClockWidget = async (settings: ClockWidgetSettings) => {
     if (user) {
-      await supabase.from('users').update({
+      const saved = await saveSucceeded(supabase.from('users').update({
         clock_widget_enabled: settings.enabled,
         clock_widget_type: settings.type,
         clock_widget_style: settings.style,
-      }).eq('id', user.id);
+      }).eq('id', user.id), 'Clock settings could not be saved');
+      if (!saved) return;
       setUser({ ...user, clockWidget: settings });
     }
   };
