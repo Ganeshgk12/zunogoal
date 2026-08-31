@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Sora:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -219,6 +219,49 @@
     --wallpaper-start: 0 0% 5%;
     --wallpaper-mid: 0 0% 6%;
     --wallpaper-end: 0 0% 7%;
+  }
+
+  /* ===============================
+     PAPER & INK — editorial surface used by the
+     landing page and the auth screen only
+     =============================== */
+  .paper-ink {
+    --background: 42 24% 95%;
+    --foreground: 0 0% 8%;
+    --card: 44 33% 97%;
+    --card-foreground: 0 0% 8%;
+    --popover: 44 33% 97%;
+    --popover-foreground: 0 0% 8%;
+    --primary: 0 0% 5%;
+    --primary-foreground: 42 30% 96%;
+    --secondary: 40 20% 91%;
+    --secondary-foreground: 0 0% 12%;
+    --muted: 40 20% 92%;
+    --muted-foreground: 30 6% 40%;
+    --accent: 40 18% 89%;
+    --accent-foreground: 0 0% 10%;
+    --border: 38 16% 86%;
+    --input: 38 16% 86%;
+    --ring: 0 0% 10%;
+    --radius: 0.5rem;
+    color: hsl(var(--foreground));
+    background: hsl(var(--background));
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .paper-ink .font-display,
+  .paper-ink h1,
+  .paper-ink h2,
+  .paper-ink h3 {
+    font-family: 'Sora', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.03em;
+  }
+
+  .paper-ink .rule-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--foreground) / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.05) 1px, transparent 1px);
+    background-size: 64px 64px;
   }
 
 }
