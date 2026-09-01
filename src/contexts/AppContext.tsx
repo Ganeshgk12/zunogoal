@@ -107,7 +107,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('system');
   const [visualTheme, setVisualThemeState] = useState<VisualTheme>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.VISUAL_THEME);
-    return saved === 'mono' ? 'mono' : 'default';
+    return saved === 'default' ? 'default' : 'mono';
   });
   const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.HAPTIC_INTENSITY);

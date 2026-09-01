@@ -18,7 +18,7 @@ import { TimeGrid } from './TimeGrid';
 
 export function CalendarView() {
   const { selectedDate, setSelectedDate } = useApp();
-  const [mode, setMode] = useState<CalendarMode>('month');
+  const [mode, setMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [popupDate, setPopupDate] = useState<Date | null>(null);
   const [popupTime, setPopupTime] = useState<string | undefined>(undefined);
