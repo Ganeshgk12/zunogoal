@@ -171,7 +171,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
                   </article>
                 );
               })}
-              <article className="flex min-h-[168px] flex-col justify-between bg-foreground p-6 text-background">
+              <article className="flex min-h-[168px] flex-col justify-between bg-foreground p-6 text-background sm:col-span-2">
                 <span className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
                   Start
                 </span>
