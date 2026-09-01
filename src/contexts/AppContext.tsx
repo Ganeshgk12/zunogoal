@@ -135,6 +135,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           title: t.title,
           description: t.description || undefined,
           date: t.date,
+          time: (t as any).time || undefined,
           endTime: (t as any).end_time || undefined,
           endDate: (t as any).end_date || undefined,
           allDay: (t as any).all_day ?? false,
