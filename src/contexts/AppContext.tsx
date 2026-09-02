@@ -590,6 +590,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTasks(prev => prev.map(t => t.id === id ? updated : t));
   };
 
+  // Auto-complete engine: tasks flagged with autoComplete are marked done
+  // once their scheduled end time (or start + 1h fallback) has passed.
+  useEffect(() => {
+    if (!user) return;
+    const tick = () => {
+      const now = new Date();
+      const todayStr = format(now, 'yyyy-MM-dd');
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      tasks.forEach((t) => {
+        if (!t.autoComplete || t.completed) return;
+        if (t.date > todayStr) return;
+        if (t.date === todayStr) {
+          const ref = t.endTime || t.time;
+          if (!ref) return; // all-day today: wait for the day to pass
+          const [h, m] = ref.split(':').map(Number);
+          const end = h * 60 + (m || 0) + (t.endTime ? 0 : 60);
+          if (nowMins < end) return;
+        }
+        updateTask(t.id, { completed: true });
+      });
+    };
+    tick();
+    const interval = setInterval(tick, 30000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, user]);
+
+
+
   const deleteTask = async (id: string) => {
     const saved = await saveSucceeded(
       supabase.from('tasks').delete().eq('id', id),
