@@ -521,12 +521,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
     if (!user) return;
+
+    // Colors are assigned automatically by code using a rotating palette so
+    // that consecutive tasks never repeat the same hue.
+    const sameDay = tasks.filter(t => t.date === taskData.date);
+    const lastColor = sameDay.length
+      ? sameDay[sameDay.length - 1].color
+      : tasks[tasks.length - 1]?.color;
+    const autoColor = pickTaskColor(tasks.length + sameDay.length, lastColor);
+
     const newTask: Task = {
       ...taskData,
+      color: autoColor,
       id: uuidv4(),
       userId: user.id,
       createdAt: new Date().toISOString(),
     };
+
     
     const saved = await saveSucceeded(supabase.from('tasks').insert({
       id: newTask.id,
