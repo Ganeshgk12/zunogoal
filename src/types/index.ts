@@ -25,7 +25,9 @@ export interface Task {
   endTime?: string; // HH:mm end time (optional)
   endDate?: string; // YYYY-MM-DD (optional, for multi-day / timeline items)
   allDay?: boolean;
+  autoComplete?: boolean;
   completed: boolean;
+
   priority: 'low' | 'medium' | 'high';
   color?: string;
   tag?: string;
@@ -102,12 +104,27 @@ export const TASK_COLORS: string[] = [
   '#007AFF', // iOS Blue
   '#34C759', // iOS Green
   '#FF9500', // iOS Orange
-  '#FF3B30', // iOS Red
   '#AF52DE', // iOS Purple
   '#FF2D55', // iOS Pink
-  '#FFCC00', // iOS Yellow
   '#5AC8FA', // iOS Teal
+  '#FF3B30', // iOS Red
+  '#FFCC00', // iOS Yellow
 ];
+
+/**
+ * Deterministic, rotating color assignment.
+ * Colors are picked from the palette by rotation so consecutive tasks never
+ * land on the same (or a visually adjacent) hue.
+ */
+export function pickTaskColor(index: number, avoid?: string | null): string {
+  const step = 3; // co-prime-ish stride through the palette for maximum contrast
+  let i = ((index * step) % TASK_COLORS.length + TASK_COLORS.length) % TASK_COLORS.length;
+  if (avoid && TASK_COLORS[i] === avoid) {
+    i = (i + 1) % TASK_COLORS.length;
+  }
+  return TASK_COLORS[i];
+}
+
 
 export const HABIT_ICONS = [
   '💧', '🏃', '📚', '🧘', '💪', '🥗', '💤', '🎯', '✍️', '🧠', '🎨', '🎵'
