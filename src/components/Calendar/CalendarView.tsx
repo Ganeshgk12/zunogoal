@@ -10,8 +10,6 @@ import {
   isSameMonth,
 } from 'date-fns';
 import { TaskPopup } from './TaskPopup';
-import { DailyGoalsWidget } from '../DailyGoalsWidget';
-import { HabitTracker } from '../HabitTracker';
 import { CalendarHeader, type CalendarMode } from './CalendarHeader';
 import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
@@ -60,9 +58,9 @@ export function CalendarView() {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="w-full">
       {/* Calendar */}
-      <section className="ios-card p-4 sm:p-6 space-y-4 animate-fade-in">
+      <section className="ios-card p-4 sm:p-5 space-y-4 animate-fade-in">
         <CalendarHeader
           mode={mode}
           onModeChange={setMode}
@@ -107,17 +105,7 @@ export function CalendarView() {
         )}
       </section>
 
-      {/* Today's Goals + Habit Tracker — fixed, independent heights */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
-        <div className="h-[380px]">
-          <div className="h-full overflow-y-auto rounded-2xl scroll-smooth">
-            <DailyGoalsWidget />
-          </div>
-        </div>
-        <div className="h-[380px]">
-          <HabitTracker />
-        </div>
-      </div>
+
 
       {popupDate && (
         <TaskPopup

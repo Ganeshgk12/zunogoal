@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, addDays, isToday, startOfDay, isPast } from 'date-fns';
-import { X, Plus, Check, Trash2, Edit3, Repeat, Lock, CalendarClock } from 'lucide-react';
+import { X, Plus, Check, Trash2, Edit3, Repeat, CalendarClock, Timer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -27,11 +27,11 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
-  const [color, setColor] = useState(TASK_COLORS[0]);
   const [tag, setTag] = useState('');
   const [time, setTime] = useState(initialTime || '');
   const [endTime, setEndTime] = useState('');
   const [allDay, setAllDay] = useState(!initialTime);
+  const [autoComplete, setAutoComplete] = useState(false);
   
   // Recurring task state
   const [isRecurring, setIsRecurring] = useState(false);
@@ -41,11 +41,11 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
     setTitle('');
     setDescription('');
     setPriority('medium');
-    setColor(TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)]);
     setTag('');
     setTime('');
     setEndTime('');
     setAllDay(true);
+    setAutoComplete(false);
     setIsRecurring(false);
     setRecurringDays(2);
     setShowAddForm(false);
@@ -61,11 +61,11 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
         title: title.trim(),
         description: description.trim(),
         priority,
-        color,
         tag: tag.trim(),
         time: allDay ? undefined : time || undefined,
         endTime: allDay ? undefined : endTime || undefined,
         allDay,
+        autoComplete,
       });
     } else {
       // Add task for the selected date
@@ -75,11 +75,11 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
         date: dateStr,
         completed: false,
         priority,
-        color,
         tag: tag.trim(),
         time: allDay ? undefined : time || undefined,
         endTime: allDay ? undefined : endTime || undefined,
         allDay,
+        autoComplete,
       });
 
       // If recurring, add tasks for the next X days
@@ -92,11 +92,11 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
             date: nextDate,
             completed: false,
             priority,
-            color,
-            tag: tag.trim(),
+                tag: tag.trim(),
             time: allDay ? undefined : time || undefined,
             endTime: allDay ? undefined : endTime || undefined,
             allDay,
+            autoComplete,
           });
         }
       }
@@ -109,11 +109,11 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
     setTitle(task.title);
     setDescription(task.description || '');
     setPriority(task.priority);
-    setColor(task.color || TASK_COLORS[0]);
     setTag(task.tag || '');
     setTime(task.time || '');
     setEndTime(task.endTime || '');
     setAllDay(task.allDay ?? !task.time);
+    setAutoComplete(task.autoComplete ?? false);
     setIsRecurring(false);
     setShowAddForm(true);
   };
@@ -412,23 +412,30 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">Color</label>
-                  <div className="flex gap-2 flex-wrap">
-                    {TASK_COLORS.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setColor(c)}
-                        className={cn(
-                          'w-8 h-8 rounded-full transition-all',
-                          color === c && 'ring-2 ring-offset-2 ring-offset-background ring-foreground'
-                        )}
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
-                </div>
+                {/* Auto Complete */}
+                <button
+                  type="button"
+                  onClick={() => setAutoComplete(!autoComplete)}
+                  className={cn(
+                    'flex items-center justify-between w-full p-3 rounded-xl border transition-all text-left',
+                    autoComplete
+                      ? 'bg-ios-green/10 border-ios-green text-ios-green'
+                      : 'bg-secondary/50 border-border text-foreground hover:bg-accent'
+                  )}
+                >
+                  <span className="flex items-center gap-3">
+                    <Timer className="w-5 h-5" />
+                    <span>
+                      <span className="block text-sm font-medium">Auto Complete</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        Marks this task done when its end time is reached
+                      </span>
+                    </span>
+                  </span>
+                  <span className={cn('w-9 h-5 rounded-full relative transition-colors shrink-0', autoComplete ? 'bg-ios-green' : 'bg-muted-foreground/30')}>
+                    <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-card transition-all', autoComplete ? 'left-[18px]' : 'left-0.5')} />
+                  </span>
+                </button>
 
                 <div className="flex gap-2 pt-2">
                   <button

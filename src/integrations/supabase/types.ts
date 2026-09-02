@@ -559,6 +559,7 @@ export type Database = {
       tasks: {
         Row: {
           all_day: boolean
+          auto_complete: boolean
           color: string | null
           completed: boolean | null
           completed_at: string | null
@@ -576,6 +577,7 @@ export type Database = {
         }
         Insert: {
           all_day?: boolean
+          auto_complete?: boolean
           color?: string | null
           completed?: boolean | null
           completed_at?: string | null
@@ -593,6 +595,7 @@ export type Database = {
         }
         Update: {
           all_day?: boolean
+          auto_complete?: boolean
           color?: string | null
           completed?: boolean | null
           completed_at?: string | null

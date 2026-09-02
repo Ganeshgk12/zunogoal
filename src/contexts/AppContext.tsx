@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity } from '@/types';
+import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -139,6 +139,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           endTime: (t as any).end_time || undefined,
           endDate: (t as any).end_date || undefined,
           allDay: (t as any).all_day ?? false,
+          autoComplete: (t as any).auto_complete ?? false,
           completed: t.completed || false,
           completedAt: t.completed_at || undefined,
           priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
@@ -520,12 +521,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
     if (!user) return;
+
+    // Colors are assigned automatically by code using a rotating palette so
+    // that consecutive tasks never repeat the same hue.
+    const sameDay = tasks.filter(t => t.date === taskData.date);
+    const lastColor = sameDay.length
+      ? sameDay[sameDay.length - 1].color
+      : tasks[tasks.length - 1]?.color;
+    const autoColor = pickTaskColor(tasks.length + sameDay.length, lastColor);
+
     const newTask: Task = {
       ...taskData,
+      color: autoColor,
       id: uuidv4(),
       userId: user.id,
       createdAt: new Date().toISOString(),
     };
+
     
     const saved = await saveSucceeded(supabase.from('tasks').insert({
       id: newTask.id,
@@ -537,6 +549,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       end_time: newTask.endTime || null,
       end_date: newTask.endDate || null,
       all_day: newTask.allDay ?? !newTask.time,
+      auto_complete: newTask.autoComplete ?? false,
       completed: newTask.completed,
       completed_at: newTask.completedAt,
       priority: newTask.priority,
@@ -565,6 +578,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       end_time: updated.endTime || null,
       end_date: updated.endDate || null,
       all_day: updated.allDay ?? !updated.time,
+      auto_complete: updated.autoComplete ?? false,
       completed: updated.completed,
       completed_at: updated.completedAt,
       priority: updated.priority,
@@ -575,6 +589,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     
     setTasks(prev => prev.map(t => t.id === id ? updated : t));
   };
+
+  // Auto-complete engine: tasks flagged with autoComplete are marked done
+  // once their scheduled end time (or start + 1h fallback) has passed.
+  useEffect(() => {
+    if (!user) return;
+    const tick = () => {
+      const now = new Date();
+      const todayStr = format(now, 'yyyy-MM-dd');
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      tasks.forEach((t) => {
+        if (!t.autoComplete || t.completed) return;
+        if (t.date > todayStr) return;
+        if (t.date === todayStr) {
+          const ref = t.endTime || t.time;
+          if (!ref) return; // all-day today: wait for the day to pass
+          const [h, m] = ref.split(':').map(Number);
+          const end = h * 60 + (m || 0) + (t.endTime ? 0 : 60);
+          if (nowMins < end) return;
+        }
+        updateTask(t.id, { completed: true });
+      });
+    };
+    tick();
+    const interval = setInterval(tick, 30000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, user]);
+
+
 
   const deleteTask = async (id: string) => {
     const saved = await saveSucceeded(
@@ -607,6 +650,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         endTime: (t as any).end_time || undefined,
         endDate: (t as any).end_date || undefined,
         allDay: (t as any).all_day ?? false,
+        autoComplete: (t as any).auto_complete ?? false,
         completed: t.completed || false,
         completedAt: t.completed_at || undefined,
         priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',

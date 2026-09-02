@@ -1,0 +1,1 @@
+ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS auto_complete boolean NOT NULL DEFAULT false;
