@@ -107,17 +107,7 @@ export function CalendarView() {
         )}
       </section>
 
-      {/* Today's Goals + Habit Tracker — fixed, independent heights */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
-        <div className="h-[380px]">
-          <div className="h-full overflow-y-auto rounded-2xl scroll-smooth">
-            <DailyGoalsWidget />
-          </div>
-        </div>
-        <div className="h-[380px]">
-          <HabitTracker />
-        </div>
-      </div>
+
 
       {popupDate && (
         <TaskPopup
