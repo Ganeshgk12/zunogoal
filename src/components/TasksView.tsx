@@ -3,7 +3,7 @@ import { useApp } from '@/contexts/AppContext';
 import { format, isToday, isTomorrow, isPast, parseISO, startOfDay, isSameDay } from 'date-fns';
 import { Check, Plus, Trash2, Calendar, LayoutTemplate, CalendarClock, ArrowUpDown, CheckSquare, Square, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PRIORITY_COLORS, Task, TASK_COLORS } from '@/types';
+import { PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MonthlyPlanTemplates } from './MonthlyPlanTemplates';
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
@@ -38,7 +38,7 @@ export function TasksView() {
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
-  const [color, setColor] = useState(TASK_COLORS[0]);
+  const [autoComplete, setAutoComplete] = useState(false);
 
   const userTasks = useMemo(() => 
     tasks.filter(t => t.userId === user?.id),
@@ -143,7 +143,7 @@ export function TasksView() {
     setDescription('');
     setDate(format(new Date(), 'yyyy-MM-dd'));
     setPriority('medium');
-    setColor(TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)]);
+    setAutoComplete(false);
     setShowAddForm(false);
   };
 
@@ -157,7 +157,7 @@ export function TasksView() {
       date,
       completed: false,
       priority,
-      color,
+      autoComplete,
     });
     resetForm();
   };
@@ -349,20 +349,21 @@ export function TasksView() {
             </select>
           </div>
 
-          <div className="flex gap-2">
-            {TASK_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColor(c)}
-                className={cn(
-                  'w-8 h-8 rounded-full transition-all',
-                  color === c && 'ring-2 ring-offset-2 ring-offset-background ring-foreground'
-                )}
-                style={{ backgroundColor: c }}
-              />
-            ))}
-          </div>
+          <button
+            type="button"
+            onClick={() => setAutoComplete(!autoComplete)}
+            className={cn(
+              'flex items-center justify-between w-full p-3 rounded-xl border transition-all text-left',
+              autoComplete
+                ? 'bg-ios-green/10 border-ios-green text-ios-green'
+                : 'bg-background border-border text-foreground hover:bg-accent'
+            )}
+          >
+            <span className="text-sm font-medium">Auto Complete when end time is reached</span>
+            <span className={cn('w-9 h-5 rounded-full relative transition-colors shrink-0', autoComplete ? 'bg-ios-green' : 'bg-muted-foreground/30')}>
+              <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-card transition-all', autoComplete ? 'left-[18px]' : 'left-0.5')} />
+            </span>
+          </button>
 
           <div className="flex gap-2">
             <button
