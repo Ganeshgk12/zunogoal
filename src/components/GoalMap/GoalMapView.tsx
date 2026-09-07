@@ -48,7 +48,7 @@ export function GoalMapView() {
   const shownMaps = tab === 'active' ? active : tab === 'completed' ? completed : [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Hero header */}
       <div className="ios-card p-5 sm:p-7 overflow-hidden relative">
         <div className="absolute inset-0 opacity-30 pointer-events-none">
@@ -60,7 +60,7 @@ export function GoalMapView() {
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
               <Sparkles className="w-3.5 h-3.5" /> Adventure Mode
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-fuchsia-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">
+            <h1 className="text-[26px] sm:text-[34px] font-semibold tracking-[-0.02em] mt-1 text-foreground">
               Goal Maps
             </h1>
             <p className="text-muted-foreground text-sm mt-1 max-w-md">
@@ -69,7 +69,7 @@ export function GoalMapView() {
           </div>
           <button
             onClick={() => setWizardOpen(true)}
-            className="self-start sm:self-end inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-semibold shadow-glow hover:scale-105 transition-transform"
+            className="self-start sm:self-end inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-semibold shadow-sm active:scale-95 transition-transform"
           >
             <Plus className="w-4 h-4" /> New Map
           </button>
@@ -180,12 +180,12 @@ function StatTile({
   accent: string;
 }) {
   return (
-    <div className="rounded-2xl p-4 bg-card/60 backdrop-blur border border-border/40">
-      <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${accent} flex items-center justify-center mb-2`}>
-        <Icon className="w-4 h-4 text-white" />
+    <div className="rounded-2xl p-3 sm:p-4 bg-card/70 backdrop-blur border border-border/40">
+      <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] bg-gradient-to-b ${accent} ring-1 ring-inset ring-white/25 shadow-sm flex items-center justify-center mb-2`}>
+        <Icon className="w-4 h-4 text-white" strokeWidth={2.2} />
       </div>
-      <div className="text-2xl font-extrabold tabular-nums">{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+      <div className="text-[11px] sm:text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }
@@ -217,7 +217,7 @@ function MapCard({ map, index, onOpen }: { map: GoalMap; index: number; onOpen: 
         )}
       </div>
       <div className="p-4 bg-card/80 backdrop-blur">
-        <h3 className="font-bold truncate">{map.name}</h3>
+        <h3 className="font-semibold tracking-tight truncate">{map.name}</h3>
         <p className="text-xs text-muted-foreground truncate mt-0.5">→ {map.final_destination}</p>
         <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
@@ -302,7 +302,7 @@ function EmptyState({
       <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center">
         <MapIcon className="w-8 h-8 text-white" />
       </div>
-      <h3 className="text-lg font-bold mb-1">{title}</h3>
+      <h3 className="text-lg font-semibold tracking-tight mb-1">{title}</h3>
       <p className="text-sm text-muted-foreground mb-5">{subtitle}</p>
       {cta && (
         <button
