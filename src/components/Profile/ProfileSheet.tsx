@@ -75,7 +75,7 @@ export function ProfileSheet({ open, onClose }: Props) {
             exit={{ y: 40, opacity: 0, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 220, damping: 22 }}
             onClick={(e) => e.stopPropagation()}
-            className="ios-card w-full max-w-lg max-h-[90vh] overflow-y-auto"
+            className="ios-card w-full max-w-lg max-h-[88vh] overflow-y-auto overscroll-contain"
           >
             {/* Header banner */}
             <div className={`relative h-28 bg-gradient-to-br ${current.gradient}`}>
@@ -91,7 +91,7 @@ export function ProfileSheet({ open, onClose }: Props) {
               </div>
             </div>
 
-            <div className="pt-14 px-5 sm:px-6 pb-6 space-y-5">
+            <div className="pt-14 px-4 sm:px-6 pb-6 space-y-5">
               <div className="text-center">
                 <h2 className="text-xl font-bold">{name || 'Your profile'}</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">{current.label}</p>
@@ -103,7 +103,7 @@ export function ProfileSheet({ open, onClose }: Props) {
                   <h3 className="text-sm font-semibold">Choose your avatar</h3>
                   <span className="text-xs text-muted-foreground">{AVATARS.length} characters</span>
                 </div>
-                <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 p-3 rounded-2xl bg-accent/30 max-h-56 overflow-y-auto">
+                <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 p-2 sm:p-3 rounded-2xl bg-accent/30 max-h-56 overflow-y-auto">
                   {AVATARS.map((a) => {
                     const active = a.id === avatar;
                     return (
@@ -117,7 +117,7 @@ export function ProfileSheet({ open, onClose }: Props) {
                             : 'hover:scale-105 opacity-90 hover:opacity-100'
                         }`}
                       >
-                        <span className="text-xl sm:text-2xl">{a.emoji}</span>
+                        <span className="text-lg sm:text-2xl">{a.emoji}</span>
                         {active && (
                           <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
                             <Check className="w-2.5 h-2.5" strokeWidth={4} />
