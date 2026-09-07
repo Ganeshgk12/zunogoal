@@ -568,3 +568,13 @@
     box-shadow: 0 0 40px hsl(var(--glow-color) / 0.5);
   }
 }
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

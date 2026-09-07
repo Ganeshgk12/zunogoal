@@ -50,7 +50,7 @@ export function DailyGoalsWidget() {
   };
 
   return (
-    <div className="ios-card p-4 sm:p-6 animate-fade-in h-full relative overflow-hidden">
+    <div className="ios-card p-4 sm:p-6 animate-fade-in h-full flex flex-col relative overflow-hidden">
       {/* Confetti overlay */}
       {showConfetti && (
         <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
@@ -79,7 +79,7 @@ export function DailyGoalsWidget() {
         </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 flex-1 min-h-0 overflow-y-auto pr-1">
         {todaysGoals.map((goal, index) => (
           <div
             key={goal.id}

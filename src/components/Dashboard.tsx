@@ -59,17 +59,20 @@ export function Dashboard() {
     switch (currentView) {
       case 'calendar':
         return (
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)] gap-4 lg:gap-6 items-start">
-            <CalendarView />
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 lg:gap-6">
-              <div className="h-[360px]">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] gap-4 lg:gap-6 items-start">
+            <div className="min-w-0">
+              <CalendarView />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 lg:gap-6 min-w-0">
+              <div className="h-[360px] min-w-0">
                 <HabitTracker />
               </div>
-              <div className="h-[360px] overflow-y-auto rounded-2xl scroll-smooth">
+              <div className="h-[360px] min-w-0 overflow-hidden rounded-2xl">
                 <DailyGoalsWidget />
               </div>
             </div>
           </div>
+
         );
       case 'timeline':
         return <TimelineView />;
