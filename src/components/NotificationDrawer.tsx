@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCircle2, Target, CalendarClock, BellOff } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
