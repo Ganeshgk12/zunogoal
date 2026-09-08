@@ -1,27 +1,36 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Calendar, ListTodo, Clock, StickyNote, BarChart3, Settings, Flame, Quote, Map as MapIcon, GanttChartSquare } from 'lucide-react';
 import { ViewType } from '@/types';
 import { cn } from '@/lib/utils';
 
+import calendarIcon from '@/assets/icons/calendar.png.asset.json';
+import timelineIcon from '@/assets/icons/timeline.png.asset.json';
+import tasksIcon from '@/assets/icons/tasks.png.asset.json';
+import habitsIcon from '@/assets/icons/habits.png.asset.json';
+import mapIcon from '@/assets/icons/map.png.asset.json';
+import focusIcon from '@/assets/icons/focus.png.asset.json';
+import notesIcon from '@/assets/icons/notes.png.asset.json';
+import quotesIcon from '@/assets/icons/quotes.png.asset.json';
+import statsIcon from '@/assets/icons/stats.png.asset.json';
+import settingsIcon from '@/assets/icons/settings.png.asset.json';
+
 interface DockItem {
   id: ViewType;
-  icon: React.ElementType;
+  icon: string;
   label: string;
-  color: string;
 }
 
 const dockItems: DockItem[] = [
-  { id: 'calendar', icon: Calendar, label: 'Calendar', color: 'from-ios-red to-ios-orange' },
-  { id: 'timeline', icon: GanttChartSquare, label: 'Timeline', color: 'from-ios-teal to-ios-green' },
-  { id: 'tasks', icon: ListTodo, label: 'Tasks', color: 'from-ios-blue to-ios-teal' },
-  { id: 'habits', icon: Flame, label: 'Habits', color: 'from-ios-orange to-ios-yellow' },
-  { id: 'map', icon: MapIcon, label: 'Map', color: 'from-ios-purple to-ios-blue' },
-  { id: 'focus', icon: Clock, label: 'Focus', color: 'from-ios-purple to-ios-pink' },
-  { id: 'notes', icon: StickyNote, label: 'Notes', color: 'from-ios-yellow to-ios-orange' },
-  { id: 'quotes', icon: Quote, label: 'Quotes', color: 'from-ios-pink to-ios-purple' },
-  { id: 'stats', icon: BarChart3, label: 'Stats', color: 'from-ios-green to-ios-teal' },
-  { id: 'settings', icon: Settings, label: 'Settings', color: 'from-zinc-500 to-zinc-600' },
+  { id: 'calendar', icon: calendarIcon.url, label: 'Calendar' },
+  { id: 'timeline', icon: timelineIcon.url, label: 'Timeline' },
+  { id: 'tasks', icon: tasksIcon.url, label: 'Tasks' },
+  { id: 'habits', icon: habitsIcon.url, label: 'Habits' },
+  { id: 'map', icon: mapIcon.url, label: 'Map' },
+  { id: 'focus', icon: focusIcon.url, label: 'Focus' },
+  { id: 'notes', icon: notesIcon.url, label: 'Notes' },
+  { id: 'quotes', icon: quotesIcon.url, label: 'Quotes' },
+  { id: 'stats', icon: statsIcon.url, label: 'Stats' },
+  { id: 'settings', icon: settingsIcon.url, label: 'Settings' },
 ];
 
 export function Dock() {
@@ -31,7 +40,6 @@ export function Dock() {
   const [isCompact, setIsCompact] = useState(false);
   const dockRef = useRef<HTMLDivElement>(null);
 
-  // Magnification only makes sense on pointer devices with room to grow.
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const apply = () => setIsCompact(mq.matches);
@@ -67,13 +75,12 @@ export function Dock() {
   }, [hoveredId, isCompact]);
 
   return (
-    <div className="fixed bottom-2 sm:bottom-4 left-0 right-0 z-50 flex justify-center px-2 pointer-events-none">
+    <div className="fixed bottom-2 sm:bottom-4 left-0 right-0 z-50 flex justify-center px-1.5 sm:px-3 pointer-events-none">
       <div
         ref={dockRef}
-        className="dock pointer-events-auto max-w-full overflow-x-auto overflow-y-hidden no-scrollbar px-2 sm:px-4 py-1.5 sm:py-2 pb-2 sm:pb-3 flex items-end gap-1 sm:gap-2"
+        className="dock pointer-events-auto w-full sm:w-auto max-w-full px-1.5 sm:px-4 py-1.5 sm:py-2 pb-1.5 sm:pb-3 flex items-end justify-between sm:justify-center gap-0 sm:gap-2"
       >
         {dockItems.map((item, index) => {
-          const Icon = item.icon;
           const isActive = currentView === item.id;
           const isClicked = clickedId === item.id;
 
@@ -83,38 +90,40 @@ export function Dock() {
               onClick={() => handleClick(item.id)}
               onMouseEnter={() => !isCompact && setHoveredId(item.id)}
               onMouseLeave={() => !isCompact && setHoveredId(null)}
-              className="relative flex flex-col items-center shrink-0 dock-item-container group"
+              aria-label={item.label}
+              className="relative flex flex-col items-center shrink min-w-0 flex-1 sm:flex-none dock-item-container group"
               style={{
                 transform: `scale(${getScale(index)}) translateY(${getTranslateY(index)}px)`,
                 transition: 'transform 0.15s cubic-bezier(0.25, 0.1, 0.25, 1)',
                 transformOrigin: 'bottom center',
               }}
             >
-              <div
+              <img
+                src={item.icon}
+                alt={item.label}
+                loading="lazy"
+                width={256}
+                height={256}
                 data-view={item.id}
                 className={cn(
-                  'dock-icon relative overflow-hidden w-10 h-10 sm:w-12 sm:h-12 rounded-[12px] sm:rounded-[14px] flex items-center justify-center bg-gradient-to-b shadow-[0_6px_14px_-6px_rgba(0,0,0,0.55)] ring-1 ring-black/10 transition-all',
-                  item.color,
-                  isActive && 'shadow-glow ring-white/40',
+                  'dock-icon w-7 h-7 sm:w-12 sm:h-12 object-contain drop-shadow-[0_5px_10px_rgba(0,0,0,0.35)] transition-all',
+                  isActive && 'drop-shadow-[0_0_12px_hsl(var(--primary)/0.7)]',
                   isClicked && 'dock-bounce'
                 )}
-              >
-                {/* macOS-style top gloss + inner bevel */}
-                <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/35 to-transparent" />
-                <span className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/25" />
-                <Icon className="relative w-[18px] h-[18px] sm:w-[22px] sm:h-[22px] text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]" strokeWidth={2.1} />
-              </div>
+              />
 
               <span
                 className={cn(
-                  'text-[8px] sm:text-[10px] text-foreground/70 font-medium mt-0.5 sm:mt-1 transition-all',
+                  'hidden sm:block text-[10px] text-foreground/70 font-medium mt-1 transition-all truncate max-w-full',
                   (isActive || hoveredId === item.id) && 'text-foreground'
                 )}
               >
                 {item.label}
               </span>
 
-              {isActive && <div className="absolute -bottom-0.5 w-1 h-1 rounded-full bg-primary" />}
+              {isActive && (
+                <div className="mt-0.5 sm:mt-0 sm:absolute sm:-bottom-0.5 w-1 h-1 rounded-full bg-primary" />
+              )}
 
               <div
                 className={cn(
