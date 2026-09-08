@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check, LogOut, Mail, User as UserIcon, Pencil } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
@@ -59,7 +60,7 @@ export function ProfileSheet({ open, onClose }: Props) {
 
   const current = getAvatar(avatar);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -181,7 +182,8 @@ export function ProfileSheet({ open, onClose }: Props) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 
