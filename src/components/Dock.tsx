@@ -106,7 +106,7 @@ export function Dock() {
                 height={256}
                 data-view={item.id}
                 className={cn(
-                  'dock-icon w-7 h-7 sm:w-12 sm:h-12 object-contain drop-shadow-[0_5px_10px_rgba(0,0,0,0.35)] transition-all',
+                  'dock-icon w-7 h-7 sm:w-12 sm:h-12 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.18)] transition-all',
                   isActive && 'drop-shadow-[0_0_12px_hsl(var(--primary)/0.7)]',
                   isClicked && 'dock-bounce'
                 )}

@@ -306,19 +306,16 @@
   }
 
   /* Functional icon colors — kept in the Mono theme only, surfaces stay monochrome */
-  .theme-mono .dock-icon {
-    background-image: linear-gradient(135deg, hsl(var(--fn-color)) 0%, hsl(var(--fn-color) / 0.82) 100%);
+  .dock-icon {
+    border-radius: 23%;
+    overflow: hidden;
   }
-  .theme-mono .dock-icon[data-view='calendar'] { --fn-color: 211 100% 50%; }
-  .theme-mono .dock-icon[data-view='timeline'] { --fn-color: 258 85% 62%; }
-  .theme-mono .dock-icon[data-view='tasks'] { --fn-color: 28 100% 52%; }
-  .theme-mono .dock-icon[data-view='habits'] { --fn-color: 142 66% 40%; }
-  .theme-mono .dock-icon[data-view='map'] { --fn-color: 280 80% 60%; }
-  .theme-mono .dock-icon[data-view='focus'] { --fn-color: 230 85% 60%; }
-  .theme-mono .dock-icon[data-view='notes'] { --fn-color: 205 25% 45%; }
-  .theme-mono .dock-icon[data-view='quotes'] { --fn-color: 285 70% 58%; }
-  .theme-mono .dock-icon[data-view='stats'] { --fn-color: 180 70% 38%; }
-  .theme-mono .dock-icon[data-view='settings'] { --fn-color: 220 8% 38%; }
+
+  .theme-mono .dock-icon {
+    /* icons already carry their own color; no square gradient behind the rounded corners */
+    background-image: none;
+    filter: drop-shadow(0 3px 6px hsl(220 20% 10% / 0.18));
+  }
 
   .theme-mono .dock {
     @apply backdrop-blur-[24px];
