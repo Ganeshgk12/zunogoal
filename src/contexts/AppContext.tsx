@@ -104,7 +104,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationBadge, setCelebrationBadge] = useState<Badge | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('system');
+  const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('light');
   const [visualTheme, setVisualThemeState] = useState<VisualTheme>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.VISUAL_THEME);
     return saved === 'default' ? 'default' : 'mono';
@@ -267,9 +267,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: userData.id,
         name: userData.username,
         createdAt: userData.created_at,
-        theme: (userData.theme as 'light' | 'dark' | 'system') || 'system',
+        theme: (userData.theme as 'light' | 'dark' | 'system') || 'light',
         todaysFocus: userData.todays_focus || '',
-        avatar: (userData as any).avatar || 'explorer',
+        avatar: (userData as any).avatar || undefined,
         bio: (userData as any).bio || '',
         email: (userData as any).email || authUser.email || '',
         clockWidget: {
@@ -287,7 +287,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const { error: insertError } = await supabase.from('users').insert({
         id: authUser.id,
         username: userName,
-        theme: 'system',
+        theme: 'light',
         todays_focus: '',
         clock_widget_enabled: true,
         clock_widget_type: 'digital',
@@ -299,7 +299,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           id: authUser.id,
           name: userName,
           createdAt: new Date().toISOString(),
-          theme: 'system',
+          theme: 'light',
           todaysFocus: '',
           clockWidget: {
             enabled: true,

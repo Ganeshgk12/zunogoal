@@ -52,7 +52,7 @@ export function MenuBar() {
         className="flex items-center gap-2 min-w-0 pl-0.5 pr-2 py-0.5 rounded-full hover:bg-accent/60 transition-colors"
         aria-label="Open profile"
       >
-        <AvatarBadge avatarId={user?.avatar} size={22} ring={false} />
+        <AvatarBadge avatarId={user?.avatar} name={user?.name} size={22} ring={false} />
         <span className="font-semibold text-foreground truncate max-w-[110px] sm:max-w-[200px]">
           {user?.name || 'Profile'}
         </span>

@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, LogOut, Mail, User as UserIcon, Pencil } from 'lucide-react';
+import { X, LogOut, Mail, User as UserIcon, Pencil, Camera, Trash2 } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { AVATARS, getAvatar } from './avatars';
 import { AvatarBadge } from './AvatarBadge';
+import { primeAvatarUrl } from './avatarUrl';
 
 interface Props {
   open: boolean;
@@ -18,19 +18,46 @@ export function ProfileSheet({ open, onClose }: Props) {
   const [name, setName] = useState(user?.name ?? '');
   const [bio, setBio] = useState((user as any)?.bio ?? '');
   const [email, setEmail] = useState((user as any)?.email ?? '');
-  const [avatar, setAvatar] = useState((user as any)?.avatar ?? 'explorer');
+  const [avatar, setAvatar] = useState<string | null>((user as any)?.avatar ?? null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user) {
       setName(user.name ?? '');
       setBio((user as any).bio ?? '');
       setEmail((user as any).email ?? '');
-      setAvatar((user as any).avatar ?? 'explorer');
+      setAvatar((user as any).avatar ?? null);
     }
   }, [user, open]);
 
   if (!user) return null;
+
+  const handleFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be smaller than 5 MB');
+      return;
+    }
+    setUploading(true);
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+    if (error) {
+      setUploading(false);
+      toast.error('Upload failed. Please try again.');
+      return;
+    }
+    const { data } = await supabase.storage.from('avatars').createSignedUrl(path, 60 * 60 * 24 * 7);
+    if (data?.signedUrl) primeAvatarUrl(path, data.signedUrl);
+    setAvatar(path);
+    setUploading(false);
+    toast.success('Picture ready — save to apply');
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -58,8 +85,6 @@ export function ProfileSheet({ open, onClose }: Props) {
     onClose();
   };
 
-  const current = getAvatar(avatar);
-
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -79,55 +104,53 @@ export function ProfileSheet({ open, onClose }: Props) {
             className="ios-card w-full max-w-lg max-h-[88vh] overflow-y-auto overscroll-contain"
           >
             {/* Header banner */}
-            <div className={`relative h-28 bg-gradient-to-br ${current.gradient}`}>
-              <div className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_30%_20%,white,transparent_50%)]" />
+            <div className="relative h-28 bg-gradient-to-br from-muted to-accent">
               <button
                 onClick={onClose}
-                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur"
+                className="absolute top-3 right-3 p-1.5 rounded-full bg-foreground/20 hover:bg-foreground/30 text-background backdrop-blur"
               >
                 <X className="w-4 h-4" />
               </button>
               <div className="absolute -bottom-10 left-1/2 -translate-x-1/2">
-                <AvatarBadge avatarId={avatar} size={84} />
+                <div className="relative">
+                  <AvatarBadge avatarId={avatar} name={name} size={84} />
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:opacity-90"
+                    aria-label="Upload profile picture"
+                  >
+                    <Camera className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
+
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleFile(f);
+                e.target.value = '';
+              }}
+            />
 
             <div className="pt-14 px-4 sm:px-6 pb-6 space-y-5">
               <div className="text-center">
                 <h2 className="text-xl font-bold">{name || 'Your profile'}</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">{current.label}</p>
-              </div>
-
-              {/* Avatar picker */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-semibold">Choose your avatar</h3>
-                  <span className="text-xs text-muted-foreground">{AVATARS.length} characters</span>
-                </div>
-                <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 p-2 sm:p-3 rounded-2xl bg-accent/30 max-h-56 overflow-y-auto">
-                  {AVATARS.map((a) => {
-                    const active = a.id === avatar;
-                    return (
-                      <button
-                        key={a.id}
-                        onClick={() => setAvatar(a.id)}
-                        title={a.label}
-                        className={`relative aspect-square rounded-xl bg-gradient-to-br ${a.gradient} flex items-center justify-center transition-all ${
-                          active
-                            ? 'ring-2 ring-primary scale-110 shadow-lg'
-                            : 'hover:scale-105 opacity-90 hover:opacity-100'
-                        }`}
-                      >
-                        <span className="text-lg sm:text-2xl">{a.emoji}</span>
-                        {active && (
-                          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                            <Check className="w-2.5 h-2.5" strokeWidth={4} />
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {uploading ? 'Uploading picture…' : 'Tap the camera to change your picture'}
+                </p>
+                {avatar && (
+                  <button
+                    onClick={() => setAvatar(null)}
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <Trash2 className="w-3 h-3" /> Remove picture
+                  </button>
+                )}
               </div>
 
               {/* Fields */}
@@ -172,7 +195,7 @@ export function ProfileSheet({ open, onClose }: Props) {
                 </button>
                 <button
                   onClick={handleSave}
-                  disabled={saving}
+                  disabled={saving || uploading}
                   className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : 'Save changes'}
