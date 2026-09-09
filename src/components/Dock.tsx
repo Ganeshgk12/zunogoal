@@ -14,27 +14,40 @@ import quotesIcon from '@/assets/icons/quotes.png.asset.json';
 import statsIcon from '@/assets/icons/stats.png.asset.json';
 import settingsIcon from '@/assets/icons/settings.png.asset.json';
 
+import monoCalendar from '@/assets/icons-mono/calendar.png';
+import monoTimeline from '@/assets/icons-mono/timeline.png';
+import monoTasks from '@/assets/icons-mono/tasks.png';
+import monoHabits from '@/assets/icons-mono/habits.png';
+import monoMap from '@/assets/icons-mono/map.png';
+import monoFocus from '@/assets/icons-mono/focus.png';
+import monoNotes from '@/assets/icons-mono/notes.png';
+import monoQuotes from '@/assets/icons-mono/quotes.png';
+import monoStats from '@/assets/icons-mono/stats.png';
+import monoSettings from '@/assets/icons-mono/settings.png';
+
 interface DockItem {
   id: ViewType;
   icon: string;
+  monoIcon: string;
   label: string;
 }
 
 const dockItems: DockItem[] = [
-  { id: 'calendar', icon: calendarIcon.url, label: 'Calendar' },
-  { id: 'timeline', icon: timelineIcon.url, label: 'Timeline' },
-  { id: 'tasks', icon: tasksIcon.url, label: 'Tasks' },
-  { id: 'habits', icon: habitsIcon.url, label: 'Habits' },
-  { id: 'map', icon: mapIcon.url, label: 'Map' },
-  { id: 'focus', icon: focusIcon.url, label: 'Focus' },
-  { id: 'notes', icon: notesIcon.url, label: 'Notes' },
-  { id: 'quotes', icon: quotesIcon.url, label: 'Quotes' },
-  { id: 'stats', icon: statsIcon.url, label: 'Stats' },
-  { id: 'settings', icon: settingsIcon.url, label: 'Settings' },
+  { id: 'calendar', icon: calendarIcon.url, monoIcon: monoCalendar, label: 'Calendar' },
+  { id: 'timeline', icon: timelineIcon.url, monoIcon: monoTimeline, label: 'Timeline' },
+  { id: 'tasks', icon: tasksIcon.url, monoIcon: monoTasks, label: 'Tasks' },
+  { id: 'habits', icon: habitsIcon.url, monoIcon: monoHabits, label: 'Habits' },
+  { id: 'map', icon: mapIcon.url, monoIcon: monoMap, label: 'Map' },
+  { id: 'focus', icon: focusIcon.url, monoIcon: monoFocus, label: 'Focus' },
+  { id: 'notes', icon: notesIcon.url, monoIcon: monoNotes, label: 'Notes' },
+  { id: 'quotes', icon: quotesIcon.url, monoIcon: monoQuotes, label: 'Quotes' },
+  { id: 'stats', icon: statsIcon.url, monoIcon: monoStats, label: 'Stats' },
+  { id: 'settings', icon: settingsIcon.url, monoIcon: monoSettings, label: 'Settings' },
 ];
 
 export function Dock() {
-  const { currentView, setCurrentView } = useApp();
+  const { currentView, setCurrentView, visualTheme } = useApp();
+  const isMono = visualTheme === 'mono';
   const [clickedId, setClickedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [isCompact, setIsCompact] = useState(false);
