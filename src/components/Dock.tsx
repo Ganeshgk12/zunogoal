@@ -112,7 +112,7 @@ export function Dock() {
               }}
             >
               <img
-                src={item.icon}
+                src={isMono ? item.monoIcon : item.icon}
                 alt={item.label}
                 loading="lazy"
                 width={256}
