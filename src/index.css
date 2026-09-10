@@ -309,12 +309,13 @@
   .dock-icon {
     border-radius: 23%;
     overflow: hidden;
+    filter: contrast(1.2) brightness(0.88) saturate(1.05);
   }
 
   .theme-mono .dock-icon {
     /* icons already carry their own color; no square gradient behind the rounded corners */
     background-image: none;
-    filter: drop-shadow(0 3px 6px hsl(220 20% 10% / 0.18));
+    filter: contrast(1.25) brightness(0.82) drop-shadow(0 3px 6px hsl(220 20% 10% / 0.18));
   }
 
   .theme-mono .dock {
