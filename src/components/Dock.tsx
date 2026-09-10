@@ -14,16 +14,16 @@ import quotesIcon from '@/assets/icons/quotes.png.asset.json';
 import statsIcon from '@/assets/icons/stats.png.asset.json';
 import settingsIcon from '@/assets/icons/settings.png.asset.json';
 
-import monoCalendar from '@/assets/icons-mono/calendar.png';
-import monoTimeline from '@/assets/icons-mono/timeline.png';
-import monoTasks from '@/assets/icons-mono/tasks.png';
-import monoHabits from '@/assets/icons-mono/habits.png';
-import monoMap from '@/assets/icons-mono/map.png';
-import monoFocus from '@/assets/icons-mono/focus.png';
-import monoNotes from '@/assets/icons-mono/notes.png';
-import monoQuotes from '@/assets/icons-mono/quotes.png';
-import monoStats from '@/assets/icons-mono/stats.png';
-import monoSettings from '@/assets/icons-mono/settings.png';
+import monoCalendar from '@/assets/icons-mono/calendar.png.asset.json';
+import monoTimeline from '@/assets/icons-mono/timeline.png.asset.json';
+import monoTasks from '@/assets/icons-mono/tasks.png.asset.json';
+import monoHabits from '@/assets/icons-mono/habits.png.asset.json';
+import monoMap from '@/assets/icons-mono/map.png.asset.json';
+import monoFocus from '@/assets/icons-mono/focus.png.asset.json';
+import monoNotes from '@/assets/icons-mono/notes.png.asset.json';
+import monoQuotes from '@/assets/icons-mono/quotes.png.asset.json';
+import monoStats from '@/assets/icons-mono/stats.png.asset.json';
+import monoSettings from '@/assets/icons-mono/settings.png.asset.json';
 
 interface DockItem {
   id: ViewType;
@@ -33,16 +33,16 @@ interface DockItem {
 }
 
 const dockItems: DockItem[] = [
-  { id: 'calendar', icon: calendarIcon.url, monoIcon: monoCalendar, label: 'Calendar' },
-  { id: 'timeline', icon: timelineIcon.url, monoIcon: monoTimeline, label: 'Timeline' },
-  { id: 'tasks', icon: tasksIcon.url, monoIcon: monoTasks, label: 'Tasks' },
-  { id: 'habits', icon: habitsIcon.url, monoIcon: monoHabits, label: 'Habits' },
-  { id: 'map', icon: mapIcon.url, monoIcon: monoMap, label: 'Map' },
-  { id: 'focus', icon: focusIcon.url, monoIcon: monoFocus, label: 'Focus' },
-  { id: 'notes', icon: notesIcon.url, monoIcon: monoNotes, label: 'Notes' },
-  { id: 'quotes', icon: quotesIcon.url, monoIcon: monoQuotes, label: 'Quotes' },
-  { id: 'stats', icon: statsIcon.url, monoIcon: monoStats, label: 'Stats' },
-  { id: 'settings', icon: settingsIcon.url, monoIcon: monoSettings, label: 'Settings' },
+  { id: 'calendar', icon: calendarIcon.url, monoIcon: monoCalendar.url, label: 'Calendar' },
+  { id: 'timeline', icon: timelineIcon.url, monoIcon: monoTimeline.url, label: 'Timeline' },
+  { id: 'tasks', icon: tasksIcon.url, monoIcon: monoTasks.url, label: 'Tasks' },
+  { id: 'habits', icon: habitsIcon.url, monoIcon: monoHabits.url, label: 'Habits' },
+  { id: 'map', icon: mapIcon.url, monoIcon: monoMap.url, label: 'Map' },
+  { id: 'focus', icon: focusIcon.url, monoIcon: monoFocus.url, label: 'Focus' },
+  { id: 'notes', icon: notesIcon.url, monoIcon: monoNotes.url, label: 'Notes' },
+  { id: 'quotes', icon: quotesIcon.url, monoIcon: monoQuotes.url, label: 'Quotes' },
+  { id: 'stats', icon: statsIcon.url, monoIcon: monoStats.url, label: 'Stats' },
+  { id: 'settings', icon: settingsIcon.url, monoIcon: monoSettings.url, label: 'Settings' },
 ];
 
 export function Dock() {
