@@ -3,51 +3,32 @@ import { useApp } from '@/contexts/AppContext';
 import { ViewType } from '@/types';
 import { cn } from '@/lib/utils';
 
-import calendarIcon from '@/assets/icons/calendar.png.asset.json';
-import timelineIcon from '@/assets/icons/timeline.png.asset.json';
-import tasksIcon from '@/assets/icons/tasks.png.asset.json';
-import habitsIcon from '@/assets/icons/habits.png.asset.json';
-import mapIcon from '@/assets/icons/map.png.asset.json';
-import focusIcon from '@/assets/icons/focus.png.asset.json';
-import notesIcon from '@/assets/icons/notes.png.asset.json';
-import quotesIcon from '@/assets/icons/quotes.png.asset.json';
-import statsIcon from '@/assets/icons/stats.png.asset.json';
-import settingsIcon from '@/assets/icons/settings.png.asset.json';
-
-import monoCalendar from '@/assets/icons-mono/calendar.png.asset.json';
-import monoTimeline from '@/assets/icons-mono/timeline.png.asset.json';
-import monoTasks from '@/assets/icons-mono/tasks.png.asset.json';
-import monoHabits from '@/assets/icons-mono/habits.png.asset.json';
-import monoMap from '@/assets/icons-mono/map.png.asset.json';
-import monoFocus from '@/assets/icons-mono/focus.png.asset.json';
-import monoNotes from '@/assets/icons-mono/notes.png.asset.json';
-import monoQuotes from '@/assets/icons-mono/quotes.png.asset.json';
-import monoStats from '@/assets/icons-mono/stats.png.asset.json';
-import monoSettings from '@/assets/icons-mono/settings.png.asset.json';
+import {
+  CalendarGlyph, TimelineGlyph, TasksGlyph, HabitsGlyph, MapGlyph,
+  FocusGlyph, NotesGlyph, QuotesGlyph, StatsGlyph, SettingsGlyph,
+} from '@/components/DockIcons';
 
 interface DockItem {
   id: ViewType;
-  icon: string;
-  monoIcon: string;
+  Glyph: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   label: string;
 }
 
 const dockItems: DockItem[] = [
-  { id: 'calendar', icon: calendarIcon.url, monoIcon: monoCalendar.url, label: 'Calendar' },
-  { id: 'timeline', icon: timelineIcon.url, monoIcon: monoTimeline.url, label: 'Timeline' },
-  { id: 'tasks', icon: tasksIcon.url, monoIcon: monoTasks.url, label: 'Tasks' },
-  { id: 'habits', icon: habitsIcon.url, monoIcon: monoHabits.url, label: 'Habits' },
-  { id: 'map', icon: mapIcon.url, monoIcon: monoMap.url, label: 'Map' },
-  { id: 'focus', icon: focusIcon.url, monoIcon: monoFocus.url, label: 'Focus' },
-  { id: 'notes', icon: notesIcon.url, monoIcon: monoNotes.url, label: 'Notes' },
-  { id: 'quotes', icon: quotesIcon.url, monoIcon: monoQuotes.url, label: 'Quotes' },
-  { id: 'stats', icon: statsIcon.url, monoIcon: monoStats.url, label: 'Stats' },
-  { id: 'settings', icon: settingsIcon.url, monoIcon: monoSettings.url, label: 'Settings' },
+  { id: 'calendar', Glyph: CalendarGlyph, label: 'Calendar' },
+  { id: 'timeline', Glyph: TimelineGlyph, label: 'Timeline' },
+  { id: 'tasks', Glyph: TasksGlyph, label: 'Tasks' },
+  { id: 'habits', Glyph: HabitsGlyph, label: 'Habits' },
+  { id: 'map', Glyph: MapGlyph, label: 'Map' },
+  { id: 'focus', Glyph: FocusGlyph, label: 'Focus' },
+  { id: 'notes', Glyph: NotesGlyph, label: 'Notes' },
+  { id: 'quotes', Glyph: QuotesGlyph, label: 'Quotes' },
+  { id: 'stats', Glyph: StatsGlyph, label: 'Stats' },
+  { id: 'settings', Glyph: SettingsGlyph, label: 'Settings' },
 ];
 
 export function Dock() {
-  const { currentView, setCurrentView, visualTheme } = useApp();
-  const isMono = visualTheme === 'mono';
+  const { currentView, setCurrentView } = useApp();
   const [clickedId, setClickedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [isCompact, setIsCompact] = useState(false);
@@ -111,19 +92,16 @@ export function Dock() {
                 transformOrigin: 'bottom center',
               }}
             >
-              <img
-                src={isMono ? item.monoIcon : item.icon}
-                alt=""
-                loading="eager"
-                width={256}
-                height={256}
+              <span
                 data-view={item.id}
                 className={cn(
-                  'dock-icon w-7 h-7 sm:w-12 sm:h-12 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.18)] transition-all',
-                  isActive && 'drop-shadow-[0_0_12px_hsl(var(--primary)/0.7)]',
+                  'dock-icon flex items-center justify-center w-7 h-7 sm:w-12 sm:h-12 transition-all',
+                  isActive && 'dock-icon-active',
                   isClicked && 'dock-bounce'
                 )}
-              />
+              >
+                <item.Glyph className="w-[62%] h-[62%]" />
+              </span>
 
               <span
                 className={cn(
