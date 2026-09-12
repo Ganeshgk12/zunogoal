@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles, Bell } from 'lucide-react';
+import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from './ConfirmDialog';
 import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
-import { useNotifications } from '@/hooks/useNotifications';
 import { toast } from 'sonner';
 
 export function SettingsView() {
@@ -16,16 +15,6 @@ export function SettingsView() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const { triggerHaptic } = useHapticFeedback(hapticIntensity);
-  const { isSupported, permission, subscribeToPush, isSubscribed } = useNotifications(user?.id);
-
-  const handleEnableNotifications = async () => {
-    const subscription = await subscribeToPush();
-    if (subscription) {
-      toast.success('Push notifications enabled!');
-    } else {
-      toast.error('Failed to enable notifications. Please allow notifications in your browser settings.');
-    }
-  };
 
   const themes: { id: 'light' | 'dark' | 'system'; label: string; icon: React.ElementType }[] = [
     { id: 'light', label: 'Light', icon: Sun },
@@ -128,35 +117,6 @@ export function SettingsView() {
         </button>
       </div>
 
-      {/* Push Notifications */}
-      {isSupported && (
-        <div className="ios-card p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <Bell className="w-5 h-5 text-ios-red" />
-            <h3 className="font-semibold text-foreground">Push Notifications</h3>
-          </div>
-
-          <div className="space-y-3">
-            {permission !== 'granted' ? (
-              <button
-                onClick={handleEnableNotifications}
-                className="w-full py-3 rounded-xl bg-ios-green/10 text-ios-green font-medium hover:bg-ios-green/20 transition-all flex items-center justify-center gap-2"
-              >
-                <Bell className="w-5 h-5" />
-                Enable Notifications
-              </button>
-            ) : (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <div className="w-2 h-2 rounded-full bg-ios-green" />
-                Notifications enabled {isSubscribed && '& subscribed'}
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground text-center">
-              Receive hourly reminders about your pending tasks and goals
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Visual Theme */}
       <div className="ios-card p-6">
