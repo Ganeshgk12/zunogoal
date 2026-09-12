@@ -570,6 +570,10 @@ export type Database = {
           end_time: string | null
           id: string
           priority: string | null
+          reminder_at: string | null
+          reminder_minutes: number | null
+          reminder_sent_at: string | null
+          reminder_type: string | null
           tag: string | null
           time: string | null
           title: string
@@ -588,6 +592,10 @@ export type Database = {
           end_time?: string | null
           id?: string
           priority?: string | null
+          reminder_at?: string | null
+          reminder_minutes?: number | null
+          reminder_sent_at?: string | null
+          reminder_type?: string | null
           tag?: string | null
           time?: string | null
           title: string
@@ -606,6 +614,10 @@ export type Database = {
           end_time?: string | null
           id?: string
           priority?: string | null
+          reminder_at?: string | null
+          reminder_minutes?: number | null
+          reminder_sent_at?: string | null
+          reminder_type?: string | null
           tag?: string | null
           time?: string | null
           title?: string
