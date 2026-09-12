@@ -37,7 +37,6 @@ export function FocusView() {
         completedAt: new Date().toISOString(),
       });
     }
-    }
 
     return () => {
       if (intervalRef.current) {
