@@ -140,6 +140,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           endDate: (t as any).end_date || undefined,
           allDay: (t as any).all_day ?? false,
           autoComplete: (t as any).auto_complete ?? false,
+          reminderType: ((t as any).reminder_type as 'start' | 'end' | null) ?? null,
+          reminderMinutes: (t as any).reminder_minutes ?? null,
+          reminderAt: (t as any).reminder_at ?? null,
           completed: t.completed || false,
           completedAt: t.completed_at || undefined,
           priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
@@ -537,6 +540,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       userId: user.id,
       createdAt: new Date().toISOString(),
     };
+    newTask.reminderAt = computeReminderAt({
+      date: newTask.date,
+      time: newTask.time,
+      endTime: newTask.endTime,
+      allDay: newTask.allDay,
+      reminderType: newTask.reminderType,
+      reminderMinutes: newTask.reminderMinutes,
+    });
 
     
     const saved = await saveSucceeded(supabase.from('tasks').insert({
@@ -550,6 +561,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       end_date: newTask.endDate || null,
       all_day: newTask.allDay ?? !newTask.time,
       auto_complete: newTask.autoComplete ?? false,
+      reminder_type: newTask.reminderType ?? null,
+      reminder_minutes: newTask.reminderMinutes ?? null,
+      reminder_at: newTask.reminderAt,
       completed: newTask.completed,
       completed_at: newTask.completedAt,
       priority: newTask.priority,
@@ -569,6 +583,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (updates.completed && !task.completed) {
       updated.completedAt = new Date().toISOString();
     }
+    updated.reminderAt = computeReminderAt({
+      date: updated.date,
+      time: updated.time,
+      endTime: updated.endTime,
+      allDay: updated.allDay,
+      reminderType: updated.reminderType,
+      reminderMinutes: updated.reminderMinutes,
+    });
+    // Re-arm the reminder when the schedule or reminder settings change.
+    const rescheduled = updated.reminderAt !== task.reminderAt;
     
     const saved = await saveSucceeded(supabase.from('tasks').update({
       title: updated.title,
@@ -579,6 +603,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       end_date: updated.endDate || null,
       all_day: updated.allDay ?? !updated.time,
       auto_complete: updated.autoComplete ?? false,
+      reminder_type: updated.reminderType ?? null,
+      reminder_minutes: updated.reminderMinutes ?? null,
+      reminder_at: updated.reminderAt,
+      ...(rescheduled ? { reminder_sent_at: null } : {}),
       completed: updated.completed,
       completed_at: updated.completedAt,
       priority: updated.priority,
@@ -651,6 +679,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         endDate: (t as any).end_date || undefined,
         allDay: (t as any).all_day ?? false,
         autoComplete: (t as any).auto_complete ?? false,
+        reminderType: ((t as any).reminder_type as 'start' | 'end' | null) ?? null,
+        reminderMinutes: (t as any).reminder_minutes ?? null,
+        reminderAt: (t as any).reminder_at ?? null,
         completed: t.completed || false,
         completedAt: t.completed_at || undefined,
         priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
