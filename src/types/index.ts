@@ -26,6 +26,9 @@ export interface Task {
   endDate?: string; // YYYY-MM-DD (optional, for multi-day / timeline items)
   allDay?: boolean;
   autoComplete?: boolean;
+  reminderType?: 'start' | 'end' | null;
+  reminderMinutes?: number | null;
+  reminderAt?: string | null;
   completed: boolean;
 
   priority: 'low' | 'medium' | 'high';
