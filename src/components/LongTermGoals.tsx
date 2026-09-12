@@ -3,13 +3,12 @@ import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { 
   Target, Plus, X, Calendar, Check, Lock, Award, 
-  ChevronDown, ChevronUp, Trash2, Edit3, Sparkles, Bell, BellOff
+  ChevronDown, ChevronUp, Trash2, Edit3, Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, parseISO, addWeeks, isBefore, isAfter, startOfDay, eachWeekOfInterval } from 'date-fns';
 import { Progress } from './ui/progress';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { useNotifications } from '@/hooks/useNotifications';
 
 interface LongTermGoal {
   id: string;
@@ -39,7 +38,6 @@ const CONFETTI_COLORS = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', 
 export function LongTermGoals() {
   const { user, refreshTasks } = useApp();
   const { playCelebration } = useSoundEffects();
-  const { requestPermission, isSupported, permission } = useNotifications(user?.id);
   const [goals, setGoals] = useState<LongTermGoal[]>([]);
   const [updates, setUpdates] = useState<GoalUpdate[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -329,20 +327,6 @@ export function LongTermGoals() {
           <h3 className="font-semibold text-foreground">Long-Term Goals</h3>
         </div>
         <div className="flex items-center gap-2">
-          {isSupported && (
-            <button
-              onClick={requestPermission}
-              className={cn(
-                'p-2 rounded-xl transition-all',
-                permission === 'granted'
-                  ? 'bg-ios-green/20 text-ios-green'
-                  : 'bg-secondary hover:bg-accent text-foreground'
-              )}
-              title={permission === 'granted' ? 'Notifications enabled' : 'Enable notifications'}
-            >
-              {permission === 'granted' ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-            </button>
-          )}
           <button
             onClick={() => setShowForm(!showForm)}
             className="p-2 rounded-xl bg-ios-purple text-white hover:opacity-90 transition-all"

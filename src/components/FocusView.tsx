@@ -36,13 +36,7 @@ export function FocusView() {
         duration,
         completedAt: new Date().toISOString(),
       });
-      // Play notification sound (browser notification)
-      if (Notification.permission === 'granted') {
-        new Notification('Focus Session Complete!', {
-          body: 'Great work! Take a short break.',
-          icon: '/favicon.ico',
-        });
-      }
+    }
     }
 
     return () => {
@@ -51,12 +45,6 @@ export function FocusView() {
       }
     };
   }, [isRunning, timeLeft, duration, selectedTaskId, today, addFocusSession]);
-
-  useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
-  }, []);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

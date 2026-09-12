@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Flame, Pencil, Check, Bell } from 'lucide-react';
+import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
 import { BatteryIndicator } from './BatteryIndicator';
 import { AvatarBadge } from './Profile/AvatarBadge';
 import { ProfileSheet } from './Profile/ProfileSheet';
-import { NotificationDrawer, useNotificationItems } from './NotificationDrawer';
 
 export function MenuBar() {
   const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
@@ -12,8 +11,6 @@ export function MenuBar() {
   const [isEditingFocus, setIsEditingFocus] = useState(false);
   const [focusInput, setFocusInput] = useState(todaysFocus);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const items = useNotificationItems();
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -109,21 +106,6 @@ export function MenuBar() {
           <ThemeIcon className="w-4 h-4" />
         </button>
 
-        {/* Notifications */}
-        <button
-          onClick={() => setNotificationsOpen(true)}
-          className="relative p-1.5 rounded-lg hover:bg-accent transition-colors"
-          title="Notifications"
-          aria-label="Open notifications"
-        >
-          <Bell className="w-4 h-4" />
-          {items.length > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-ios-red text-[9px] font-semibold text-white flex items-center justify-center">
-              {items.length > 99 ? '99+' : items.length}
-            </span>
-          )}
-        </button>
-
         {/* Time */}
         <span className="text-foreground font-medium tabular-nums font-mono text-[11px] sm:text-sm">
           {formatTimeWithSeconds(currentTime)}
@@ -131,7 +113,6 @@ export function MenuBar() {
       </div>
 
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
-      <NotificationDrawer open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
     </div>
   );
 }

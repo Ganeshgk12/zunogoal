@@ -17,13 +17,9 @@ import { AnimatedBackground } from './AnimatedBackground';
 import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
 import { GoalMapView } from './GoalMap/GoalMapView';
-import { useNotifications } from '@/hooks/useNotifications';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme, user } = useApp();
-  
-  // Initialize notifications for the dashboard
-  useNotifications(user?.id);
 
   // Keyboard shortcuts
   useEffect(() => {
