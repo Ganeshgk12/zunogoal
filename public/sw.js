@@ -82,11 +82,13 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body || '',
     icon: '/icons/icon-192x192.png',
-    badge: '/icons/icon-96x96.png',
+    badge: '/icons/badge-monochrome.png',
     tag: payload.tag || 'task-reminder',
     renotify: true,
-    vibrate: [120, 60, 120],
-    requireInteraction: false,
+    vibrate: [200, 100, 200, 100, 200],
+    requireInteraction: true,
+    silent: false,
+    timestamp: Date.now(),
     data: { url: payload.url || '/' },
   };
 
