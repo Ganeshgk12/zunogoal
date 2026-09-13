@@ -48,6 +48,8 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
     setEndTime('');
     setAllDay(true);
     setAutoComplete(false);
+    setReminderType(null);
+    setReminderMinutes(10);
     setIsRecurring(false);
     setRecurringDays(2);
     setShowAddForm(false);
