@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, addDays, isToday, startOfDay, isPast } from 'date-fns';
-import { X, Plus, Check, Trash2, Edit3, Repeat, CalendarClock, Timer } from 'lucide-react';
+import { X, Plus, Check, Trash2, Edit3, Repeat, CalendarClock, Timer, Bell } from 'lucide-react';
+import { REMINDER_OFFSETS, reminderLabel } from '@/lib/reminders';
 import { cn } from '@/lib/utils';
 import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -448,6 +449,64 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
                     <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-card transition-all', autoComplete ? 'left-[18px]' : 'left-0.5')} />
                   </span>
                 </button>
+
+                {/* Reminder */}
+                <div className="p-3 rounded-xl bg-secondary/50 border border-border space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Bell className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium text-foreground">Reminder</span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {([
+                      { value: null, label: 'Off' },
+                      { value: 'start' as const, label: 'Before start' },
+                      { value: 'end' as const, label: 'Before end' },
+                    ]).map((opt) => (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() => setReminderType(opt.value)}
+                        className={cn(
+                          'py-2 rounded-lg text-xs font-medium transition-all border',
+                          reminderType === opt.value
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-card border-border text-foreground hover:bg-accent'
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {reminderType && (
+                    <div className="animate-fade-in">
+                      <label className="block text-[11px] text-muted-foreground mb-1.5">
+                        Notify me
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {REMINDER_OFFSETS.map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setReminderMinutes(m)}
+                            className={cn(
+                              'px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+                              reminderMinutes === m
+                                ? 'bg-primary/15 border-primary text-primary'
+                                : 'bg-card border-border text-foreground hover:bg-accent'
+                            )}
+                          >
+                            {m === 0 ? 'On time' : `${m} min before`}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-2">
+                        {reminderLabel(reminderType, reminderMinutes)} — sent to your phone even when the app is closed.
+                      </p>
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex gap-2 pt-2">
                   <button
