@@ -5,6 +5,7 @@ import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOf
 import { supabase } from '@/integrations/supabase/client';
 import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { toast } from 'sonner';
+import { computeReminderAt } from '@/lib/reminders';
 
 interface AppContextType {
   user: User | null;

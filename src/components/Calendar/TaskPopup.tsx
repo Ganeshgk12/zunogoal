@@ -32,6 +32,8 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
   const [endTime, setEndTime] = useState('');
   const [allDay, setAllDay] = useState(!initialTime);
   const [autoComplete, setAutoComplete] = useState(false);
+  const [reminderType, setReminderType] = useState<'start' | 'end' | null>(null);
+  const [reminderMinutes, setReminderMinutes] = useState(10);
   
   // Recurring task state
   const [isRecurring, setIsRecurring] = useState(false);
