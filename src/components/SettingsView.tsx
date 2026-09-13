@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles } from 'lucide-react';
+import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles, Bell, BellRing } from 'lucide-react';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from './ConfirmDialog';
 import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
@@ -115,6 +116,59 @@ export function SettingsView() {
           <LogOut className="w-5 h-5" />
           Log Out
         </button>
+      </div>
+
+      {/* Push notifications */}
+      <div className="ios-card p-6">
+        <div className="flex items-center gap-3 mb-2">
+          <Bell className="w-5 h-5 text-primary" />
+          <h3 className="font-semibold text-foreground">Task Reminders</h3>
+        </div>
+        <p className="text-sm text-muted-foreground mb-4">
+          Get reminders on this device — they arrive even when the app is closed. Set a reminder
+          time on each task when you create it.
+        </p>
+
+        {push.status === 'unsupported' ? (
+          <p className="text-sm text-muted-foreground">
+            This device or browser does not support reminders. Install the app to your home screen
+            and try again.
+          </p>
+        ) : push.status === 'open-in-new-tab' ? (
+          <p className="text-sm text-ios-orange">
+            Open the app in its own tab or install it to your home screen, then turn reminders on.
+          </p>
+        ) : push.status === 'denied' ? (
+          <p className="text-sm text-destructive">
+            Reminders are blocked for this site. Allow notifications in your browser settings, then
+            reload the page.
+          </p>
+        ) : push.status === 'enabled' ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-sm text-ios-green font-medium">
+              <BellRing className="w-4 h-4" />
+              Reminders are on for this device
+            </div>
+            <button
+              onClick={push.disable}
+              disabled={push.busy}
+              className="w-full py-3 rounded-xl bg-secondary text-foreground font-medium hover:bg-accent transition-all disabled:opacity-50"
+            >
+              Turn off on this device
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={push.enable}
+            disabled={push.busy}
+            className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          >
+            <Bell className="w-5 h-5" />
+            {push.busy ? 'Enabling…' : 'Turn on reminders'}
+          </button>
+        )}
+
+        {push.error && <p className="text-sm text-destructive mt-3">{push.error}</p>}
       </div>
 
 
