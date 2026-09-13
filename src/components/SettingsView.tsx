@@ -16,6 +16,7 @@ export function SettingsView() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const { triggerHaptic } = useHapticFeedback(hapticIntensity);
+  const push = usePushNotifications();
 
   const themes: { id: 'light' | 'dark' | 'system'; label: string; icon: React.ElementType }[] = [
     { id: 'light', label: 'Light', icon: Sun },
