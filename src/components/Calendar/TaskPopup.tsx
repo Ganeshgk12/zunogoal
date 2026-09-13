@@ -70,6 +70,8 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
         endTime: allDay ? undefined : endTime || undefined,
         allDay,
         autoComplete,
+        reminderType,
+        reminderMinutes: reminderType ? reminderMinutes : null,
       });
     } else {
       // Add task for the selected date
@@ -84,6 +86,8 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
         endTime: allDay ? undefined : endTime || undefined,
         allDay,
         autoComplete,
+        reminderType,
+        reminderMinutes: reminderType ? reminderMinutes : null,
       });
 
       // If recurring, add tasks for the next X days
@@ -101,6 +105,8 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
             endTime: allDay ? undefined : endTime || undefined,
             allDay,
             autoComplete,
+            reminderType,
+            reminderMinutes: reminderType ? reminderMinutes : null,
           });
         }
       }
@@ -118,6 +124,8 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
     setEndTime(task.endTime || '');
     setAllDay(task.allDay ?? !task.time);
     setAutoComplete(task.autoComplete ?? false);
+    setReminderType(task.reminderType ?? null);
+    setReminderMinutes(task.reminderMinutes ?? 10);
     setIsRecurring(false);
     setShowAddForm(true);
   };
