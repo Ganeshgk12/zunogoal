@@ -577,7 +577,11 @@ export type Database = {
           tag: string | null
           time: string | null
           title: string
+          tone_audio_url: string | null
+          tone_type: string
           user_id: string
+          voice_gender: string | null
+          voice_message: string | null
         }
         Insert: {
           all_day?: boolean
@@ -599,7 +603,11 @@ export type Database = {
           tag?: string | null
           time?: string | null
           title: string
+          tone_audio_url?: string | null
+          tone_type?: string
           user_id: string
+          voice_gender?: string | null
+          voice_message?: string | null
         }
         Update: {
           all_day?: boolean
@@ -621,7 +629,11 @@ export type Database = {
           tag?: string | null
           time?: string | null
           title?: string
+          tone_audio_url?: string | null
+          tone_type?: string
           user_id?: string
+          voice_gender?: string | null
+          voice_message?: string | null
         }
         Relationships: [
           {
