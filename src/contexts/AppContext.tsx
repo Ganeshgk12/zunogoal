@@ -527,6 +527,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
   };
 
+  /**
+   * Generates (or regenerates) the spoken assistant tone for a task and stores
+   * the resulting audio file reference on the task.
+   */
+  const ensureToneAudio = async (
+    taskId: string,
+    message: string,
+    gender: 'male' | 'female',
+  ) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-reminder-tone', {
+        body: { taskId, message, gender },
+      });
+      if (error || !data?.path) {
+        console.error('Voice tone generation failed:', error);
+        toast.error('Could not create the voice reminder. The standard alert will be used.');
+        return;
+      }
+      await supabase.from('tasks').update({ tone_audio_url: data.path } as any).eq('id', taskId);
+      setTasks(prev => prev.map(t => (t.id === taskId ? { ...t, toneAudioUrl: data.path } : t)));
+    } catch (err) {
+      console.error('Voice tone generation error:', err);
+    }
+  };
+
   const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
     if (!user) return;
 
