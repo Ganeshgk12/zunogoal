@@ -29,6 +29,10 @@ export interface Task {
   reminderType?: 'start' | 'end' | null;
   reminderMinutes?: number | null;
   reminderAt?: string | null;
+  toneType?: 'default' | 'voice';
+  voiceMessage?: string | null;
+  voiceGender?: 'male' | 'female' | null;
+  toneAudioUrl?: string | null;
   completed: boolean;
 
   priority: 'low' | 'medium' | 'high';

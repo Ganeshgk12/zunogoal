@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, addDays, isToday, startOfDay, isPast } from 'date-fns';
-import { X, Plus, Check, Trash2, Edit3, Repeat, CalendarClock, Timer, Bell } from 'lucide-react';
+import { X, Plus, Check, Trash2, Edit3, Repeat, CalendarClock, Timer, Bell, Volume2 } from 'lucide-react';
 import { REMINDER_OFFSETS, reminderLabel } from '@/lib/reminders';
 import { cn } from '@/lib/utils';
 import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
@@ -35,6 +35,9 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
   const [autoComplete, setAutoComplete] = useState(false);
   const [reminderType, setReminderType] = useState<'start' | 'end' | null>(null);
   const [reminderMinutes, setReminderMinutes] = useState(10);
+  const [toneType, setToneType] = useState<'default' | 'voice'>('default');
+  const [voiceMessage, setVoiceMessage] = useState('');
+  const [voiceGender, setVoiceGender] = useState<'male' | 'female'>('female');
   
   // Recurring task state
   const [isRecurring, setIsRecurring] = useState(false);
@@ -51,6 +54,9 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
     setAutoComplete(false);
     setReminderType(null);
     setReminderMinutes(10);
+    setToneType('default');
+    setVoiceMessage('');
+    setVoiceGender('female');
     setIsRecurring(false);
     setRecurringDays(2);
     setShowAddForm(false);
@@ -504,9 +510,76 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
                       <p className="text-[11px] text-muted-foreground mt-2">
                         {reminderLabel(reminderType, reminderMinutes)} — sent to your phone even when the app is closed.
                       </p>
+
+                      {/* Notification tone */}
+                      <div className="mt-3 pt-3 border-t border-border space-y-3">
+                        <div className="flex items-center gap-2">
+                          <Volume2 className="w-4 h-4 text-ios-purple" />
+                          <span className="text-sm font-medium text-foreground">Notification tone</span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          {([
+                            { value: 'default' as const, label: 'Standard alert' },
+                            { value: 'voice' as const, label: 'Voice assistant' },
+                          ]).map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => setToneType(opt.value)}
+                              className={cn(
+                                'py-2 rounded-lg text-xs font-medium transition-all border',
+                                toneType === opt.value
+                                  ? 'bg-primary text-primary-foreground border-primary'
+                                  : 'bg-card border-border text-foreground hover:bg-accent'
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {toneType === 'voice' && (
+                          <div className="space-y-2 animate-fade-in">
+                            <input
+                              type="text"
+                              value={voiceMessage}
+                              onChange={(e) => setVoiceMessage(e.target.value)}
+                              maxLength={300}
+                              placeholder={`e.g. It's Coding Time`}
+                              className="w-full px-3 py-2 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                            />
+                            <div className="grid grid-cols-2 gap-2">
+                              {([
+                                { value: 'female' as const, label: 'Female voice' },
+                                { value: 'male' as const, label: 'Male voice' },
+                              ]).map((opt) => (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => setVoiceGender(opt.value)}
+                                  className={cn(
+                                    'py-2 rounded-lg text-xs font-medium transition-all border',
+                                    voiceGender === opt.value
+                                      ? 'bg-primary/15 border-primary text-primary'
+                                      : 'bg-card border-border text-foreground hover:bg-accent'
+                                  )}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                              Your message is spoken aloud by an assistant voice when the reminder arrives.
+                              Leave it empty to speak the task title.
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
+
 
                 <div className="flex gap-2 pt-2">
                   <button

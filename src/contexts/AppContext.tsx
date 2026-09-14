@@ -144,6 +144,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           reminderType: ((t as any).reminder_type as 'start' | 'end' | null) ?? null,
           reminderMinutes: (t as any).reminder_minutes ?? null,
           reminderAt: (t as any).reminder_at ?? null,
+          toneType: (((t as any).tone_type as 'default' | 'voice') ?? 'default'),
+          voiceMessage: (t as any).voice_message ?? null,
+          voiceGender: ((t as any).voice_gender as 'male' | 'female' | null) ?? null,
+          toneAudioUrl: (t as any).tone_audio_url ?? null,
           completed: t.completed || false,
           completedAt: t.completed_at || undefined,
           priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
@@ -523,6 +527,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
   };
 
+  /**
+   * Generates (or regenerates) the spoken assistant tone for a task and stores
+   * the resulting audio file reference on the task.
+   */
+  const ensureToneAudio = async (
+    taskId: string,
+    message: string,
+    gender: 'male' | 'female',
+  ) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-reminder-tone', {
+        body: { taskId, message, gender },
+      });
+      if (error || !data?.path) {
+        console.error('Voice tone generation failed:', error);
+        toast.error('Could not create the voice reminder. The standard alert will be used.');
+        return;
+      }
+      await supabase.from('tasks').update({ tone_audio_url: data.path } as any).eq('id', taskId);
+      setTasks(prev => prev.map(t => (t.id === taskId ? { ...t, toneAudioUrl: data.path } : t)));
+    } catch (err) {
+      console.error('Voice tone generation error:', err);
+    }
+  };
+
   const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
     if (!user) return;
 
@@ -565,6 +594,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reminder_type: newTask.reminderType ?? null,
       reminder_minutes: newTask.reminderMinutes ?? null,
       reminder_at: newTask.reminderAt,
+      tone_type: newTask.toneType ?? 'default',
+      voice_message: newTask.toneType === 'voice' ? (newTask.voiceMessage || newTask.title) : null,
+      voice_gender: newTask.toneType === 'voice' ? (newTask.voiceGender ?? 'female') : null,
       completed: newTask.completed,
       completed_at: newTask.completedAt,
       priority: newTask.priority,
@@ -574,6 +606,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!saved) return;
     
     setTasks(prev => [...prev, newTask]);
+
+    if (newTask.toneType === 'voice') {
+      void ensureToneAudio(newTask.id, newTask.voiceMessage || newTask.title, newTask.voiceGender ?? 'female');
+    }
   };
 
   const updateTask = async (id: string, updates: Partial<Task>) => {
@@ -607,6 +643,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reminder_type: updated.reminderType ?? null,
       reminder_minutes: updated.reminderMinutes ?? null,
       reminder_at: updated.reminderAt,
+      tone_type: updated.toneType ?? 'default',
+      voice_message: updated.toneType === 'voice' ? (updated.voiceMessage || updated.title) : null,
+      voice_gender: updated.toneType === 'voice' ? (updated.voiceGender ?? 'female') : null,
       ...(rescheduled ? { reminder_sent_at: null } : {}),
       completed: updated.completed,
       completed_at: updated.completedAt,
@@ -617,6 +656,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!saved) return;
     
     setTasks(prev => prev.map(t => t.id === id ? updated : t));
+
+    const voiceChanged =
+      updated.toneType === 'voice' &&
+      (task.toneType !== 'voice' ||
+        !updated.toneAudioUrl ||
+        (updated.voiceMessage || updated.title) !== (task.voiceMessage || task.title) ||
+        updated.voiceGender !== task.voiceGender);
+    if (voiceChanged) {
+      void ensureToneAudio(id, updated.voiceMessage || updated.title, updated.voiceGender ?? 'female');
+    }
   };
 
   // Auto-complete engine: tasks flagged with autoComplete are marked done
@@ -683,6 +732,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         reminderType: ((t as any).reminder_type as 'start' | 'end' | null) ?? null,
         reminderMinutes: (t as any).reminder_minutes ?? null,
         reminderAt: (t as any).reminder_at ?? null,
+        toneType: (((t as any).tone_type as 'default' | 'voice') ?? 'default'),
+        voiceMessage: (t as any).voice_message ?? null,
+        voiceGender: ((t as any).voice_gender as 'male' | 'female' | null) ?? null,
+        toneAudioUrl: (t as any).tone_audio_url ?? null,
         completed: t.completed || false,
         completedAt: t.completed_at || undefined,
         priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
