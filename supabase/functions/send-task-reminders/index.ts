@@ -39,7 +39,9 @@ Deno.serve(async (req) => {
 
   const { data: tasks, error } = await supabase
     .from('tasks')
-    .select('id, user_id, title, time, end_time, reminder_type, reminder_minutes, reminder_at')
+    .select(
+      'id, user_id, title, time, end_time, reminder_type, reminder_minutes, reminder_at, tone_type, voice_message, tone_audio_url',
+    )
     .not('reminder_at', 'is', null)
     .is('reminder_sent_at', null)
     .eq('completed', false)
@@ -59,11 +61,26 @@ Deno.serve(async (req) => {
       .select('id, endpoint, p256dh, auth')
       .eq('user_id', task.user_id);
 
+    let audioUrl: string | null = null;
+    if (task.tone_type === 'voice' && task.tone_audio_url) {
+      const { data: signed, error: signError } = await supabase.storage
+        .from('reminder-tones')
+        .createSignedUrl(task.tone_audio_url, 2 * 60 * 60);
+      if (signError) {
+        console.error(`Signing tone failed for task ${task.id}:`, signError.message);
+      }
+      audioUrl = signed?.signedUrl ?? null;
+    }
+
+    const spoken = task.tone_type === 'voice' ? (task.voice_message as string | null) : null;
+
     const payload = JSON.stringify({
       title: task.title,
-      body: formatBody(task),
+      body: spoken || formatBody(task),
       tag: `task-${task.id}`,
-      url: '/',
+      url: audioUrl ? `/?tone=${encodeURIComponent(audioUrl)}` : '/',
+      audioUrl,
+      spoken,
     });
 
     for (const sub of subs ?? []) {

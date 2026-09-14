@@ -89,10 +89,25 @@ self.addEventListener('push', (event) => {
     requireInteraction: true,
     silent: false,
     timestamp: Date.now(),
-    data: { url: payload.url || '/' },
+    data: { url: payload.url || '/', audioUrl: payload.audioUrl || null },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    (async () => {
+      await self.registration.showNotification(title, options);
+
+      // If the app is open anywhere, ask it to speak the custom reminder tone.
+      if (payload.audioUrl) {
+        const clientList = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+        for (const client of clientList) {
+          client.postMessage({ type: 'play-reminder-tone', url: payload.audioUrl });
+        }
+      }
+    })(),
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {
