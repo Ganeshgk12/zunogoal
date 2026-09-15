@@ -79,6 +79,9 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
         autoComplete,
         reminderType,
         reminderMinutes: reminderType ? reminderMinutes : null,
+        toneType: reminderType ? toneType : 'default',
+        voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
+        voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
     } else {
       // Add task for the selected date
@@ -95,6 +98,9 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
         autoComplete,
         reminderType,
         reminderMinutes: reminderType ? reminderMinutes : null,
+        toneType: reminderType ? toneType : 'default',
+        voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
+        voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
 
       // If recurring, add tasks for the next X days
@@ -114,6 +120,9 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
             autoComplete,
             reminderType,
             reminderMinutes: reminderType ? reminderMinutes : null,
+            toneType: reminderType ? toneType : 'default',
+            voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
+            voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
           });
         }
       }
@@ -133,6 +142,9 @@ export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
     setAutoComplete(task.autoComplete ?? false);
     setReminderType(task.reminderType ?? null);
     setReminderMinutes(task.reminderMinutes ?? 10);
+    setToneType(task.toneType ?? 'default');
+    setVoiceMessage(task.voiceMessage ?? '');
+    setVoiceGender(task.voiceGender ?? 'female');
     setIsRecurring(false);
     setShowAddForm(true);
   };
