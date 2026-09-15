@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { MenuBar } from './MenuBar';
-import { Dock } from './Dock';
+import { SideNav } from './SideNav';
 import { CalendarView } from './Calendar/CalendarView';
 import { TimelineView } from './TimelineView';
 import { TasksView } from './TasksView';
@@ -123,14 +123,14 @@ export function Dashboard() {
       <AnimatedBackground />
       <MenuBar />
       
-      {/* Main content area */}
-      <main className="h-full pt-10 pb-24 px-3 sm:px-5 lg:px-8 overflow-y-auto">
+      {/* Main content area — padded left for the icon strip */}
+      <main className="h-full pt-10 pb-6 pl-16 pr-3 sm:pl-[4.5rem] sm:pr-5 lg:pr-8 overflow-y-auto">
         <div className="w-full py-6">
           {renderView()}
         </div>
       </main>
 
-      <Dock />
+      <SideNav />
       <CelebrationPopup />
     </div>
   );
