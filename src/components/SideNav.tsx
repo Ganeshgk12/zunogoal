@@ -48,13 +48,13 @@ export function SideNav() {
               aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'group h-12 min-w-12 shrink-0 rounded-xl px-3 text-muted-foreground transition-all duration-200 sm:h-13 sm:min-w-14 lg:h-14 lg:min-w-0 lg:px-3.5',
+                'group h-12 min-w-12 shrink-0 rounded-xl px-3 text-muted-foreground transition-all duration-200 [&_svg]:size-6 sm:h-[3.25rem] sm:min-w-14 sm:[&_svg]:size-[1.65rem] lg:h-14 lg:min-w-0 lg:px-3.5',
                 isActive
                   ? 'bg-primary text-primary-foreground shadow-md hover:bg-primary/90 hover:text-primary-foreground'
                   : 'hover:bg-accent/80 hover:text-foreground'
               )}
             >
-              <item.Glyph className="h-6 w-6 shrink-0 sm:h-[1.65rem] sm:w-[1.65rem]" />
+              <item.Glyph className="shrink-0" />
               <span className="hidden text-xs font-semibold lg:inline">{item.label}</span>
             </Button>
           );
