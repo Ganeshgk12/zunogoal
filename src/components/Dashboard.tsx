@@ -123,8 +123,8 @@ export function Dashboard() {
       <AnimatedBackground />
       <MenuBar />
       
-      {/* Main content area — padded left for the icon strip */}
-      <main className="h-full pt-10 pb-6 pl-16 pr-3 sm:pl-[4.5rem] sm:pr-5 lg:pr-8 overflow-y-auto">
+      {/* Main content area — bottom space keeps content clear of the floating dock */}
+      <main className="h-full overflow-y-auto px-3 pb-28 pt-10 sm:px-5 sm:pb-32 lg:px-8">
         <div className="w-full py-6">
           {renderView()}
         </div>
