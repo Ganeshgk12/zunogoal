@@ -7,13 +7,16 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { toast } from 'sonner';
+import { buildReportHtml } from '@/lib/exportReport';
 
 export function SettingsView() {
   const { 
     user, theme, setTheme, logout, tasks, notes, focusSessions, badges, dailyGoals, streakData,
+    habits, habitCompletions,
     visualTheme, setVisualTheme, hapticIntensity, setHapticIntensity
   } = useApp();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const { triggerHaptic } = useHapticFeedback(hapticIntensity);
   const push = usePushNotifications();
