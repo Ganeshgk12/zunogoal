@@ -288,10 +288,11 @@ export function SettingsView() {
         <div className="space-y-3">
           <button
             onClick={handleExport}
-            className="w-full py-3 rounded-xl bg-ios-blue/10 text-ios-blue font-medium hover:bg-ios-blue/20 transition-all flex items-center justify-center gap-2"
+            disabled={exporting}
+            className="w-full py-3 rounded-xl bg-ios-blue/10 text-ios-blue font-medium hover:bg-ios-blue/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Download className="w-5 h-5" />
-            Export Data
+            {exporting ? 'Preparing report…' : 'Export Progress Report'}
           </button>
 
           <label className="w-full py-3 rounded-xl bg-secondary text-foreground font-medium hover:bg-accent transition-all flex items-center justify-center gap-2 cursor-pointer">
