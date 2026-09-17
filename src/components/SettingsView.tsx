@@ -7,13 +7,16 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { toast } from 'sonner';
+import { buildReportHtml } from '@/lib/exportReport';
 
 export function SettingsView() {
   const { 
     user, theme, setTheme, logout, tasks, notes, focusSessions, badges, dailyGoals, streakData,
+    habits, habitCompletions,
     visualTheme, setVisualTheme, hapticIntensity, setHapticIntensity
   } = useApp();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const { triggerHaptic } = useHapticFeedback(hapticIntensity);
   const push = usePushNotifications();
@@ -24,25 +27,35 @@ export function SettingsView() {
     { id: 'system', label: 'System', icon: Monitor },
   ];
 
-  const handleExport = () => {
-    const data = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      user,
-      tasks: tasks.filter(t => t.userId === user?.id),
-      notes: notes.filter(n => n.userId === user?.id),
-      focusSessions: focusSessions.filter(f => f.userId === user?.id),
-      badges: badges.filter(b => b.userId === user?.id),
-      dailyGoals: dailyGoals.filter(g => g.userId === user?.id),
-    };
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const html = await buildReportHtml({
+        user,
+        tasks,
+        habits,
+        habitCompletions,
+        dailyGoals,
+        notes,
+        focusSessions,
+        badges,
+        streakData,
+      });
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `productivity-backup-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `progress-report-${new Date().toISOString().split('T')[0]}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Your progress report is ready');
+    } catch {
+      toast.error('Could not create the report. Please try again.');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -275,10 +288,11 @@ export function SettingsView() {
         <div className="space-y-3">
           <button
             onClick={handleExport}
-            className="w-full py-3 rounded-xl bg-ios-blue/10 text-ios-blue font-medium hover:bg-ios-blue/20 transition-all flex items-center justify-center gap-2"
+            disabled={exporting}
+            className="w-full py-3 rounded-xl bg-ios-blue/10 text-ios-blue font-medium hover:bg-ios-blue/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Download className="w-5 h-5" />
-            Export Data
+            {exporting ? 'Preparing report…' : 'Export Progress Report'}
           </button>
 
           <label className="w-full py-3 rounded-xl bg-secondary text-foreground font-medium hover:bg-accent transition-all flex items-center justify-center gap-2 cursor-pointer">
