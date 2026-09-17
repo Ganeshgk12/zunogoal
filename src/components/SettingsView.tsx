@@ -24,25 +24,35 @@ export function SettingsView() {
     { id: 'system', label: 'System', icon: Monitor },
   ];
 
-  const handleExport = () => {
-    const data = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      user,
-      tasks: tasks.filter(t => t.userId === user?.id),
-      notes: notes.filter(n => n.userId === user?.id),
-      focusSessions: focusSessions.filter(f => f.userId === user?.id),
-      badges: badges.filter(b => b.userId === user?.id),
-      dailyGoals: dailyGoals.filter(g => g.userId === user?.id),
-    };
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const html = await buildReportHtml({
+        user,
+        tasks,
+        habits,
+        habitCompletions,
+        dailyGoals,
+        notes,
+        focusSessions,
+        badges,
+        streakData,
+      });
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `productivity-backup-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `progress-report-${new Date().toISOString().split('T')[0]}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Your progress report is ready');
+    } catch {
+      toast.error('Could not create the report. Please try again.');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
