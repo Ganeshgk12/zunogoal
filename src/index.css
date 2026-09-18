@@ -344,7 +344,18 @@
   }
 
   .theme-mono .wallpaper {
-    background: hsl(var(--background));
+    background-color: hsl(var(--background));
+    background-image:
+      linear-gradient(to right, hsl(var(--foreground) / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+    background-position: -1px -1px;
+  }
+
+  .dark.theme-mono .wallpaper {
+    background-image:
+      linear-gradient(to right, hsl(var(--foreground) / 0.075) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.075) 1px, transparent 1px);
   }
 
 
