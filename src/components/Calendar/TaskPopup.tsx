@@ -10,34 +10,35 @@ import { ConfirmDialog } from '../ConfirmDialog';
 interface TaskPopupProps {
   date: Date;
   initialTime?: string;
+  initialTask?: Task | null;
   onClose: () => void;
 }
 
-export function TaskPopup({ date, initialTime, onClose }: TaskPopupProps) {
+export function TaskPopup({ date, initialTime, initialTask = null, onClose }: TaskPopupProps) {
   const { getTasksForDate, addTask, updateTask, deleteTask } = useApp();
   const dateStr = format(date, 'yyyy-MM-dd');
   const tasks = getTasksForDate(dateStr);
   
-  const [showAddForm, setShowAddForm] = useState(Boolean(initialTime));
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [showAddForm, setShowAddForm] = useState(Boolean(initialTime || initialTask));
+  const [editingTask, setEditingTask] = useState<Task | null>(initialTask);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
   const [newDate, setNewDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   
   // Form state
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
-  const [tag, setTag] = useState('');
-  const [time, setTime] = useState(initialTime || '');
-  const [endTime, setEndTime] = useState('');
-  const [allDay, setAllDay] = useState(!initialTime);
-  const [autoComplete, setAutoComplete] = useState(false);
-  const [reminderType, setReminderType] = useState<'start' | 'end' | null>(null);
-  const [reminderMinutes, setReminderMinutes] = useState(10);
-  const [toneType, setToneType] = useState<'default' | 'voice'>('default');
-  const [voiceMessage, setVoiceMessage] = useState('');
-  const [voiceGender, setVoiceGender] = useState<'male' | 'female'>('female');
+  const [title, setTitle] = useState(initialTask?.title ?? '');
+  const [description, setDescription] = useState(initialTask?.description ?? '');
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>(initialTask?.priority ?? 'medium');
+  const [tag, setTag] = useState(initialTask?.tag ?? '');
+  const [time, setTime] = useState(initialTask?.time ?? initialTime ?? '');
+  const [endTime, setEndTime] = useState(initialTask?.endTime ?? '');
+  const [allDay, setAllDay] = useState(initialTask?.allDay ?? (initialTask ? !initialTask.time : !initialTime));
+  const [autoComplete, setAutoComplete] = useState(initialTask?.autoComplete ?? false);
+  const [reminderType, setReminderType] = useState<'start' | 'end' | null>(initialTask?.reminderType ?? null);
+  const [reminderMinutes, setReminderMinutes] = useState(initialTask?.reminderMinutes ?? 10);
+  const [toneType, setToneType] = useState<'default' | 'voice'>(initialTask?.toneType ?? 'default');
+  const [voiceMessage, setVoiceMessage] = useState(initialTask?.voiceMessage ?? '');
+  const [voiceGender, setVoiceGender] = useState<'male' | 'female'>(initialTask?.voiceGender ?? 'female');
   
   // Recurring task state
   const [isRecurring, setIsRecurring] = useState(false);

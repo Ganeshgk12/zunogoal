@@ -13,6 +13,8 @@ import { TaskPopup } from './TaskPopup';
 import { CalendarHeader, type CalendarMode } from './CalendarHeader';
 import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
+import { MobileCalendar } from './MobileCalendar';
+import type { Task } from '@/types';
 
 export function CalendarView() {
   const { selectedDate, setSelectedDate } = useApp();
@@ -20,6 +22,7 @@ export function CalendarView() {
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [popupDate, setPopupDate] = useState<Date | null>(null);
   const [popupTime, setPopupTime] = useState<string | undefined>(undefined);
+  const [popupTask, setPopupTask] = useState<Task | null>(null);
 
   const today = new Date();
 
@@ -53,14 +56,26 @@ export function CalendarView() {
 
   const openPopup = (date: Date, time?: string) => {
     setSelectedDate(date);
+    setPopupTask(null);
     setPopupDate(date);
     setPopupTime(time || undefined);
   };
 
+  const openTask = (task: Task, date: Date) => {
+    setSelectedDate(date);
+    setPopupTime(undefined);
+    setPopupTask(task);
+    setPopupDate(date);
+  };
+
   return (
     <div className="w-full">
-      {/* Calendar */}
-      <section className="ios-card p-4 sm:p-5 space-y-4 animate-fade-in">
+      <div className="md:hidden">
+        <MobileCalendar onAddTask={(date) => openPopup(date)} onEditTask={openTask} />
+      </div>
+
+      {/* Tablet and desktop calendar */}
+      <section className="ios-card hidden p-4 sm:p-5 md:block space-y-4 animate-fade-in">
         <CalendarHeader
           mode={mode}
           onModeChange={setMode}
@@ -111,9 +126,11 @@ export function CalendarView() {
         <TaskPopup
           date={popupDate}
           initialTime={popupTime}
+          initialTask={popupTask}
           onClose={() => {
             setPopupDate(null);
             setPopupTime(undefined);
+            setPopupTask(null);
           }}
         />
       )}
