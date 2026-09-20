@@ -52,7 +52,7 @@ export function SideNav() {
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           compact
-            ? 'h-16 min-w-0 flex-col gap-1 rounded-xl px-1 text-[10px]'
+            ? 'h-14 min-w-0 flex-col gap-0.5 rounded-xl px-1 pt-1 text-[10px] [&_svg]:size-5'
             : 'h-12 min-w-12 shrink-0 rounded-xl px-3 text-muted-foreground transition-all duration-200 [&_svg]:size-6 md:h-[3.25rem] md:min-w-14 md:[&_svg]:size-[1.65rem] lg:h-14 lg:min-w-0 lg:px-3.5',
           isActive
             ? 'bg-primary text-primary-foreground shadow-md hover:bg-primary/90 hover:text-primary-foreground'
@@ -70,7 +70,7 @@ export function SideNav() {
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-2 top-11 z-40 mx-auto rounded-2xl border border-border/70 bg-card/90 p-1.5 shadow-xl backdrop-blur-xl md:w-fit"
+      className="fixed inset-x-2 top-11 z-40 mx-auto rounded-2xl border border-border/70 bg-card/90 p-1 shadow-xl backdrop-blur-xl md:w-fit"
     >
       <div className="grid grid-cols-6 gap-1 md:hidden">
         {navItems.slice(0, 5).map((item) => navButton(item, true))}
@@ -81,7 +81,7 @@ export function SideNav() {
               variant="ghost"
               aria-label="Show more navigation options"
               aria-expanded={moreOpen}
-              className="h-16 min-w-0 flex-col gap-1 rounded-xl px-1 text-[10px] text-muted-foreground"
+              className="h-14 min-w-0 flex-col gap-0.5 rounded-xl px-1 pt-1 text-[10px] text-muted-foreground [&_svg]:size-5"
             >
               <Ellipsis className="size-6" />
               <span>More</span>
