@@ -1,11 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, isToday, isTomorrow, isPast, parseISO, startOfDay, isSameDay } from 'date-fns';
-import { Check, Plus, Trash2, Calendar, LayoutTemplate, CalendarClock, ArrowUpDown, CheckSquare, Square, X } from 'lucide-react';
+import { Check, Plus, Trash2, Calendar, CalendarClock, ArrowUpDown, CheckSquare, Square, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from './ConfirmDialog';
-import { MonthlyPlanTemplates } from './MonthlyPlanTemplates';
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import {
   DropdownMenu,
@@ -26,7 +25,6 @@ export function TasksView() {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleteAllConfirm, setDeleteAllConfirm] = useState(false);
   const [deleteSelectedConfirm, setDeleteSelectedConfirm] = useState(false);
-  const [showTemplates, setShowTemplates] = useState(false);
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
   const [newDate, setNewDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [currentPage, setCurrentPage] = useState(1);
@@ -274,13 +272,6 @@ export function TasksView() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <button
-                onClick={() => setShowTemplates(true)}
-                className="p-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-all"
-                title="Monthly Plan Templates"
-              >
-                <LayoutTemplate className="w-5 h-5" />
-              </button>
               <button
                 onClick={() => setShowAddForm(true)}
                 className="p-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all"
@@ -568,9 +559,6 @@ export function TasksView() {
         />
       )}
 
-      {showTemplates && (
-        <MonthlyPlanTemplates onClose={() => setShowTemplates(false)} />
-      )}
 
       {/* Reschedule dialog */}
       {rescheduleTask && (
