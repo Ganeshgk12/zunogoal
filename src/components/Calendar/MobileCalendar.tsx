@@ -25,6 +25,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
+import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
 
 const WEEK_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const LONG_PRESS_MS = 550;
@@ -47,6 +48,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const longPressedRef = useRef(false);
+  const status = getCalendarDayStatus(day, tasks);
 
   const cancelLongPress = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -88,7 +90,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
         }
         onTap(day);
       }}
-      aria-label={`${format(day, 'MMMM d')}${tasks.length ? `, ${tasks.length} tasks` : ''}`}
+      aria-label={`${format(day, 'MMMM d')}${tasks.length ? `, ${tasks.length} tasks` : ''}${status === 'complete' ? ', all completed' : status === 'missed' ? ', unfinished' : status === 'ongoing' ? ', in progress' : ''}`}
       className={cn(
         'relative flex h-12 min-w-0 touch-manipulation select-none flex-col items-center justify-center rounded-xl transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -105,6 +107,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
       >
         {format(day, 'd')}
       </span>
+      <CalendarDayStatusMarker status={status} className="absolute right-0.5 top-0.5" />
       <span className="absolute bottom-1 flex h-1.5 max-w-7 items-center gap-0.5 overflow-hidden">
         {tasks.slice(0, 3).map((task) => (
           <span
