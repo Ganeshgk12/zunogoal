@@ -5,6 +5,7 @@ import { SideNav } from './SideNav';
 import { CalendarView } from './Calendar/CalendarView';
 import { TimelineView } from './TimelineView';
 import { TasksView } from './TasksView';
+import { TemplatesView } from './TemplatesView';
 import { FocusView } from './FocusView';
 import { NotesView } from './NotesView';
 import { StatsView } from './StatsView';
@@ -74,6 +75,8 @@ export function Dashboard() {
         return <TimelineView />;
       case 'tasks':
         return <TasksView />;
+      case 'templates':
+        return <TemplatesView />;
       case 'habits':
         return (
           <div className="w-full space-y-6">
