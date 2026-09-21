@@ -322,7 +322,7 @@ export function TemplatesView() {
             Use plan
           </Button>
           <Button
-            size="sm" variant="secondary" className="rounded-xl"
+            size="sm" variant="secondary" className="flex-1 rounded-xl"
             aria-label="View progress"
             onClick={() => setScreen({ name: 'progress', template })}
           >
