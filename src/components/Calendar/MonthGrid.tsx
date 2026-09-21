@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useApp } from '@/contexts/AppContext';
 import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
+import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
 
 const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MAX_VISIBLE = 3;
@@ -59,6 +60,7 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
           const isCurrentMonth = isSameMonth(day, month);
           const isSelected = isSameDay(day, selectedDate);
           const dayIsToday = isToday(day);
+          const status = getCalendarDayStatus(day, dayTasks);
 
           return (
             <button
@@ -84,11 +86,14 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                 >
                   {format(day, 'd')}
                 </span>
-                {dayTasks.length > 0 && (
-                  <span className="text-[9px] font-medium text-muted-foreground pr-0.5">
-                    {dayTasks.length}
-                  </span>
-                )}
+                <span className="flex items-center gap-1 pr-0.5">
+                  {dayTasks.length > 0 && (
+                    <span className="text-[9px] font-medium text-muted-foreground">
+                      {dayTasks.length}
+                    </span>
+                  )}
+                  <CalendarDayStatusMarker status={status} />
+                </span>
               </div>
 
               <div className="flex flex-col gap-1 w-full overflow-hidden">

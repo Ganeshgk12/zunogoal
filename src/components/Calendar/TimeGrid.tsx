@@ -14,6 +14,7 @@ import {
   layoutTimedTasks,
   formatTimeLabel,
 } from './calendarUtils';
+import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
 
 interface Props {
   days: Date[];
@@ -60,27 +61,32 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
           {/* Day headers */}
           <div className="grid border-b border-border bg-muted/60" style={{ gridTemplateColumns: gridCols }}>
             <div className="py-3" />
-            {days.map((d) => (
-              <button
-                key={d.toISOString()}
-                onClick={() => onSelectDay?.(d)}
-                className="py-3 flex flex-col items-center gap-1 border-l border-border hover:bg-accent/60 transition-colors"
-              >
-                <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
-                  {format(d, 'EEE')}
-                </span>
-                <span
-                  className={cn(
-                    'text-sm font-semibold w-8 h-8 flex items-center justify-center rounded-full',
-                    isToday(d)
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-foreground'
-                  )}
+            {days.map((d) => {
+              const dayTasks = byDay.get(format(d, 'yyyy-MM-dd')) || [];
+              const status = getCalendarDayStatus(d, dayTasks);
+              return (
+                <button
+                  key={d.toISOString()}
+                  onClick={() => onSelectDay?.(d)}
+                  className="relative flex flex-col items-center gap-1 border-l border-border py-3 transition-colors hover:bg-accent/60"
                 >
-                  {format(d, 'd')}
-                </span>
-              </button>
-            ))}
+                  <CalendarDayStatusMarker status={status} className="absolute right-1.5 top-1.5" />
+                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
+                    {format(d, 'EEE')}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-sm font-semibold w-8 h-8 flex items-center justify-center rounded-full',
+                      isToday(d)
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-foreground'
+                    )}
+                  >
+                    {format(d, 'd')}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* All-day row */}
