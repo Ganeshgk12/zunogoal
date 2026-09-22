@@ -102,6 +102,7 @@ function CalendarViewInner() {
 
   return (
     <div className="w-full">
+      <ClipboardBanner />
       <div className="md:hidden">
         <MobileCalendar onAddTask={(date) => openPopup(date)} onEditTask={openTask} />
       </div>
