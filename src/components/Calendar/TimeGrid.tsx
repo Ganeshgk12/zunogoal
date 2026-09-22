@@ -203,9 +203,19 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                       return (
                         <button
                           key={task.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData(TASK_DRAG_TYPE, task.id);
+                            e.dataTransfer.setData('text/plain', task.id);
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            copyTask(task);
+                          }}
                           onClick={() => onSelectTask?.(task)}
                           className={cn(
-                            'absolute rounded-xl px-2 py-1 overflow-hidden border text-left shadow-sm transition-transform hover:scale-[1.01]',
+                            'group/event absolute rounded-xl px-2 py-1 overflow-hidden border text-left shadow-sm transition-transform hover:scale-[1.01] cursor-grab active:cursor-grabbing',
                             task.completed && 'opacity-60'
                           )}
                           style={{
