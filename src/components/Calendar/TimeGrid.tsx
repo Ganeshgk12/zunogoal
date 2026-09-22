@@ -3,7 +3,8 @@ import { format, isSameDay, isToday } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useApp } from '@/contexts/AppContext';
 import type { Task } from '@/types';
-import { Check, Clock } from 'lucide-react';
+import { Check, Clock, Copy } from 'lucide-react';
+import { TASK_DRAG_TYPE, useTaskClipboard } from './taskClipboard';
 import {
   HOURS,
   SLOT_HEIGHT,
