@@ -227,8 +227,21 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                             borderColor: `${color}59`,
                             borderLeft: `3px solid ${color}`,
                           }}
-                          title={`${task.title} — ${formatTimeLabel(task.time)}`}
+                          title={`${task.title} — ${formatTimeLabel(task.time)} · drag to move, right-click to copy`}
                         >
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            aria-label={`Copy ${task.title}`}
+                            title="Copy task"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyTask(task);
+                            }}
+                            className="absolute right-1 top-1 hidden rounded-md bg-background/80 p-1 text-muted-foreground shadow-sm hover:text-foreground group-hover/event:block"
+                          >
+                            <Copy className="h-3 w-3" />
+                          </span>
                           <p
                             className={cn(
                               'text-[11px] font-semibold leading-tight text-foreground line-clamp-2',
