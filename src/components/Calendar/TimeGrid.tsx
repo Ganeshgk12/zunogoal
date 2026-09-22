@@ -26,6 +26,10 @@ interface Props {
 
 export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props) {
   const { tasks } = useApp();
+  const { copyTask, moveTask } = useTaskClipboard();
+
+  const dropTaskId = (e: React.DragEvent) =>
+    e.dataTransfer.getData(TASK_DRAG_TYPE) || e.dataTransfer.getData('text/plain');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => new Date());
 
