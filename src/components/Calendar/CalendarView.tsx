@@ -45,6 +45,7 @@ function ClipboardBanner() {
 
 function CalendarViewInner() {
   const { selectedDate, setSelectedDate } = useApp();
+  const { copiedTask, pasteTask } = useTaskClipboard();
   const [mode, setMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [popupDate, setPopupDate] = useState<Date | null>(null);
