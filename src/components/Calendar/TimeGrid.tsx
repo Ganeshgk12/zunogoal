@@ -3,7 +3,8 @@ import { format, isSameDay, isToday } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useApp } from '@/contexts/AppContext';
 import type { Task } from '@/types';
-import { Check, Clock } from 'lucide-react';
+import { Check, Clock, Copy } from 'lucide-react';
+import { TASK_DRAG_TYPE, useTaskClipboard } from './taskClipboard';
 import {
   HOURS,
   SLOT_HEIGHT,
@@ -25,6 +26,10 @@ interface Props {
 
 export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props) {
   const { tasks } = useApp();
+  const { copyTask, moveTask } = useTaskClipboard();
+
+  const dropTaskId = (e: React.DragEvent) =>
+    e.dataTransfer.getData(TASK_DRAG_TYPE) || e.dataTransfer.getData('text/plain');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => new Date());
 
@@ -99,13 +104,29 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
               return (
                 <div
                   key={d.toISOString()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const id = dropTaskId(e);
+                    if (id) moveTask(id, d);
+                  }}
                   className="p-1.5 space-y-1 border-l border-border min-h-[44px]"
                 >
                   {list.map((t) => (
                     <button
                       key={t.id}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData(TASK_DRAG_TYPE, t.id);
+                        e.dataTransfer.setData('text/plain', t.id);
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        copyTask(t);
+                      }}
                       onClick={() => onSelectTask?.(t)}
-                      title={t.title}
+                      title={`${t.title} — drag to move, right-click to copy`}
                       className={cn(
                         'w-full text-left text-[11px] px-2 py-1 rounded-lg truncate font-medium border transition-transform hover:scale-[1.01]',
                         t.completed && 'opacity-60 line-through'
@@ -158,6 +179,15 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                       <button
                         key={h}
                         onClick={() => onSlotClick?.(d, `${String(h).padStart(2, '0')}:00`)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const id = dropTaskId(e);
+                          if (id) moveTask(id, d, `${String(h).padStart(2, '0')}:00`);
+                        }}
                         className="block w-full border-b border-border/60 hover:bg-accent/40 transition-colors"
                         style={{ height: SLOT_HEIGHT }}
                         aria-label={`Add task at ${hourLabel(h)}`}
@@ -173,9 +203,19 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                       return (
                         <button
                           key={task.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData(TASK_DRAG_TYPE, task.id);
+                            e.dataTransfer.setData('text/plain', task.id);
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            copyTask(task);
+                          }}
                           onClick={() => onSelectTask?.(task)}
                           className={cn(
-                            'absolute rounded-xl px-2 py-1 overflow-hidden border text-left shadow-sm transition-transform hover:scale-[1.01]',
+                            'group/event absolute rounded-xl px-2 py-1 overflow-hidden border text-left shadow-sm transition-transform hover:scale-[1.01] cursor-grab active:cursor-grabbing',
                             task.completed && 'opacity-60'
                           )}
                           style={{
@@ -187,8 +227,21 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                             borderColor: `${color}59`,
                             borderLeft: `3px solid ${color}`,
                           }}
-                          title={`${task.title} — ${formatTimeLabel(task.time)}`}
+                          title={`${task.title} — ${formatTimeLabel(task.time)} · drag to move, right-click to copy`}
                         >
+                          <span
+                            role="button"
+                            tabIndex={-1}
+                            aria-label={`Copy ${task.title}`}
+                            title="Copy task"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyTask(task);
+                            }}
+                            className="absolute right-1 top-1 hidden rounded-md bg-background/80 p-1 text-muted-foreground shadow-sm hover:text-foreground group-hover/event:block"
+                          >
+                            <Copy className="h-3 w-3" />
+                          </span>
                           <p
                             className={cn(
                               'text-[11px] font-semibold leading-tight text-foreground line-clamp-2',

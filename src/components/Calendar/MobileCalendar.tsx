@@ -12,7 +12,7 @@ import {
   startOfWeek,
   subMonths,
 } from 'date-fns';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Plus } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Copy, Plus } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import type { Task } from '@/types';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/drawer';
 import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
 import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
+import { useTaskClipboard } from './taskClipboard';
 
 const WEEK_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const LONG_PRESS_MS = 550;
@@ -123,6 +124,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
 
 export function MobileCalendar({ onAddTask, onEditTask }: MobileCalendarProps) {
   const { selectedDate, setSelectedDate, getTasksForDate } = useApp();
+  const { copiedTask, copyTask, pasteTask } = useTaskClipboard();
   const [month, setMonth] = useState(() => new Date());
   const [sheetDate, setSheetDate] = useState<Date | null>(null);
 
@@ -146,6 +148,10 @@ export function MobileCalendar({ onAddTask, onEditTask }: MobileCalendarProps) {
 
   const selectDay = (day: Date) => {
     setSelectedDate(day);
+    if (copiedTask) {
+      pasteTask(day);
+      return;
+    }
     setSheetDate(day);
   };
 
@@ -227,8 +233,8 @@ export function MobileCalendar({ onAddTask, onEditTask }: MobileCalendarProps) {
                 ) : (
                   <div className="space-y-2">
                     {selectedTasks.map((task) => (
+                      <div key={task.id} className="flex items-center gap-1">
                       <Button
-                        key={task.id}
                         type="button"
                         variant="ghost"
                         onClick={() => {
@@ -247,6 +253,20 @@ export function MobileCalendar({ onAddTask, onEditTask }: MobileCalendarProps) {
                         </span>
                         {task.tag && <span className="max-w-20 truncate text-[10px] uppercase text-muted-foreground">{task.tag}</span>}
                       </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Copy ${task.title}`}
+                        className="h-11 w-11 shrink-0 rounded-xl border border-border bg-background/60"
+                        onClick={() => {
+                          setSheetDate(null);
+                          copyTask(task);
+                        }}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                      </div>
                     ))}
                   </div>
                 )}

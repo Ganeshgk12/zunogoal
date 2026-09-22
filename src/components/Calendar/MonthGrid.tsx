@@ -1,4 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Copy } from 'lucide-react';
+import { TASK_DRAG_TYPE, useTaskClipboard } from './taskClipboard';
 import {
   format,
   startOfMonth,
@@ -26,6 +28,8 @@ interface Props {
 
 export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
   const { getTasksForDate } = useApp();
+  const { copyTask, moveTask } = useTaskClipboard();
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
@@ -66,7 +70,20 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
             <button
               key={index}
               onClick={() => onSelectDay(day)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                setDragOverKey(dateStr);
+              }}
+              onDragLeave={() => setDragOverKey((k) => (k === dateStr ? null : k))}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOverKey(null);
+                const id = e.dataTransfer.getData(TASK_DRAG_TYPE) || e.dataTransfer.getData('text/plain');
+                if (id) moveTask(id, day);
+              }}
               className={cn(
+                dragOverKey === dateStr && 'ring-2 ring-inset ring-primary',
                 'group relative flex flex-col items-stretch text-left p-1.5 border-b border-r border-border transition-colors',
                 'min-h-[92px] sm:min-h-[112px] lg:min-h-[128px]',
                 index % 7 === 6 && 'border-r-0',
@@ -100,15 +117,22 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                 {dayTasks.slice(0, MAX_VISIBLE).map((task) => (
                   <div
                     key={task.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.stopPropagation();
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData(TASK_DRAG_TYPE, task.id);
+                      e.dataTransfer.setData('text/plain', task.id);
+                    }}
                     className={cn(
-                      'flex items-center gap-1 px-1.5 py-0.5 rounded-md border min-w-0',
+                      'group/chip flex items-center gap-1 px-1.5 py-0.5 rounded-md border min-w-0 cursor-grab active:cursor-grabbing',
                       task.completed && 'opacity-55'
                     )}
                     style={{
                       backgroundColor: `${task.color || '#8E8E93'}17`,
                       borderColor: `${task.color || '#8E8E93'}45`,
                     }}
-                    title={task.title}
+                    title={`${task.title} — drag to move`}
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -126,6 +150,19 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                       )}
                     >
                       {task.title}
+                    </span>
+                    <span
+                      role="button"
+                      tabIndex={-1}
+                      aria-label={`Copy ${task.title}`}
+                      title="Copy task"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        copyTask(task);
+                      }}
+                      className="ml-auto hidden shrink-0 rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/chip:block"
+                    >
+                      <Copy className="h-2.5 w-2.5" />
                     </span>
                   </div>
                 ))}
