@@ -104,13 +104,29 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
               return (
                 <div
                   key={d.toISOString()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const id = dropTaskId(e);
+                    if (id) moveTask(id, d);
+                  }}
                   className="p-1.5 space-y-1 border-l border-border min-h-[44px]"
                 >
                   {list.map((t) => (
                     <button
                       key={t.id}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData(TASK_DRAG_TYPE, t.id);
+                        e.dataTransfer.setData('text/plain', t.id);
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        copyTask(t);
+                      }}
                       onClick={() => onSelectTask?.(t)}
-                      title={t.title}
+                      title={`${t.title} — drag to move, right-click to copy`}
                       className={cn(
                         'w-full text-left text-[11px] px-2 py-1 rounded-lg truncate font-medium border transition-transform hover:scale-[1.01]',
                         t.completed && 'opacity-60 line-through'
