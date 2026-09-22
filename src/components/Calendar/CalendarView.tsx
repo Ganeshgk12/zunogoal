@@ -82,6 +82,10 @@ function CalendarViewInner() {
   };
 
   const openPopup = (date: Date, time?: string) => {
+    if (copiedTask) {
+      pasteTask(date, time || undefined);
+      return;
+    }
     setSelectedDate(date);
     setPopupTask(null);
     setPopupDate(date);
