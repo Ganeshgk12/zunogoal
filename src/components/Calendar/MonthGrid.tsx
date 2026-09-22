@@ -117,15 +117,22 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                 {dayTasks.slice(0, MAX_VISIBLE).map((task) => (
                   <div
                     key={task.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.stopPropagation();
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData(TASK_DRAG_TYPE, task.id);
+                      e.dataTransfer.setData('text/plain', task.id);
+                    }}
                     className={cn(
-                      'flex items-center gap-1 px-1.5 py-0.5 rounded-md border min-w-0',
+                      'group/chip flex items-center gap-1 px-1.5 py-0.5 rounded-md border min-w-0 cursor-grab active:cursor-grabbing',
                       task.completed && 'opacity-55'
                     )}
                     style={{
                       backgroundColor: `${task.color || '#8E8E93'}17`,
                       borderColor: `${task.color || '#8E8E93'}45`,
                     }}
-                    title={task.title}
+                    title={`${task.title} — drag to move`}
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full shrink-0"
