@@ -14,9 +14,36 @@ import { CalendarHeader, type CalendarMode } from './CalendarHeader';
 import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
 import { MobileCalendar } from './MobileCalendar';
+import { TaskClipboardProvider, useTaskClipboard } from './taskClipboard';
+import { Button } from '@/components/ui/button';
+import { ClipboardPaste, X } from 'lucide-react';
 import type { Task } from '@/types';
 
 export function CalendarView() {
+  return (
+    <TaskClipboardProvider>
+      <CalendarViewInner />
+    </TaskClipboardProvider>
+  );
+}
+
+function ClipboardBanner() {
+  const { copiedTask, clearCopied } = useTaskClipboard();
+  if (!copiedTask) return null;
+  return (
+    <div className="mb-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 animate-fade-in">
+      <ClipboardPaste className="h-4 w-4 shrink-0 text-primary" />
+      <p className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+        “{copiedTask.title}” copied — tap any day to paste it there.
+      </p>
+      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 rounded-lg" onClick={clearCopied} aria-label="Cancel copy">
+        <X className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
+function CalendarViewInner() {
   const { selectedDate, setSelectedDate } = useApp();
   const [mode, setMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState<Date>(new Date());
