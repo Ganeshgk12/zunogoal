@@ -136,7 +136,7 @@ function CalendarViewInner() {
             days={[anchor]}
             onSelectDay={(d) => setAnchor(d)}
             onSlotClick={(d, time) => openPopup(d, time)}
-            onSelectTask={(t) => openPopup(new Date(`${t.date}T00:00:00`))}
+            onSelectTask={(t) => openTask(t, new Date(`${t.date}T00:00:00`))}
           />
         )}
 
