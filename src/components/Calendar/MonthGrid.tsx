@@ -66,7 +66,20 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
             <button
               key={index}
               onClick={() => onSelectDay(day)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                setDragOverKey(dateStr);
+              }}
+              onDragLeave={() => setDragOverKey((k) => (k === dateStr ? null : k))}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOverKey(null);
+                const id = e.dataTransfer.getData(TASK_DRAG_TYPE) || e.dataTransfer.getData('text/plain');
+                if (id) moveTask(id, day);
+              }}
               className={cn(
+                dragOverKey === dateStr && 'ring-2 ring-inset ring-primary',
                 'group relative flex flex-col items-stretch text-left p-1.5 border-b border-r border-border transition-colors',
                 'min-h-[92px] sm:min-h-[112px] lg:min-h-[128px]',
                 index % 7 === 6 && 'border-r-0',
