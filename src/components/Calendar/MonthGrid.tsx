@@ -151,6 +151,19 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                     >
                       {task.title}
                     </span>
+                    <span
+                      role="button"
+                      tabIndex={-1}
+                      aria-label={`Copy ${task.title}`}
+                      title="Copy task"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        copyTask(task);
+                      }}
+                      className="ml-auto hidden shrink-0 rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/chip:block"
+                    >
+                      <Copy className="h-2.5 w-2.5" />
+                    </span>
                   </div>
                 ))}
                 {dayTasks.length > MAX_VISIBLE && (
