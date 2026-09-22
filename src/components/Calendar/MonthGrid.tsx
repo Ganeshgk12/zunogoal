@@ -26,6 +26,8 @@ interface Props {
 
 export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
   const { getTasksForDate } = useApp();
+  const { copyTask, moveTask } = useTaskClipboard();
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
