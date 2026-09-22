@@ -179,6 +179,15 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                       <button
                         key={h}
                         onClick={() => onSlotClick?.(d, `${String(h).padStart(2, '0')}:00`)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const id = dropTaskId(e);
+                          if (id) moveTask(id, d, `${String(h).padStart(2, '0')}:00`);
+                        }}
                         className="block w-full border-b border-border/60 hover:bg-accent/40 transition-colors"
                         style={{ height: SLOT_HEIGHT }}
                         aria-label={`Add task at ${hourLabel(h)}`}
