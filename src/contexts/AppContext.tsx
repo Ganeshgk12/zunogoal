@@ -5,7 +5,7 @@ import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOf
 import { supabase } from '@/integrations/supabase/client';
 import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { toast } from 'sonner';
-import { computeReminderAt } from '@/lib/reminders';
+import { computeAlertAt, computeReminderAt } from '@/lib/reminders';
 
 interface AppContextType {
   user: User | null;
@@ -594,6 +594,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reminder_type: newTask.reminderType ?? null,
       reminder_minutes: newTask.reminderMinutes ?? null,
       reminder_at: newTask.reminderAt,
+      alert_at: computeAlertAt({
+        date: newTask.date,
+        time: newTask.time,
+        allDay: newTask.allDay,
+        autoComplete: newTask.autoComplete,
+      }),
       tone_type: newTask.toneType ?? 'default',
       voice_message: newTask.toneType === 'voice' ? (newTask.voiceMessage || newTask.title) : null,
       voice_gender: newTask.toneType === 'voice' ? (newTask.voiceGender ?? 'female') : null,
@@ -628,6 +634,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reminderType: updated.reminderType,
       reminderMinutes: updated.reminderMinutes,
     });
+    const prevAlertAt = computeAlertAt({
+      date: task.date,
+      time: task.time,
+      allDay: task.allDay,
+      autoComplete: task.autoComplete,
+    });
+    const nextAlertAt = computeAlertAt({
+      date: updated.date,
+      time: updated.time,
+      allDay: updated.allDay,
+      autoComplete: updated.autoComplete,
+    });
     // Re-arm the reminder when the schedule or reminder settings change.
     const rescheduled = updated.reminderAt !== task.reminderAt;
     
@@ -643,6 +661,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reminder_type: updated.reminderType ?? null,
       reminder_minutes: updated.reminderMinutes ?? null,
       reminder_at: updated.reminderAt,
+      alert_at: nextAlertAt,
+      ...(nextAlertAt !== prevAlertAt ? { alert_sent_at: null } : {}),
       tone_type: updated.toneType ?? 'default',
       voice_message: updated.toneType === 'voice' ? (updated.voiceMessage || updated.title) : null,
       voice_gender: updated.toneType === 'voice' ? (updated.voiceGender ?? 'female') : null,
