@@ -1,5 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { sendTaskAlertEmail } from '../_shared/task-alert-email.ts';
+
+const APP_URL = 'https://goalpathplanner.lovable.app';
 
 const CRON_SECRET = Deno.env.get('TASK_REMINDER_CRON_SECRET');
 const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY');
