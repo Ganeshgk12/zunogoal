@@ -558,6 +558,8 @@ export type Database = {
       }
       tasks: {
         Row: {
+          alert_at: string | null
+          alert_sent_at: string | null
           all_day: boolean
           auto_complete: boolean
           color: string | null
@@ -584,6 +586,8 @@ export type Database = {
           voice_message: string | null
         }
         Insert: {
+          alert_at?: string | null
+          alert_sent_at?: string | null
           all_day?: boolean
           auto_complete?: boolean
           color?: string | null
@@ -610,6 +614,8 @@ export type Database = {
           voice_message?: string | null
         }
         Update: {
+          alert_at?: string | null
+          alert_sent_at?: string | null
           all_day?: boolean
           auto_complete?: boolean
           color?: string | null

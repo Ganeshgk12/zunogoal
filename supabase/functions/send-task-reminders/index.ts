@@ -1,5 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { sendTaskAlertEmail } from '../_shared/task-alert-email.ts';
+
+const APP_URL = 'https://goalpathplanner.lovable.app';
 
 const CRON_SECRET = Deno.env.get('TASK_REMINDER_CRON_SECRET');
 const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY');
@@ -106,7 +109,95 @@ Deno.serve(async (req) => {
       .eq('id', task.id);
   }
 
-  return new Response(JSON.stringify({ due: tasks?.length ?? 0, sent }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
+  // ---- 5-minute alert for tasks that do NOT complete automatically ----
+  const { data: alerts, error: alertError } = await supabase
+    .from('tasks')
+    .select(
+      'id, user_id, title, description, date, time, end_time, priority, tag, alert_at',
+    )
+    .eq('auto_complete', false)
+    .eq('completed', false)
+    .not('alert_at', 'is', null)
+    .is('alert_sent_at', null)
+    .lte('alert_at', nowIso)
+    .gte('alert_at', floorIso)
+    .limit(200);
+
+  if (alertError) console.error('Failed to load due alerts:', alertError.message);
+
+  let emailed = 0;
+  let alertPushes = 0;
+  for (const task of alerts ?? []) {
+    // Push
+    const { data: subs } = await supabase
+      .from('push_subscriptions')
+      .select('id, endpoint, p256dh, auth')
+      .eq('user_id', task.user_id);
+
+    const payload = JSON.stringify({
+      title: task.title,
+      body: `Starting in 5 min${task.time ? ` at ${task.time}` : ''}.`,
+      tag: `task-alert-${task.id}`,
+      url: '/',
+    });
+
+    for (const sub of subs ?? []) {
+      try {
+        await webpush.sendNotification(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          payload,
+          { TTL: 1800, urgency: 'high' },
+        );
+        alertPushes++;
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode;
+        console.error(`Alert push failed [${status}]:`, (err as Error).message);
+        if (status === 404 || status === 410) {
+          await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+        }
+      }
+    }
+
+    // Email to the registered address
+    try {
+      const { data: userRes, error: userErr } = await supabase.auth.admin.getUserById(
+        task.user_id as string,
+      );
+      const email = userRes?.user?.email;
+      if (userErr) throw new Error(userErr.message);
+      if (email) {
+        await sendTaskAlertEmail(email, {
+          title: task.title as string,
+          description: task.description as string | null,
+          date: task.date as string,
+          time: task.time as string | null,
+          endTime: task.end_time as string | null,
+          priority: task.priority as string | null,
+          tag: task.tag as string | null,
+          userName:
+            (userRes?.user?.user_metadata?.name as string | undefined) ?? null,
+          appUrl: APP_URL,
+        });
+        emailed++;
+      }
+    } catch (err) {
+      console.error(`Alert email failed for task ${task.id}:`, (err as Error).message);
+    }
+
+    await supabase
+      .from('tasks')
+      .update({ alert_sent_at: new Date().toISOString() })
+      .eq('id', task.id);
+  }
+
+  return new Response(
+    JSON.stringify({
+      due: tasks?.length ?? 0,
+      sent,
+      alerts: alerts?.length ?? 0,
+      alertPushes,
+      emailed,
+    }),
+    { headers: { 'Content-Type': 'application/json' } },
+  );
 });

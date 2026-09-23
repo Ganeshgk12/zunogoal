@@ -41,3 +41,30 @@ export function reminderLabel(type?: ReminderType | null, minutes?: number | nul
   if (!minutes) return `At ${when}`;
   return `${minutes} min before ${when}`;
 }
+
+/**
+ * Tasks that do not complete automatically get an extra alert
+ * (email + push) five minutes before they start.
+ */
+export const ALERT_LEAD_MINUTES = 5;
+
+export function computeAlertAt(opts: {
+  date: string;
+  time?: string;
+  allDay?: boolean;
+  autoComplete?: boolean;
+}): string | null {
+  const { date, time, allDay, autoComplete } = opts;
+  if (autoComplete || !date) return null;
+
+  const clock = time || (allDay ? DEFAULT_ALL_DAY_START : undefined);
+  if (!clock) return null;
+
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = clock.split(':').map(Number);
+  if (!y || !m || !d || Number.isNaN(hh)) return null;
+
+  const target = new Date(y, m - 1, d, hh, mm || 0, 0, 0);
+  target.setMinutes(target.getMinutes() - ALERT_LEAD_MINUTES);
+  return target.toISOString();
+}
