@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
 
     const payload = JSON.stringify({
       title: task.title,
-      body: `Starting in 5 min${task.time ? ` at ${task.time}` : ''}.`,
+      body: `Ending in 5 min${task.end_time ? ` at ${task.end_time}` : ''}.`,
       tag: `task-alert-${task.id}`,
       url: '/',
     });

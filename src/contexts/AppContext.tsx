@@ -597,6 +597,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       alert_at: computeAlertAt({
         date: newTask.date,
         time: newTask.time,
+        endTime: newTask.endTime,
         allDay: newTask.allDay,
         autoComplete: newTask.autoComplete,
       }),
@@ -637,12 +638,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const prevAlertAt = computeAlertAt({
       date: task.date,
       time: task.time,
+      endTime: task.endTime,
       allDay: task.allDay,
       autoComplete: task.autoComplete,
     });
     const nextAlertAt = computeAlertAt({
       date: updated.date,
       time: updated.time,
+      endTime: updated.endTime,
       allDay: updated.allDay,
       autoComplete: updated.autoComplete,
     });
