@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
@@ -96,6 +96,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [currentView, setCurrentView] = useState<ViewType>('calendar');
   const [tasks, setTasks] = useState<Task[]>([]);
+  const tasksRef = useRef<Task[]>([]);
+  const manualUncheckedRef = useRef<Set<string>>(new Set());
+  const autoInFlightRef = useRef<Set<string>>(new Set());
+  useEffect(() => { tasksRef.current = tasks; }, [tasks]);
   const [dailyGoals, setDailyGoals] = useState<DailyGoal[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
@@ -619,13 +623,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateTask = async (id: string, updates: Partial<Task>) => {
-    const task = tasks.find(t => t.id === id);
+  const updateTask = async (id: string, updates: Partial<Task>, fromAuto = false) => {
+    const task = tasksRef.current.find(t => t.id === id);
     if (!task) return;
+
+    // User manually un-completed an auto-complete task: never re-complete it automatically.
+    if (!fromAuto && updates.completed === false && task.completed) {
+      manualUncheckedRef.current.add(id);
+    }
+    if (!fromAuto && updates.completed === true) {
+      manualUncheckedRef.current.delete(id);
+    }
     
     const updated = { ...task, ...updates };
-    if (updates.completed && !task.completed) {
+    if (updates.completed === true && !task.completed) {
       updated.completedAt = new Date().toISOString();
+    } else if (updates.completed === false) {
+      updated.completedAt = undefined;
     }
     updated.reminderAt = computeReminderAt({
       date: updated.date,
@@ -651,6 +665,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
     // Re-arm the reminder when the schedule or reminder settings change.
     const rescheduled = updated.reminderAt !== task.reminderAt;
+
+    // Optimistic update so the checkbox responds instantly and never flickers back.
+    tasksRef.current = tasksRef.current.map(t => t.id === id ? updated : t);
+    setTasks(prev => prev.map(t => t.id === id ? updated : t));
     
     const saved = await saveSucceeded(supabase.from('tasks').update({
       title: updated.title,
@@ -671,14 +689,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       voice_gender: updated.toneType === 'voice' ? (updated.voiceGender ?? 'female') : null,
       ...(rescheduled ? { reminder_sent_at: null } : {}),
       completed: updated.completed,
-      completed_at: updated.completedAt,
+      completed_at: updated.completedAt ?? null,
       priority: updated.priority,
       color: updated.color,
       tag: updated.tag,
     }).eq('id', id), 'Task changes could not be saved');
-    if (!saved) return;
-    
-    setTasks(prev => prev.map(t => t.id === id ? updated : t));
+    if (!saved) {
+      // Roll back only if nothing newer replaced this change.
+      const current = tasksRef.current.find(t => t.id === id);
+      if (current === updated) {
+        tasksRef.current = tasksRef.current.map(t => t.id === id ? task : t);
+        setTasks(prev => prev.map(t => t.id === id ? task : t));
+      }
+      return;
+    }
 
     const voiceChanged =
       updated.toneType === 'voice' &&
@@ -692,31 +716,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   // Auto-complete engine: tasks flagged with autoComplete are marked done
-  // once their scheduled end time (or start + 1h fallback) has passed.
+  // only after their real end (end date + end time, or start + 1h fallback).
   useEffect(() => {
     if (!user) return;
     const tick = () => {
       const now = new Date();
-      const todayStr = format(now, 'yyyy-MM-dd');
-      const nowMins = now.getHours() * 60 + now.getMinutes();
-      tasks.forEach((t) => {
+      tasksRef.current.forEach((t) => {
         if (!t.autoComplete || t.completed) return;
-        if (t.date > todayStr) return;
-        if (t.date === todayStr) {
-          const ref = t.endTime || t.time;
-          if (!ref) return; // all-day today: wait for the day to pass
+        if (manualUncheckedRef.current.has(t.id)) return;
+        if (autoInFlightRef.current.has(t.id)) return;
+        const endDay = t.endDate && t.endDate > t.date ? t.endDate : t.date;
+        const [y, mo, d] = endDay.split('-').map(Number);
+        if (!y || !mo || !d) return;
+        let end: Date;
+        const ref = t.endTime || t.time;
+        if (t.allDay || !ref) {
+          end = new Date(y, mo - 1, d + 1, 0, 0, 0); // after the day is over
+        } else {
           const [h, m] = ref.split(':').map(Number);
-          const end = h * 60 + (m || 0) + (t.endTime ? 0 : 60);
-          if (nowMins < end) return;
+          if (Number.isNaN(h)) return;
+          end = new Date(y, mo - 1, d, h, m || 0, 0);
+          if (!t.endTime) end = new Date(end.getTime() + 60 * 60000);
+          // End time earlier than start on the same day means it crosses midnight.
+          if (t.endTime && t.time && endDay === t.date && t.endTime < t.time) {
+            end = new Date(end.getTime() + 24 * 60 * 60000);
+          }
         }
-        updateTask(t.id, { completed: true });
+        if (now < end) return;
+        autoInFlightRef.current.add(t.id);
+        void updateTask(t.id, { completed: true }, true).finally(() => {
+          autoInFlightRef.current.delete(t.id);
+        });
       });
     };
     tick();
     const interval = setInterval(tick, 30000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, user]);
+  }, [user]);
 
 
 
