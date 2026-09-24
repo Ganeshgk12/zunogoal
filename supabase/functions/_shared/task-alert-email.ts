@@ -55,7 +55,7 @@ export function buildTaskAlertHtml(task: TaskAlert): string {
     <tr>
       <td style="background:#0A84FF;padding:26px 28px;">
         <div style="color:rgba(255,255,255,.82);font-size:12px;letter-spacing:.14em;text-transform:uppercase;">GoalPath reminder</div>
-        <div style="color:#FFFFFF;font-size:24px;font-weight:700;margin-top:6px;">Starting in 5 minutes</div>
+        <div style="color:#FFFFFF;font-size:24px;font-weight:700;margin-top:6px;">Ending in 5 minutes</div>
       </td>
     </tr>
     <tr>
@@ -89,7 +89,7 @@ export async function sendTaskAlertEmail(to: string, task: TaskAlert): Promise<v
   const gmailKey = Deno.env.get('GOOGLE_MAIL_API_KEY');
   if (!lovableKey || !gmailKey) throw new Error('Gmail connector is not configured');
 
-  const subject = `Starting in 5 min: ${task.title}`;
+  const subject = `Ending in 5 min: ${task.title}`;
   const mime = [
     `From: ${header(FROM_NAME)} <${FROM_ADDRESS}>`,
     `To: ${to}`,
