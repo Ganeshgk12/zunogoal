@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
@@ -96,6 +96,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [currentView, setCurrentView] = useState<ViewType>('calendar');
   const [tasks, setTasks] = useState<Task[]>([]);
+  const tasksRef = useRef<Task[]>([]);
+  const manualUncheckedRef = useRef<Set<string>>(new Set());
+  const autoInFlightRef = useRef<Set<string>>(new Set());
+  useEffect(() => { tasksRef.current = tasks; }, [tasks]);
   const [dailyGoals, setDailyGoals] = useState<DailyGoal[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
