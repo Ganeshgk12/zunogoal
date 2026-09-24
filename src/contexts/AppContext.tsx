@@ -597,6 +597,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       alert_at: computeAlertAt({
         date: newTask.date,
         time: newTask.time,
+        endTime: newTask.endTime,
         allDay: newTask.allDay,
         autoComplete: newTask.autoComplete,
       }),
