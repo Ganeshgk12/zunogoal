@@ -27,6 +27,20 @@ import {
 import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
 import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
 import { useTaskClipboard } from './taskClipboard';
+import { StickyNoteCard, StickyPinMarker, useStickyNotes } from './stickyNotes';
+
+function SheetStickyNotes({ date }: { date: Date }) {
+  const { notesForDate } = useStickyNotes();
+  const list = notesForDate(date);
+  if (!list.length) return null;
+  return (
+    <div className="mb-3 flex gap-2 overflow-x-auto pb-1 pt-1">
+      {list.map((n) => (
+        <StickyNoteCard key={n.id} note={n} />
+      ))}
+    </div>
+  );
+}
 
 const WEEK_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const LONG_PRESS_MS = 550;
@@ -50,6 +64,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const longPressedRef = useRef(false);
   const status = getCalendarDayStatus(day, tasks);
+  const { notesForDate } = useStickyNotes();
 
   const cancelLongPress = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -109,6 +124,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
         {format(day, 'd')}
       </span>
       <CalendarDayStatusMarker status={status} className="absolute right-0.5 top-0.5" />
+      <StickyPinMarker notes={notesForDate(day)} className="absolute left-1 top-1 h-3 w-3" />
       <span className="absolute bottom-1 flex h-1.5 max-w-7 items-center gap-0.5 overflow-hidden">
         {tasks.slice(0, 3).map((task) => (
           <span
@@ -224,6 +240,7 @@ export function MobileCalendar({ onAddTask, onEditTask }: MobileCalendarProps) {
               </DrawerHeader>
 
               <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <SheetStickyNotes date={sheetDate} />
                 {selectedTasks.length === 0 ? (
                   <div className="flex h-full min-h-32 flex-col items-center justify-center text-center">
                     <CalendarDays className="mb-3 h-8 w-8 text-muted-foreground/50" />
