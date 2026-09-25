@@ -15,6 +15,7 @@ import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
 import { MobileCalendar } from './MobileCalendar';
 import { TaskClipboardProvider, useTaskClipboard } from './taskClipboard';
+import { StickyNotesBoard, StickyNotesProvider } from './stickyNotes';
 import { Button } from '@/components/ui/button';
 import { ClipboardPaste, X } from 'lucide-react';
 import type { Task } from '@/types';
@@ -22,7 +23,10 @@ import type { Task } from '@/types';
 export function CalendarView() {
   return (
     <TaskClipboardProvider>
-      <CalendarViewInner />
+      <StickyNotesProvider>
+        <CalendarViewInner />
+        <StickyNotesBoard />
+      </StickyNotesProvider>
     </TaskClipboardProvider>
   );
 }

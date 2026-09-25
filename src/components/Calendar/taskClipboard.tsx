@@ -38,48 +38,46 @@ export function TaskClipboardProvider({ children }: { children: React.ReactNode 
 
   const clearCopied = useCallback(() => setCopiedTask(null), []);
 
-  const pasteTask = useCallback(
-    (date: Date, time?: string) => {
-      if (!copiedTask) return;
-      const endTime = shiftEndTime(copiedTask, time);
+  // Creates an exact copy on the target day, keeping the original time.
+  const duplicateTo = useCallback(
+    (source: Task, date: Date) => {
       addTask({
-        title: copiedTask.title,
-        description: copiedTask.description,
+        title: source.title,
+        description: source.description,
         date: format(date, 'yyyy-MM-dd'),
-        time: time ?? copiedTask.time,
-        endTime: time ? endTime : copiedTask.endTime,
-        allDay: time ? false : copiedTask.allDay,
-        autoComplete: copiedTask.autoComplete,
-        reminderType: copiedTask.reminderType ?? null,
-        reminderMinutes: copiedTask.reminderMinutes ?? null,
-        toneType: copiedTask.toneType ?? 'default',
-        voiceMessage: copiedTask.voiceMessage ?? null,
-        voiceGender: copiedTask.voiceGender ?? null,
+        time: source.time,
+        endTime: source.endTime,
+        allDay: source.allDay,
+        autoComplete: source.autoComplete,
+        reminderType: source.reminderType ?? null,
+        reminderMinutes: source.reminderMinutes ?? null,
+        toneType: source.toneType ?? 'default',
+        voiceMessage: source.voiceMessage ?? null,
+        voiceGender: source.voiceGender ?? null,
         completed: false,
-        priority: copiedTask.priority,
-        color: copiedTask.color,
-        tag: copiedTask.tag,
+        priority: source.priority,
+        color: source.color,
+        tag: source.tag,
       });
-      toast.success(`Pasted to ${format(date, 'MMM d')}`);
+      toast.success(`Copied to ${format(date, 'MMM d')}${source.time ? ` · ${source.time}` : ''}`);
     },
-    [addTask, copiedTask]
+    [addTask]
   );
 
-  const moveTask = useCallback(
-    (taskId: string, date: Date, time?: string) => {
-      const task = tasks.find((t) => t.id === taskId);
-      if (!task) return;
-      const nextDate = format(date, 'yyyy-MM-dd');
-      if (task.date === nextDate && (time === undefined || time === task.time)) return;
-      updateTask(taskId, {
-        date: nextDate,
-        ...(time !== undefined
-          ? { time, endTime: shiftEndTime(task, time), allDay: false }
-          : {}),
-      });
-      toast.success(`Moved to ${format(date, 'MMM d')}${time ? ` · ${time}` : ''}`);
+  const pasteTask = useCallback(
+    (date: Date, _time?: string) => {
+      if (copiedTask) duplicateTo(copiedTask, date);
     },
-    [tasks, updateTask]
+    [copiedTask, duplicateTo]
+  );
+
+  // Drag and drop copies the task (original stays) with the same time.
+  const moveTask = useCallback(
+    (taskId: string, date: Date, _time?: string) => {
+      const task = tasks.find((t) => t.id === taskId);
+      if (task) duplicateTo(task, date);
+    },
+    [tasks, duplicateTo]
   );
 
   const value = useMemo(

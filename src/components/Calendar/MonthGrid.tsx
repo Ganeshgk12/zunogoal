@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { useApp } from '@/contexts/AppContext';
 import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
 import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
+import { STICKY_DRAG_TYPE, StickyPinMarker, useStickyNotes } from './stickyNotes';
 
 const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MAX_VISIBLE = 3;
@@ -29,6 +30,7 @@ interface Props {
 export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
   const { getTasksForDate } = useApp();
   const { copyTask, moveTask } = useTaskClipboard();
+  const { pinNote, notesForDate } = useStickyNotes();
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   const days = useMemo(() => {
@@ -72,13 +74,15 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
               onClick={() => onSelectDay(day)}
               onDragOver={(e) => {
                 e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
+                e.dataTransfer.dropEffect = 'copy';
                 setDragOverKey(dateStr);
               }}
               onDragLeave={() => setDragOverKey((k) => (k === dateStr ? null : k))}
               onDrop={(e) => {
                 e.preventDefault();
                 setDragOverKey(null);
+                const stickyId = e.dataTransfer.getData(STICKY_DRAG_TYPE);
+                if (stickyId) return void pinNote(stickyId, day);
                 const id = e.dataTransfer.getData(TASK_DRAG_TYPE) || e.dataTransfer.getData('text/plain');
                 if (id) moveTask(id, day);
               }}
@@ -109,6 +113,7 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                       {dayTasks.length}
                     </span>
                   )}
+                  <StickyPinMarker notes={notesForDate(day)} />
                   <CalendarDayStatusMarker status={status} />
                 </span>
               </div>
