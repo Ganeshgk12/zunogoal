@@ -16,6 +16,7 @@ import {
   formatTimeLabel,
 } from './calendarUtils';
 import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
+import { STICKY_DRAG_TYPE, StickyPinMarker, useStickyNotes } from './stickyNotes';
 
 interface Props {
   days: Date[];
@@ -27,6 +28,7 @@ interface Props {
 export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props) {
   const { tasks } = useApp();
   const { copyTask, moveTask } = useTaskClipboard();
+  const { pinNote, notesForDate } = useStickyNotes();
 
   const dropTaskId = (e: React.DragEvent) =>
     e.dataTransfer.getData(TASK_DRAG_TYPE) || e.dataTransfer.getData('text/plain');
@@ -73,8 +75,17 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                 <button
                   key={d.toISOString()}
                   onClick={() => onSelectDay?.(d)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    const stickyId = e.dataTransfer.getData(STICKY_DRAG_TYPE);
+                    if (stickyId) {
+                      e.preventDefault();
+                      pinNote(stickyId, d);
+                    }
+                  }}
                   className="relative flex flex-col items-center gap-1 border-l border-border py-3 transition-colors hover:bg-accent/60"
                 >
+                  <StickyPinMarker notes={notesForDate(d)} className="absolute left-1.5 top-2" />
                   <CalendarDayStatusMarker status={status} className="absolute right-1.5 top-1.5" />
                   <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
                     {format(d, 'EEE')}
@@ -107,6 +118,8 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault();
+                    const stickyId = e.dataTransfer.getData(STICKY_DRAG_TYPE);
+                    if (stickyId) return void pinNote(stickyId, d);
                     const id = dropTaskId(e);
                     if (id) moveTask(id, d);
                   }}
