@@ -165,7 +165,7 @@ export function StickyNotesBoard() {
   };
 
   return (
-    <section className="ios-card mt-4 space-y-3 p-3 sm:p-4 animate-fade-in">
+    <section className="ios-card mb-4 space-y-3 p-3 sm:p-4 animate-fade-in">
       <div className="flex items-center gap-2">
         <StickyNote className="h-4 w-4 text-primary" />
         <h3 className="text-sm font-semibold text-foreground">Sticky notes</h3>

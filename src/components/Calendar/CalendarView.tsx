@@ -24,8 +24,8 @@ export function CalendarView() {
   return (
     <TaskClipboardProvider>
       <StickyNotesProvider>
-        <CalendarViewInner />
         <StickyNotesBoard />
+        <CalendarViewInner />
       </StickyNotesProvider>
     </TaskClipboardProvider>
   );
