@@ -144,8 +144,8 @@ export const PRIORITY_COLORS = {
 } as const;
 
 export const VISUAL_THEMES: { id: VisualTheme; name: string; description: string }[] = [
-  { id: 'default', name: 'Classic', description: 'Clean macOS-inspired design' },
-  { id: 'mono', name: 'Mono', description: 'Minimal black & white iOS style' },
+  { id: 'default', name: 'Midnight Pearl', description: 'Editorial depth with Solar Pearl accents' },
+  { id: 'mono', name: 'Mono Grid', description: 'Focused black and white workspace' },
 ];
 
 export const HAPTIC_OPTIONS: { id: HapticIntensity; name: string; duration: number }[] = [

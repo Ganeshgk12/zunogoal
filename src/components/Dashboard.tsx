@@ -126,9 +126,8 @@ export function Dashboard() {
       <AnimatedBackground />
       <MenuBar />
       
-      {/* Main content area — top space keeps content clear of the navigation */}
-      <main className="h-full overflow-y-auto px-3 pb-6 pt-[7rem] sm:px-5 md:pt-28 lg:px-8">
-        <div className="w-full py-6">
+      <main className="h-full overflow-y-auto px-3 pb-28 pt-20 sm:px-5 md:pb-8 md:pl-[6.75rem] md:pr-6 md:pt-20 lg:pl-[7.5rem] lg:pr-8">
+        <div className="mx-auto w-full max-w-[1680px] py-5 md:py-7">
           {renderView()}
         </div>
       </main>

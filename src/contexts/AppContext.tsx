@@ -109,10 +109,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationBadge, setCelebrationBadge] = useState<Badge | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('light');
+  const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('dark');
   const [visualTheme, setVisualThemeState] = useState<VisualTheme>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.VISUAL_THEME);
-    return saved === 'default' ? 'default' : 'mono';
+    const migrated = localStorage.getItem('goalsprint-midnight-pearl-migrated');
+    if (!migrated) {
+      localStorage.setItem('goalsprint-midnight-pearl-migrated', 'true');
+      return 'default';
+    }
+    return saved === 'mono' ? 'mono' : 'default';
   });
   const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.HAPTIC_INTENSITY);
@@ -299,7 +304,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const { error: insertError } = await supabase.from('users').insert({
         id: authUser.id,
         username: userName,
-        theme: 'light',
+        theme: 'dark',
         todays_focus: '',
         clock_widget_enabled: true,
         clock_widget_type: 'digital',
@@ -311,7 +316,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           id: authUser.id,
           name: userName,
           createdAt: new Date().toISOString(),
-          theme: 'light',
+          theme: 'dark',
           todaysFocus: '',
           clockWidget: {
             enabled: true,

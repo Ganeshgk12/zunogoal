@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Ellipsis, LayoutTemplate } from 'lucide-react';
+import { Ellipsis, LayoutTemplate, Mountain, Sparkles } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { ViewType } from '@/types';
 import { cn } from '@/lib/utils';
@@ -53,15 +53,15 @@ export function SideNav() {
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           compact
-            ? 'h-14 min-w-0 flex-col gap-0.5 rounded-xl px-1 pt-1 text-[10px] [&_svg]:size-5'
-            : 'h-12 min-w-12 shrink-0 rounded-xl px-3 text-muted-foreground transition-all duration-200 [&_svg]:size-6 md:h-[3.25rem] md:min-w-14 md:[&_svg]:size-[1.65rem] lg:h-14 lg:min-w-0 lg:px-3.5',
+            ? 'h-14 min-w-0 flex-col gap-0.5 rounded-xl px-1 pt-1 text-[9px] [&_svg]:size-5'
+            : 'group relative h-11 w-11 shrink-0 rounded-xl p-0 text-muted-foreground transition-all duration-200 [&_svg]:size-[1.2rem] lg:h-12 lg:w-12',
           isActive
-            ? 'bg-primary text-primary-foreground shadow-md hover:bg-primary/90 hover:text-primary-foreground'
+            ? 'nav-active text-primary-foreground hover:text-primary-foreground'
             : 'text-muted-foreground hover:bg-accent/80 hover:text-foreground'
         )}
       >
         <item.Glyph className="shrink-0" />
-        <span className={compact ? 'block max-w-full truncate' : 'hidden text-xs font-semibold lg:inline'}>
+        <span className={compact ? 'block max-w-full truncate' : 'pointer-events-none absolute left-full ml-3 hidden whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-lg group-hover:md:block'}>
           {item.label}
         </span>
       </Button>
@@ -69,10 +69,11 @@ export function SideNav() {
   };
 
   return (
-    <nav
-      aria-label="Main navigation"
-      className="fixed inset-x-2 top-11 z-40 mx-auto rounded-2xl border border-border/70 bg-card/90 p-1 shadow-xl backdrop-blur-xl md:w-fit"
-    >
+    <nav aria-label="Main navigation" className="premium-nav fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-40 rounded-2xl border border-border/70 p-1.5 shadow-2xl backdrop-blur-2xl md:inset-x-auto md:bottom-4 md:left-4 md:top-4 md:flex md:w-[4.25rem] md:flex-col md:items-center md:rounded-[1.75rem] md:px-2 md:py-3">
+      <div className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg md:flex" aria-hidden="true">
+        <Mountain className="h-5 w-5" />
+      </div>
+      <div className="my-3 hidden h-px w-8 bg-border md:block" />
       <div className="grid grid-cols-6 gap-1 md:hidden">
         {navItems.slice(0, 5).map((item) => navButton(item, true))}
         <Popover open={moreOpen} onOpenChange={setMoreOpen}>
@@ -90,7 +91,7 @@ export function SideNav() {
           </PopoverTrigger>
           <PopoverContent
             align="end"
-            side="bottom"
+            side="top"
             sideOffset={10}
             className="w-[min(19rem,calc(100vw-1rem))] rounded-2xl border-border/70 bg-card/95 p-2 shadow-xl backdrop-blur-xl"
           >
@@ -101,8 +102,11 @@ export function SideNav() {
         </Popover>
       </div>
 
-      <div className="hidden items-center gap-1 md:flex">
+      <div className="hidden min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto no-scrollbar md:flex">
         {navItems.map((item) => navButton(item))}
+      </div>
+      <div className="mt-2 hidden h-8 w-8 items-center justify-center rounded-full border border-border bg-accent text-ios-yellow md:flex" aria-hidden="true">
+        <Sparkles className="h-3.5 w-3.5" />
       </div>
     </nav>
   );
