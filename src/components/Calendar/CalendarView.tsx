@@ -112,7 +112,7 @@ function CalendarViewInner() {
       </div>
 
       {/* Tablet and desktop calendar */}
-      <section className="ios-card hidden p-4 sm:p-5 md:block space-y-4 animate-fade-in">
+      <section className="calendar-shell hidden space-y-4 rounded-2xl border border-border p-4 sm:p-5 md:block animate-fade-in">
         <CalendarHeader
           mode={mode}
           onModeChange={setMode}

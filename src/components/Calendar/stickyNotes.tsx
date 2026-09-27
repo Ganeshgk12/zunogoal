@@ -11,10 +11,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 export const STICKY_DRAG_TYPE = 'application/x-sticky-id';
 
 export const STICKY_COLORS: Record<string, string> = {
-  yellow: '#FFE58A',
-  pink: '#FFC2D1',
-  blue: '#BFE0FF',
-  green: '#C8F0C2',
+  yellow: 'hsl(var(--note-gold))',
+  pink: 'hsl(var(--note-coral))',
+  blue: 'hsl(var(--note-pearl))',
+  green: 'hsl(var(--note-teal))',
 };
 
 export interface StickyNoteItem {
@@ -117,8 +117,8 @@ export function StickyNoteCard({ note, draggable }: { note: StickyNoteItem; drag
         e.dataTransfer.setData(STICKY_DRAG_TYPE, note.id);
         e.dataTransfer.effectAllowed = 'copy';
       }}
-      className={cn('relative w-40 shrink-0 rounded-md p-3 pt-4 shadow-md', draggable && 'cursor-grab active:cursor-grabbing')}
-      style={{ backgroundColor: STICKY_COLORS[note.color] || STICKY_COLORS.yellow, color: '#1D1D1F' }}
+      className={cn('sticky-card relative w-40 shrink-0 rounded-lg p-3 pt-4 shadow-md', draggable && 'cursor-grab active:cursor-grabbing')}
+      style={{ backgroundColor: STICKY_COLORS[note.color] || STICKY_COLORS.yellow }}
     >
       {note.pinned_date && <Pin className="absolute left-1/2 top-0.5 h-3.5 w-3.5 -translate-x-1/2 fill-destructive text-destructive" />}
       <p className="line-clamp-4 min-h-[3rem] whitespace-pre-wrap break-words text-xs font-medium">{note.content}</p>
@@ -127,9 +127,9 @@ export function StickyNoteCard({ note, draggable }: { note: StickyNoteItem; drag
         <span className="flex gap-0.5">
           <Popover>
             <PopoverTrigger asChild>
-              <button type="button" aria-label="Pin to a day" className="rounded p-1 hover:bg-black/10">
+              <Button type="button" variant="ghost" size="icon" aria-label="Pin to a day" className="h-6 w-6 rounded-md text-inherit hover:bg-foreground/10 hover:text-inherit">
                 <Pin className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent className="w-56 space-y-2 p-3">
               <p className="text-xs font-medium">Pin to day</p>
@@ -140,13 +140,13 @@ export function StickyNoteCard({ note, draggable }: { note: StickyNoteItem; drag
             </PopoverContent>
           </Popover>
           {note.pinned_date && (
-            <button type="button" aria-label="Unpin" className="rounded p-1 hover:bg-black/10" onClick={() => pinNote(note.id, null)}>
+            <Button type="button" variant="ghost" size="icon" aria-label="Unpin" className="h-6 w-6 rounded-md text-inherit hover:bg-foreground/10 hover:text-inherit" onClick={() => pinNote(note.id, null)}>
               <PinOff className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           )}
-          <button type="button" aria-label="Delete sticky note" className="rounded p-1 hover:bg-black/10" onClick={() => removeNote(note.id)}>
+          <Button type="button" variant="ghost" size="icon" aria-label="Delete sticky note" className="h-6 w-6 rounded-md text-inherit hover:bg-foreground/10 hover:text-inherit" onClick={() => removeNote(note.id)}>
             <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </span>
       </div>
     </div>
@@ -165,10 +165,10 @@ export function StickyNotesBoard() {
   };
 
   return (
-    <section className="ios-card mb-4 space-y-3 p-3 sm:p-4 animate-fade-in">
+    <section className="sticky-shelf mb-4 space-y-3 overflow-hidden rounded-2xl border border-border p-3 sm:p-4 animate-fade-in">
       <div className="flex items-center gap-2">
-        <StickyNote className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold text-foreground">Sticky notes</h3>
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ios-yellow/15 text-ios-yellow"><StickyNote className="h-3.5 w-3.5" /></span>
+        <h3 className="font-display text-lg text-foreground">Sticky notes</h3>
         <span className="hidden text-[11px] text-muted-foreground md:inline">· drag a note onto a day, or use the pin button</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -182,12 +182,14 @@ export function StickyNotesBoard() {
         />
         <div className="flex gap-1">
           {Object.entries(STICKY_COLORS).map(([key, hex]) => (
-            <button
+            <Button
               key={key}
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label={`${key} note`}
               onClick={() => setColor(key)}
-              className={cn('h-7 w-7 rounded-md border-2', color === key ? 'border-foreground' : 'border-transparent')}
+              className={cn('h-7 w-7 rounded-md border-2 p-0', color === key ? 'border-foreground' : 'border-transparent')}
               style={{ backgroundColor: hex }}
             />
           ))}

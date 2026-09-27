@@ -91,8 +91,9 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
   };
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={cancelLongPress}
@@ -108,7 +109,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
       }}
       aria-label={`${format(day, 'MMMM d')}${tasks.length ? `, ${tasks.length} tasks` : ''}${status === 'complete' ? ', all completed' : status === 'missed' ? ', unfinished' : status === 'ongoing' ? ', in progress' : ''}`}
       className={cn(
-        'relative flex h-12 min-w-0 touch-manipulation select-none flex-col items-center justify-center rounded-xl transition-colors',
+        'relative flex h-12 min-w-0 touch-manipulation select-none flex-col items-center justify-center rounded-xl p-0 transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         isSameMonth(day, month) ? 'text-foreground' : 'text-muted-foreground/40',
         isSameDay(day, selectedDate) && 'bg-primary/10',
@@ -134,7 +135,7 @@ function DayButton({ day, month, selectedDate, tasks, onTap, onLongPress }: DayB
           />
         ))}
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -181,11 +182,11 @@ export function MobileCalendar({ onAddTask, onEditTask }: MobileCalendarProps) {
     <section className="ios-card animate-fade-in space-y-4 p-3">
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
-            <CalendarDays className="h-4 w-4 text-primary" />
+          <span className="icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+            <CalendarDays className="h-4 w-4 text-primary-foreground" />
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold text-foreground">{format(month, 'MMMM yyyy')}</h2>
+            <h2 className="truncate font-display text-2xl text-foreground">{format(month, 'MMMM yyyy')}</h2>
             <p className="text-[11px] text-muted-foreground">Tap to view · Hold to add</p>
           </div>
         </div>
