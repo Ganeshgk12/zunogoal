@@ -77,7 +77,8 @@ export default {
         "3xl": "1.5rem",
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['Work Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Instrument Serif', 'ui-serif', 'Georgia', 'serif'],
       },
       keyframes: {
         "accordion-down": {
@@ -121,10 +122,10 @@ export default {
         shimmer: "shimmer 2s linear infinite",
       },
       boxShadow: {
-        "ios": "0 4px 14px -2px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.06)",
-        "ios-lg": "0 8px 30px -4px rgba(0, 0, 0, 0.15), 0 4px 12px -2px rgba(0, 0, 0, 0.08)",
-        "dock": "0 8px 32px -4px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1)",
-        "glow": "0 0 20px rgba(0, 122, 255, 0.3)",
+        "ios": "var(--shadow-surface)",
+        "ios-lg": "var(--shadow-elevated)",
+        "dock": "var(--dock-shadow)",
+        "glow": "0 0 24px hsl(var(--primary) / 0.28)",
       },
     },
   },
