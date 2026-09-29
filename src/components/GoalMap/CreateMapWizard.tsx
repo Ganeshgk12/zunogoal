@@ -20,7 +20,6 @@ import { THEME_LIST, DIFFICULTY_META, ThemeId } from './themes';
 import { createGoalMap, Difficulty, NewLevelInput } from './hooks';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
 
 interface Props {
   open: boolean;
@@ -123,7 +122,7 @@ export function CreateMapWizard({ open, onClose, onCreated }: Props) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-foreground/45 p-0 backdrop-blur-md sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-md">
       <motion.div
         initial={{ y: 60, opacity: 0, scale: 0.98 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -136,13 +135,13 @@ export function CreateMapWizard({ open, onClose, onCreated }: Props) {
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
               Step {step + 1} of 3
             </p>
-            <h2 className="font-display text-2xl">
+            <h2 className="text-lg font-bold">
               {step === 0 ? 'Basic Info' : step === 1 ? 'Choose Your World' : 'Build Your Levels'}
             </h2>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={close} className="rounded-xl">
+          <button onClick={close} className="p-2 rounded-full hover:bg-accent">
             <X className="w-5 h-5" />
-          </Button>
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
@@ -204,22 +203,21 @@ export function CreateMapWizard({ open, onClose, onCreated }: Props) {
                       const m = DIFFICULTY_META[d];
                       const active = difficulty === d;
                       return (
-                         <Button
+                        <button
                           key={d}
                           type="button"
-                           variant="ghost"
                           onClick={() => setDifficulty(d)}
-                           className={`relative h-auto justify-start rounded-xl border p-3 text-left ${
+                          className={`relative rounded-2xl p-3 text-left transition-all border ${
                             active
-                               ? 'border-primary bg-primary/10 text-foreground shadow-glow'
+                              ? 'border-transparent shadow-glow scale-[1.02]'
                               : 'border-border/40 hover:border-border'
-                           }`}
+                          } bg-gradient-to-br ${active ? m.color : 'from-muted to-muted'}`}
                         >
                           <div className={`text-xl ${active ? '' : 'opacity-70'}`}>{m.emoji}</div>
-                           <div className="mt-1 text-sm font-semibold">
+                          <div className={`text-sm font-semibold mt-1 ${active ? 'text-white' : ''}`}>
                             {m.label}
                           </div>
-                         </Button>
+                        </button>
                       );
                     })}
                   </div>
@@ -284,47 +282,41 @@ export function CreateMapWizard({ open, onClose, onCreated }: Props) {
                     ))}
                   </SortableContext>
                 </DndContext>
-                <Button
-                  type="button"
-                  variant="outline"
+                <button
                   onClick={addLevel}
-                  className="h-12 w-full rounded-xl border-dashed text-muted-foreground hover:border-primary"
+                  className="w-full py-3 rounded-2xl border-2 border-dashed border-border/60 hover:border-primary hover:bg-accent/40 transition-colors flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground"
                 >
                   <Plus className="w-4 h-4" /> Add Level
-                </Button>
+                </button>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
         <div className="p-4 border-t border-border/40 flex items-center justify-between gap-3">
-          <Button
-            type="button"
-            variant="ghost"
+          <button
             onClick={() => (step === 0 ? close() : setStep(step - 1))}
-            className="rounded-xl px-4"
+            className="px-4 py-2 rounded-xl hover:bg-accent text-sm font-medium flex items-center gap-1"
           >
             <ChevronLeft className="w-4 h-4" />
             {step === 0 ? 'Cancel' : 'Back'}
-          </Button>
+          </button>
           {step < 2 ? (
-            <Button
-              type="button"
+            <button
               onClick={() => setStep(step + 1)}
               disabled={step === 0 && !canNextStep0}
-              className="rounded-xl px-5"
+              className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold flex items-center gap-1 disabled:opacity-50 hover:opacity-90"
             >
               Next <ChevronRight className="w-4 h-4" />
-            </Button>
+            </button>
           ) : (
-            <Button
-              type="button"
+            <button
               onClick={handleCreate}
               disabled={saving || !canCreate}
-              className="rounded-xl px-5"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 hover:opacity-90"
             >
               {saving ? 'Creating…' : 'Begin Journey ✨'}
-            </Button>
+            </button>
           )}
         </div>
       </motion.div>
@@ -369,16 +361,13 @@ function SortableLevelRow({
       className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur p-3"
     >
       <div className="flex items-start gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
+        <button
           {...attributes}
           {...listeners}
-          className="cursor-grab rounded-lg active:cursor-grabbing"
+          className="p-2 rounded-lg hover:bg-accent cursor-grab active:cursor-grabbing"
         >
           <GripVertical className="w-4 h-4 text-muted-foreground" />
-        </Button>
+        </button>
         <div className="flex-1 space-y-2">
           <div className="flex items-center gap-2">
             <span className="w-7 h-7 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center">
@@ -413,9 +402,9 @@ function SortableLevelRow({
           </div>
         </div>
         {canRemove && (
-          <Button type="button" variant="ghost" size="icon" onClick={onRemove} className="rounded-lg text-destructive hover:bg-destructive/10 hover:text-destructive">
+          <button onClick={onRemove} className="p-2 rounded-lg hover:bg-destructive/10 text-destructive">
             <Trash2 className="w-4 h-4" />
-          </Button>
+          </button>
         )}
       </div>
     </div>

@@ -1,7 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 
 export type CalendarMode = 'day' | 'week' | 'month';
 
@@ -31,11 +30,11 @@ export function CalendarHeader({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-          <CalendarDays className="h-5 w-5 text-primary-foreground" />
+        <div className="w-10 h-10 rounded-xl bg-ios-blue/10 border border-ios-blue/20 flex items-center justify-center shrink-0">
+          <CalendarDays className="w-5 h-5 text-ios-blue" />
         </div>
         <div className="min-w-0">
-          <h2 className="truncate font-display text-2xl text-foreground sm:text-3xl">
+          <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground truncate">
             {title}
           </h2>
           {subtitle && (
@@ -48,67 +47,54 @@ export function CalendarHeader({
         {/* Segmented view switcher */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary border border-border">
           {MODES.map((m) => (
-            <Button
+            <button
               key={m}
-              type="button"
-              variant="ghost"
-              size="sm"
               onClick={() => onModeChange(m)}
               aria-pressed={mode === m}
               className={cn(
-                'h-8 rounded-lg px-3 text-xs font-medium capitalize transition-all',
+                'px-3 py-1.5 text-xs font-medium rounded-lg capitalize transition-all',
                 mode === m
                   ? 'bg-card text-foreground shadow-sm border border-border'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
               {m}
-            </Button>
+            </button>
           ))}
         </div>
 
         {/* Navigation */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary border border-border">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
+          <button
             onClick={onPrev}
-            className="h-8 w-8 rounded-lg hover:bg-card"
+            className="p-2 rounded-lg hover:bg-card transition-colors"
             aria-label="Previous period"
           >
             <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          </button>
+          <button
             onClick={onToday}
-            className="h-8 rounded-lg px-3 text-xs font-medium hover:bg-card"
+            className="px-3 py-1.5 text-xs font-medium rounded-lg hover:bg-card transition-colors"
           >
             Today
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
+          </button>
+          <button
             onClick={onNext}
-            className="h-8 w-8 rounded-lg hover:bg-card"
+            className="p-2 rounded-lg hover:bg-card transition-colors"
             aria-label="Next period"
           >
             <ChevronRight className="w-4 h-4" />
-          </Button>
+          </button>
         </div>
 
         {onAdd && (
-          <Button
-            type="button"
+          <button
             onClick={onAdd}
-            className="h-10 rounded-xl px-3 text-xs"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4" />
             Add
-          </Button>
+          </button>
         )}
       </div>
     </div>

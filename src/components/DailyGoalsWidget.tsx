@@ -4,16 +4,8 @@ import { format } from 'date-fns';
 import { Plus, Check, Trash2, Target, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { Button } from '@/components/ui/button';
 
-const CONFETTI_COLORS = [
-  'hsl(var(--primary))',
-  'hsl(var(--ios-orange))',
-  'hsl(var(--ios-yellow))',
-  'hsl(var(--ios-green))',
-  'hsl(var(--ios-blue))',
-  'hsl(var(--ios-teal))',
-];
+const CONFETTI_COLORS = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE', '#FF2D55'];
 
 export function DailyGoalsWidget() {
   const { dailyGoals, addDailyGoal, toggleDailyGoal, deleteDailyGoal } = useApp();
@@ -80,7 +72,7 @@ export function DailyGoalsWidget() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Target className="w-5 h-5 text-ios-orange" />
-          <h3 className="font-display text-xl text-foreground">Today's Goals</h3>
+          <h3 className="font-semibold text-foreground">Today's Goals</h3>
         </div>
         <span className="text-sm text-muted-foreground">
           {completedCount}/{todaysGoals.length}
@@ -97,14 +89,10 @@ export function DailyGoalsWidget() {
             )}
             style={{ animationDelay: `${index * 100}ms` }}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={goal.completed ? 'Mark goal incomplete' : 'Mark goal complete'}
+            <button
               onClick={() => toggleDailyGoal(goal.id)}
               className={cn(
-                'h-7 w-7 flex-shrink-0 rounded-full border-2 p-0',
+                'flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all',
                 goal.completed
                   ? 'border-ios-green bg-ios-green'
                   : 'border-muted-foreground hover:border-ios-orange'
@@ -113,7 +101,7 @@ export function DailyGoalsWidget() {
               {goal.completed && (
                 <Check className="w-4 h-4 text-primary-foreground animate-scale-in" />
               )}
-            </Button>
+            </button>
 
             <span className={cn(
               'flex-1 font-medium text-foreground',
@@ -126,16 +114,12 @@ export function DailyGoalsWidget() {
               <Sparkles className="w-4 h-4 text-ios-yellow animate-bounce-in" />
             )}
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Delete goal"
+            <button
               onClick={() => deleteDailyGoal(goal.id)}
-              className="h-7 w-7 rounded-lg text-destructive opacity-0 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
+              className="p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-all"
             >
               <Trash2 className="w-4 h-4" />
-            </Button>
+            </button>
           </div>
         ))}
 
@@ -150,24 +134,22 @@ export function DailyGoalsWidget() {
                 className="flex-1 px-4 py-2 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground"
                 autoFocus
               />
-              <Button
+              <button
                 type="submit"
                 disabled={!newGoal.trim()}
-                className="rounded-xl px-4"
+                className="px-4 py-2 rounded-xl bg-ios-orange text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50"
               >
                 Add
-              </Button>
+              </button>
             </form>
           ) : (
-            <Button
-              type="button"
-              variant="outline"
+            <button
               onClick={() => setIsAdding(true)}
-              className="h-12 w-full rounded-xl border-dashed text-muted-foreground hover:border-ios-orange hover:text-ios-orange"
+              className="w-full py-3 rounded-xl border-2 border-dashed border-muted-foreground/30 text-muted-foreground hover:border-ios-orange hover:text-ios-orange transition-all flex items-center justify-center gap-2"
             >
               <Plus className="w-4 h-4" />
               Add Goal ({3 - todaysGoals.length} remaining)
-            </Button>
+            </button>
           )
         )}
       </div>

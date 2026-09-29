@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Flame, Pencil, Check, Sparkles } from 'lucide-react';
+import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
 import { BatteryIndicator } from './BatteryIndicator';
 import { AvatarBadge } from './Profile/AvatarBadge';
 import { ProfileSheet } from './Profile/ProfileSheet';
@@ -42,17 +42,16 @@ export function MenuBar() {
   };
 
   return (
-    <header className="menubar fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-3 border-b border-border/70 px-3 text-sm md:pl-[6.75rem] md:pr-6 lg:pl-[7.5rem] lg:pr-8">
+    <div className="fixed top-0 left-0 right-0 h-9 menubar z-50 flex items-center justify-between gap-2 px-2 sm:px-4 text-sm">
       {/* Left: profile */}
       <button
         onClick={() => setProfileOpen(true)}
-        className="group flex min-w-0 items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-accent/60"
+        className="flex items-center gap-2 min-w-0 pl-0.5 pr-2 py-0.5 rounded-full hover:bg-accent/60 transition-colors"
         aria-label="Open profile"
       >
         <AvatarBadge avatarId={user?.avatar} name={user?.name} size={22} ring={false} />
-        <span className="min-w-0 text-left">
-          <span className="hidden items-center gap-1 text-[9px] font-semibold uppercase text-muted-foreground sm:flex"><Sparkles className="h-2.5 w-2.5 text-ios-yellow" /> GoalSprint</span>
-          <span className="block max-w-[110px] truncate font-display text-base leading-none text-foreground sm:max-w-[200px]">{user?.name || 'Profile'}</span>
+        <span className="font-semibold text-foreground truncate max-w-[110px] sm:max-w-[200px]">
+          {user?.name || 'Profile'}
         </span>
       </button>
 
@@ -114,6 +113,6 @@ export function MenuBar() {
       </div>
 
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
-    </header>
+    </div>
   );
 }

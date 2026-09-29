@@ -3,16 +3,8 @@ import { useApp } from '@/contexts/AppContext';
 import { Trophy, X } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { Button } from '@/components/ui/button';
 
-const CONFETTI_COLORS = [
-  'hsl(var(--primary))',
-  'hsl(var(--ios-orange))',
-  'hsl(var(--ios-yellow))',
-  'hsl(var(--ios-green))',
-  'hsl(var(--ios-blue))',
-  'hsl(var(--ios-teal))',
-];
+const CONFETTI_COLORS = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE', '#FF2D55'];
 
 export function CelebrationPopup() {
   const { showCelebration, celebrationBadge, dismissCelebration } = useApp();
@@ -62,21 +54,18 @@ export function CelebrationPopup() {
       ))}
 
       <div className="ios-card w-full max-w-sm p-8 text-center animate-celebration-pop relative">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
+        <button
           onClick={dismissCelebration}
-          className="absolute right-4 top-4 rounded-xl"
+          className="absolute top-4 right-4 p-2 rounded-full hover:bg-accent transition-colors"
         >
           <X className="w-5 h-5" />
-        </Button>
+        </button>
 
         <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-gradient-to-br from-ios-yellow to-ios-orange flex items-center justify-center shadow-glow animate-bounce-in">
           <Trophy className="w-12 h-12 text-primary-foreground" />
         </div>
 
-        <h2 className="mb-2 font-display text-3xl text-foreground">
+        <h2 className="text-2xl font-bold text-foreground mb-2">
           🎉 Congratulations!
         </h2>
 
@@ -88,13 +77,12 @@ export function CelebrationPopup() {
           You completed tasks every day in {monthName}!
         </p>
 
-        <Button
-          type="button"
+        <button
           onClick={dismissCelebration}
-          className="h-11 w-full rounded-xl"
+          className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all"
         >
           Awesome!
-        </Button>
+        </button>
       </div>
     </div>
   );
