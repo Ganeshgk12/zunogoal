@@ -3,6 +3,7 @@ import { addWeeks, endOfWeek, format, isWithinInterval, startOfWeek } from 'date
 import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StickyNotesProvider, useStickyNotes, STICKY_COLORS } from '@/components/Calendar/stickyNotes';
+import pushPin from '@/assets/push-pin.png';
 
 const TILTS = [-3, 2, -1.5, 3, -2.5, 1.5];
 
@@ -64,16 +65,22 @@ function Board() {
             {weekNotes.map((n, i) => (
               <div
                 key={n.id}
-                className="group relative aspect-square rounded-sm p-4 pt-7 shadow-lg transition-transform hover:z-10 hover:scale-105"
+                className="group relative mt-5 aspect-square rounded-sm p-4 pt-7 shadow-lg transition-transform hover:z-10 hover:scale-105"
                 style={{
                   backgroundColor: STICKY_COLORS[n.color] || STICKY_COLORS.yellow,
+                  backgroundImage: 'linear-gradient(160deg, rgba(255,255,255,0.5), rgba(0,0,0,0.07))',
                   color: '#1D1D1F',
                   transform: `rotate(${TILTS[i % TILTS.length]}deg)`,
                 }}
               >
-                {/* push pin */}
-                <span className="absolute left-1/2 top-1.5 h-4 w-4 -translate-x-1/2 rounded-full bg-destructive shadow-md ring-2 ring-background/60" />
-                <span className="absolute left-1/2 top-5 h-2 w-px -translate-x-1/2 bg-foreground/40" />
+                {/* real push pin */}
+                <img
+                  src={pushPin}
+                  alt=""
+                  width={512}
+                  height={512}
+                  className="absolute -top-7 left-1/2 h-14 w-14 -translate-x-1/2 object-contain drop-shadow-lg"
+                />
                 <p className="line-clamp-6 whitespace-pre-wrap break-words text-sm font-medium">{n.content}</p>
                 <div className="absolute inset-x-3 bottom-2 flex items-center justify-between text-[10px] opacity-70">
                   <span>{format(new Date(n.created_at!), 'EEE, MMM d')}</span>
