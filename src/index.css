@@ -243,29 +243,26 @@
     --wallpaper-end: 0 0% 7%;
   }
 
-  /* ===============================
-     PAPER & INK — editorial surface used by the
-     landing page and the auth screen only
-     =============================== */
+  /* Midnight Pearl editorial surface for landing and authentication */
   .paper-ink {
-    --background: 42 24% 95%;
-    --foreground: 0 0% 8%;
-    --card: 44 33% 97%;
-    --card-foreground: 0 0% 8%;
-    --popover: 44 33% 97%;
-    --popover-foreground: 0 0% 8%;
-    --primary: 0 0% 5%;
-    --primary-foreground: 42 30% 96%;
-    --secondary: 40 20% 91%;
-    --secondary-foreground: 0 0% 12%;
-    --muted: 40 20% 92%;
-    --muted-foreground: 30 6% 40%;
-    --accent: 40 18% 89%;
-    --accent-foreground: 0 0% 10%;
-    --border: 38 16% 86%;
-    --input: 38 16% 86%;
-    --ring: 0 0% 10%;
-    --radius: 0.5rem;
+    --background: 0 0% 2%;
+    --foreground: 60 15% 93%;
+    --card: 150 5% 7%;
+    --card-foreground: 60 15% 93%;
+    --popover: 150 5% 8%;
+    --popover-foreground: 60 15% 93%;
+    --primary: 8 79% 56%;
+    --primary-foreground: 60 18% 98%;
+    --secondary: 150 4% 12%;
+    --secondary-foreground: 60 12% 89%;
+    --muted: 150 4% 11%;
+    --muted-foreground: 55 5% 58%;
+    --accent: 160 5% 15%;
+    --accent-foreground: 60 12% 92%;
+    --border: 90 4% 19%;
+    --input: 90 4% 19%;
+    --ring: 40 88% 58%;
+    --radius: 0.625rem;
     color: hsl(var(--foreground));
     background: hsl(var(--background));
     font-family: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
@@ -281,8 +278,10 @@
 
   .paper-ink .rule-grid {
     background-image:
-      linear-gradient(to right, hsl(var(--foreground) / 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--foreground) / 0.05) 1px, transparent 1px);
+      linear-gradient(135deg, hsl(var(--primary) / 0.08), transparent 28%),
+      linear-gradient(315deg, hsl(var(--ios-teal) / 0.08), transparent 32%),
+      linear-gradient(to right, hsl(var(--foreground) / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.055) 1px, transparent 1px);
     background-size: 64px 64px;
   }
 

@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import appIcon from '@/assets/app-icon.png';
+import { Button } from '@/components/ui/button';
 
 const emailSchema = z.string().email('Please enter a valid email address');
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
@@ -162,7 +163,8 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
     <div className="paper-ink fixed inset-0 overflow-auto">
       <div className="grid min-h-full lg:grid-cols-[1.05fr_1fr]">
         {/* Editorial panel */}
-        <aside className="relative hidden flex-col justify-between bg-foreground p-12 text-background lg:flex">
+        <aside className="relative hidden flex-col justify-between border-r border-border bg-card p-12 text-foreground lg:flex">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-ios-orange to-ios-teal" />
           <div className="flex items-center gap-3">
             <img src={appIcon} alt="GoalSprint app icon" width={40} height={40} className="h-9 w-9 rounded-lg" />
             <span className="font-display text-lg font-semibold tracking-tight">GoalSprint</span>
@@ -184,7 +186,7 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-6 border-t border-background/20 pt-6 font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
+          <div className="grid grid-cols-3 gap-6 border-t border-border pt-6 font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
             <span>10K+ plans</span>
             <span>1M+ tasks</span>
             <span>99% return</span>
@@ -211,11 +213,12 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 : 'A few details and your first page is ready.'}
             </p>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={handleGoogleSignIn}
               disabled={isGoogleLoading || isSubmitting}
-              className="mt-8 flex w-full items-center justify-center gap-3 rounded-full border border-foreground px-6 py-3.5 text-sm font-semibold transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
+              className="mt-8 h-12 w-full rounded-xl px-6 text-sm font-semibold"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -224,7 +227,7 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
               </svg>
               {isGoogleLoading ? 'Connecting…' : 'Continue with Google'}
-            </button>
+            </Button>
 
             <div className="my-8 flex items-center gap-4">
               <div className="h-px flex-1 bg-border" />
@@ -288,25 +291,26 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 )}
               </div>
 
-              <button
+              <Button
                 type="submit"
                 disabled={isSubmitting || isGoogleLoading}
-                className="w-full rounded-full bg-foreground px-6 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-background transition-transform active:scale-[0.98] disabled:opacity-50"
+                className="h-12 w-full rounded-xl px-6 text-sm font-semibold uppercase"
               >
                 {isSubmitting ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
-              </button>
+              </Button>
             </form>
 
             <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6">
-              <button
+              <Button
                 type="button"
+                variant="link"
                 onClick={toggleMode}
-                className="text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className="h-auto justify-start p-0 text-left text-sm text-muted-foreground hover:text-foreground"
               >
                 {mode === 'login'
                   ? "Don't have an account? Sign up →"
                   : 'Already have an account? Sign in →'}
-              </button>
+              </Button>
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 Your data is stored securely and encrypted
               </p>

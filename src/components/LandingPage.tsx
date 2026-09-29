@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import appIcon from '@/assets/app-icon.png';
+import { Button } from '@/components/ui/button';
 
 interface LandingPageProps {
   onEnter: () => void;
@@ -91,12 +92,14 @@ export function LandingPage({ onEnter }: LandingPageProps) {
               />
               <span className="font-display text-lg font-semibold tracking-tight">GoalSprint</span>
             </div>
-            <button
+            <Button
+              type="button"
+              variant="outline"
               onClick={onEnter}
-              className="rounded-full border border-foreground px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-foreground hover:text-background"
+              className="rounded-xl px-4 text-xs font-semibold uppercase"
             >
               Sign in
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -114,7 +117,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             <h1 className="font-display text-[13vw] font-semibold leading-[0.92] sm:text-6xl md:text-7xl lg:text-8xl">
               Plan the day.
               <br />
-              <span className="text-muted-foreground">Sprint the year.</span>
+              <span className="bg-gradient-to-r from-primary via-ios-orange to-ios-yellow bg-clip-text text-transparent">Sprint the year.</span>
             </h1>
             <div className="mt-10 grid gap-8 border-t border-border pt-8 md:grid-cols-[1.2fr_1fr]">
               <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -122,13 +125,14 @@ export function LandingPage({ onEnter }: LandingPageProps) {
                 dashboards competing for attention — just the plan in front of you.
               </p>
               <div className="flex flex-col items-start gap-4 md:items-end">
-                <button
+                <Button
+                  type="button"
                   onClick={onEnter}
-                  className="group inline-flex items-center gap-3 rounded-full bg-foreground px-7 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-background transition-transform active:scale-[0.98]"
+                  className="group h-12 rounded-xl px-7 text-sm font-semibold uppercase"
                 >
                   Get started
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </button>
+                </Button>
                 <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                   Free forever · Secure sign in
                 </span>
@@ -171,7 +175,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
                   </article>
                 );
               })}
-              <article className="flex min-h-[168px] flex-col justify-between bg-foreground p-6 text-background sm:col-span-2">
+              <article className="flex min-h-[168px] flex-col justify-between bg-gradient-to-br from-primary to-ios-orange p-6 text-primary-foreground sm:col-span-2">
                 <span className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
                   Start
                 </span>
@@ -207,12 +211,14 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             <h2 className="mx-auto max-w-2xl font-display text-3xl font-semibold leading-tight sm:text-4xl">
               Your next chapter is a blank page. Start writing it today.
             </h2>
-            <button
+            <Button
+              type="button"
+              variant="outline"
               onClick={onEnter}
-              className="mt-8 rounded-full border border-foreground px-8 py-4 text-sm font-semibold uppercase tracking-[0.14em] transition-colors hover:bg-foreground hover:text-background"
+              className="mt-8 h-12 rounded-xl px-8 text-sm font-semibold uppercase"
             >
               Start now — it's free
-            </button>
+            </Button>
           </section>
         </main>
 
