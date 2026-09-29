@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Ellipsis, LayoutTemplate } from 'lucide-react';
+import { Ellipsis, LayoutTemplate, StickyNote } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { ViewType } from '@/types';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,7 @@ const navItems: NavItem[] = [
   { id: 'map', Glyph: MapGlyph, label: 'Map' },
   { id: 'focus', Glyph: FocusGlyph, label: 'Focus' },
   { id: 'notes', Glyph: NotesGlyph, label: 'Notes' },
+  { id: 'stickies', Glyph: StickyNote, label: 'Stickies' },
   { id: 'quotes', Glyph: QuotesGlyph, label: 'Quotes' },
   { id: 'stats', Glyph: StatsGlyph, label: 'Stats' },
   { id: 'settings', Glyph: SettingsGlyph, label: 'Settings' },

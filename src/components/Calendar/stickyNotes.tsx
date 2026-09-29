@@ -22,6 +22,7 @@ export interface StickyNoteItem {
   content: string;
   color: string;
   pinned_date: string | null;
+  created_at?: string;
 }
 
 interface StickyValue {
@@ -40,7 +41,7 @@ export function StickyNotesProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     supabase
       .from('sticky_notes')
-      .select('id, content, color, pinned_date')
+      .select('id, content, color, pinned_date, created_at')
       .order('created_at', { ascending: false })
       .then(({ data }) => setNotes((data as StickyNoteItem[]) || []));
   }, []);
@@ -51,7 +52,7 @@ export function StickyNotesProvider({ children }: { children: React.ReactNode })
     const { data, error } = await supabase
       .from('sticky_notes')
       .insert({ content, color, user_id: auth.user.id })
-      .select('id, content, color, pinned_date')
+      .select('id, content, color, pinned_date, created_at')
       .single();
     if (error || !data) return void toast.error('Could not save sticky note');
     setNotes((prev) => [data as StickyNoteItem, ...prev]);
