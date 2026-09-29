@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import pushPin from '@/assets/push-pin.png';
 
 export const STICKY_DRAG_TYPE = 'application/x-sticky-id';
 
@@ -100,10 +101,13 @@ export function StickyPinMarker({ notes, className }: { notes: StickyNoteItem[];
       role="img"
       aria-label={`${notes.length} sticky note${notes.length > 1 ? 's' : ''} pinned`}
       title={notes.map((n) => n.content).join('\n')}
-      className={cn('pointer-events-auto relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] shadow-sm', className)}
-      style={{ backgroundColor: STICKY_COLORS[notes[0].color] || STICKY_COLORS.yellow, transform: 'rotate(-6deg)' }}
+      className={cn('pointer-events-auto relative inline-flex h-6 w-6 shrink-0 items-end justify-center', className)}
     >
-      <Pin className="absolute -top-1.5 h-2.5 w-2.5 fill-destructive text-destructive" />
+      <span
+        className="absolute bottom-0 h-4 w-4 rounded-[3px] shadow-sm"
+        style={{ backgroundColor: STICKY_COLORS[notes[0].color] || STICKY_COLORS.yellow, transform: 'rotate(-6deg)' }}
+      />
+      <img src={pushPin} alt="" width={512} height={512} className="relative h-7 w-7 -translate-y-1.5 object-contain drop-shadow" />
     </span>
   );
 }
@@ -118,10 +122,22 @@ export function StickyNoteCard({ note, draggable }: { note: StickyNoteItem; drag
         e.dataTransfer.setData(STICKY_DRAG_TYPE, note.id);
         e.dataTransfer.effectAllowed = 'copy';
       }}
-      className={cn('relative w-40 shrink-0 rounded-md p-3 pt-4 shadow-md', draggable && 'cursor-grab active:cursor-grabbing')}
-      style={{ backgroundColor: STICKY_COLORS[note.color] || STICKY_COLORS.yellow, color: '#1D1D1F' }}
+      className={cn('relative mt-2 w-40 shrink-0 rounded-md p-3 pt-4 shadow-md', draggable && 'cursor-grab active:cursor-grabbing')}
+      style={{
+        backgroundColor: STICKY_COLORS[note.color] || STICKY_COLORS.yellow,
+        backgroundImage: 'linear-gradient(160deg, rgba(255,255,255,0.5), rgba(0,0,0,0.07))',
+        color: '#1D1D1F',
+      }}
     >
-      {note.pinned_date && <Pin className="absolute left-1/2 top-0.5 h-3.5 w-3.5 -translate-x-1/2 fill-destructive text-destructive" />}
+      {note.pinned_date && (
+        <img
+          src={pushPin}
+          alt=""
+          width={512}
+          height={512}
+          className="absolute -top-4 left-1/2 h-10 w-10 -translate-x-1/2 object-contain drop-shadow-md"
+        />
+      )}
       <p className="line-clamp-4 min-h-[3rem] whitespace-pre-wrap break-words text-xs font-medium">{note.content}</p>
       <div className="mt-2 flex items-center justify-between gap-1 text-[10px] opacity-80">
         <span className="truncate">{note.pinned_date ? format(new Date(`${note.pinned_date}T00:00:00`), 'MMM d') : 'Not pinned'}</span>
