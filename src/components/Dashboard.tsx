@@ -18,6 +18,7 @@ import { AnimatedBackground } from './AnimatedBackground';
 import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
 import { GoalMapView } from './GoalMap/GoalMapView';
+import { StickyBoardView } from './StickyBoardView';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme, user } = useApp();
@@ -93,6 +94,8 @@ export function Dashboard() {
         return <GoalMapView />;
       case 'focus':
         return <FocusView />;
+      case 'stickies':
+        return <StickyBoardView />;
       case 'notes':
         return <NotesView />;
       case 'quotes':
