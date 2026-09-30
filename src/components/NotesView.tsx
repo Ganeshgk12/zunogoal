@@ -1,166 +1,308 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { format, isAfter, subDays } from 'date-fns';
+import {
+  ArrowDownAZ,
+  Check,
+  Clock3,
+  Folder,
+  LayoutGrid,
+  ListFilter,
+  Pin,
+  PinOff,
+  Plus,
+  Search,
+  Sparkles,
+  StickyNote,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
-import { format } from 'date-fns';
-import { Plus, Pin, PinOff, Trash2, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from './ConfirmDialog';
+
+type NoteFilter = 'all' | 'pinned' | 'recent' | 'older';
+type NoteSort = 'updated' | 'created' | 'alphabetical';
+
+const NOTE_TONES = ['bg-notes-citrus', 'bg-notes-coral', 'bg-notes-teal', 'bg-notes-sky'];
+
+const FILTERS: Array<{ id: NoteFilter; label: string; icon: typeof Folder }> = [
+  { id: 'all', label: 'All notes', icon: LayoutGrid },
+  { id: 'pinned', label: 'Pinned', icon: Pin },
+  { id: 'recent', label: 'Last 7 days', icon: Clock3 },
+  { id: 'older', label: 'Earlier', icon: Folder },
+];
+
+function noteTitle(content: string) {
+  const firstLine = content.split('\n').find((line) => line.trim())?.trim() || 'Untitled note';
+  return firstLine.length > 46 ? `${firstLine.slice(0, 46)}…` : firstLine;
+}
+
+function noteBody(content: string) {
+  const lines = content.split('\n');
+  if (lines.length > 1) return lines.slice(1).join('\n').trim();
+  return content;
+}
 
 export function NotesView() {
   const { notes, user, addNote, updateNote, deleteNote, toggleNotePin } = useApp();
   const [newNote, setNewNote] = useState('');
+  const [composerOpen, setComposerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<NoteFilter>('all');
+  const [sort, setSort] = useState<NoteSort>('updated');
+  const composerRef = useRef<HTMLTextAreaElement>(null);
 
-  const userNotes = notes
-    .filter(n => n.userId === user?.id)
-    .sort((a, b) => {
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
-    });
+  const userNotes = useMemo(() => notes.filter((note) => note.userId === user?.id), [notes, user?.id]);
+  const recentBoundary = useMemo(() => subDays(new Date(), 7), []);
+
+  const counts = useMemo(() => ({
+    all: userNotes.length,
+    pinned: userNotes.filter((note) => note.pinned).length,
+    recent: userNotes.filter((note) => isAfter(new Date(note.updatedAt), recentBoundary)).length,
+    older: userNotes.filter((note) => !isAfter(new Date(note.updatedAt), recentBoundary)).length,
+  }), [recentBoundary, userNotes]);
+
+  const visibleNotes = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return userNotes
+      .filter((note) => {
+        if (needle && !note.content.toLocaleLowerCase().includes(needle)) return false;
+        if (filter === 'pinned') return note.pinned;
+        if (filter === 'recent') return isAfter(new Date(note.updatedAt), recentBoundary);
+        if (filter === 'older') return !isAfter(new Date(note.updatedAt), recentBoundary);
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        if (sort === 'alphabetical') return noteTitle(a.content).localeCompare(noteTitle(b.content));
+        const aTime = new Date(sort === 'created' ? a.createdAt : a.updatedAt).getTime();
+        const bTime = new Date(sort === 'created' ? b.createdAt : b.updatedAt).getTime();
+        return bTime - aTime;
+      });
+  }, [filter, query, recentBoundary, sort, userNotes]);
+
+  const openComposer = () => {
+    setComposerOpen(true);
+    window.setTimeout(() => composerRef.current?.focus(), 50);
+  };
 
   const handleAddNote = () => {
-    if (newNote.trim()) {
-      addNote(newNote.trim());
-      setNewNote('');
-    }
+    if (!newNote.trim()) return;
+    addNote(newNote.trim());
+    setNewNote('');
+    setComposerOpen(false);
   };
 
-  const handleStartEdit = (note: { id: string; content: string }) => {
-    setEditingId(note.id);
-    setEditContent(note.content);
+  const startEdit = (id: string, content: string) => {
+    setEditingId(id);
+    setEditContent(content);
   };
 
-  const handleSaveEdit = () => {
-    if (editingId && editContent.trim()) {
-      updateNote(editingId, editContent.trim());
-    }
+  const saveEdit = () => {
+    if (editingId && editContent.trim()) updateNote(editingId, editContent.trim());
     setEditingId(null);
     setEditContent('');
   };
 
-  const handleDelete = (id: string) => {
-    deleteNote(id);
-    setDeleteConfirm(null);
-  };
-
-  const NOTE_COLORS = [
-    'bg-ios-yellow/20',
-    'bg-ios-pink/20',
-    'bg-ios-blue/20',
-    'bg-ios-green/20',
-    'bg-ios-purple/20',
-    'bg-ios-orange/20',
-  ];
+  const activeFilterLabel = FILTERS.find((item) => item.id === filter)?.label || 'All notes';
 
   return (
-    <div className="animate-fade-in">
-      <div className="ios-card p-4 sm:p-6 mb-6 w-full">
-        <h2 className="text-2xl font-bold text-foreground mb-4">Quick Notes</h2>
-        
-        {/* Add note form */}
-        <div className="flex gap-2">
-          <textarea
-            value={newNote}
-            onChange={(e) => setNewNote(e.target.value)}
-            placeholder="Write a quick note..."
-            rows={3}
-            className="flex-1 px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground resize-none"
-          />
-        </div>
-        <button
-          onClick={handleAddNote}
-          disabled={!newNote.trim()}
-          className="mt-3 w-full py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          <Plus className="w-5 h-5" />
-          Add Note
-        </button>
-      </div>
-
-      {/* Notes grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
-        {userNotes.length === 0 ? (
-          <div className="col-span-full text-center py-12">
-            <StickyNote className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground">No notes yet. Start writing!</p>
+    <div className="notes-workspace animate-fade-in overflow-hidden rounded-lg border border-border bg-notes-canvas text-notes-ink shadow-ios">
+      <header className="flex flex-col gap-4 border-b border-border bg-card/75 px-4 py-5 backdrop-blur-md sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+        <div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-ios-orange" /> Personal workspace
           </div>
-        ) : (
-          userNotes.map((note, index) => (
-            <div
-              key={note.id}
-              className={cn(
-                'ios-card p-4 group transition-all hover:shadow-ios-lg',
-                NOTE_COLORS[index % NOTE_COLORS.length],
-                note.pinned && 'ring-2 ring-ios-yellow'
-              )}
-            >
-              <div className="flex items-start justify-between mb-2">
-                <span className="text-xs text-muted-foreground">
-                  {format(new Date(note.updatedAt), 'MMM d, h:mm a')}
-                </span>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
-                    onClick={() => toggleNotePin(note.id)}
-                    className={cn(
-                      'p-1.5 rounded-lg transition-colors',
-                      note.pinned ? 'text-ios-yellow hover:bg-ios-yellow/20' : 'hover:bg-accent'
-                    )}
-                  >
-                    {note.pinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
-                  </button>
-                  <button
-                    onClick={() => setDeleteConfirm(note.id)}
-                    className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+          <h1 className="font-['Sora'] text-2xl font-bold text-foreground sm:text-3xl">My Notes</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{userNotes.length} note{userNotes.length === 1 ? '' : 's'} in your collection</p>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:flex-row lg:max-w-xl">
+          <label className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search every note"
+              className="h-11 w-full rounded-md border border-border bg-background/90 pl-10 pr-10 text-sm text-foreground outline-none transition focus:border-foreground/30 focus:ring-2 focus:ring-ring/20"
+            />
+            {query && (
+              <Button variant="ghost" size="icon" className="absolute right-0.5 top-0.5 h-10 w-10" onClick={() => setQuery('')} aria-label="Clear search">
+                <X />
+              </Button>
+            )}
+          </label>
+          <Button className="h-11 shrink-0 bg-notes-ink text-notes-canvas hover:bg-notes-ink/85" onClick={openComposer}>
+            <Plus /> New note
+          </Button>
+        </div>
+      </header>
 
-              {editingId === note.id ? (
-                <div className="space-y-2">
-                  <textarea
-                    value={editContent}
-                    onChange={(e) => setEditContent(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-background/50 border border-border focus:border-primary outline-none transition-all text-foreground resize-none"
-                    rows={4}
-                    autoFocus
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setEditingId(null)}
-                      className="flex-1 py-2 rounded-lg bg-secondary text-foreground text-sm font-medium"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleSaveEdit}
-                      className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium"
-                    >
-                      Save
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p
-                  onClick={() => handleStartEdit(note)}
-                  className="text-foreground whitespace-pre-wrap cursor-pointer min-h-[60px]"
-                >
-                  {note.content}
-                </p>
-              )}
+      <div className="grid lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <aside className="border-b border-border bg-card/55 p-3 lg:min-h-[620px] lg:border-b-0 lg:border-r lg:p-4">
+          <div className="mb-2 hidden px-3 pt-2 text-[11px] font-bold uppercase text-muted-foreground lg:block">Smart folders</div>
+          <nav className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible" aria-label="Note filters">
+            {FILTERS.map(({ id, label, icon: Icon }) => (
+              <Button
+                key={id}
+                variant="ghost"
+                onClick={() => setFilter(id)}
+                className={cn(
+                  'h-10 shrink-0 justify-start gap-2 px-3 font-medium lg:w-full',
+                  filter === id ? 'bg-notes-citrus text-notes-ink hover:bg-notes-citrus/85' : 'text-muted-foreground'
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+                <span className="ml-auto hidden min-w-5 text-right text-xs opacity-70 lg:inline">{counts[id]}</span>
+              </Button>
+            ))}
+          </nav>
+          <div className="mt-8 hidden border-t border-border pt-5 lg:block">
+            <div className="flex gap-1.5 px-3" aria-hidden="true">
+              {NOTE_TONES.map((tone) => <span key={tone} className={cn('h-2.5 w-2.5 rounded-full', tone)} />)}
             </div>
-          ))
-        )}
+            <p className="mt-3 px-3 text-xs leading-5 text-muted-foreground">Pin important ideas so they always stay at the top.</p>
+          </div>
+        </aside>
+
+        <main className="min-w-0 p-4 sm:p-6 lg:p-8">
+          {composerOpen && (
+            <section className="mb-6 border border-foreground/15 bg-card p-4 shadow-ios sm:p-5" aria-label="Create note">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 className="font-['Sora'] text-sm font-bold text-foreground">Capture a thought</h2>
+                  <p className="text-xs text-muted-foreground">Use the first line as your note title.</p>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setComposerOpen(false)} aria-label="Close new note"><X /></Button>
+              </div>
+              <textarea
+                ref={composerRef}
+                value={newNote}
+                onChange={(event) => setNewNote(event.target.value)}
+                onKeyDown={(event) => {
+                  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') handleAddNote();
+                }}
+                placeholder={'Note title\nStart writing…'}
+                rows={5}
+                className="w-full resize-none rounded-md border border-border bg-background px-4 py-3 text-sm leading-6 text-foreground outline-none transition placeholder:text-muted-foreground focus:border-foreground/30 focus:ring-2 focus:ring-ring/20"
+              />
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-xs text-muted-foreground">{newNote.trim().split(/\s+/).filter(Boolean).length} words</span>
+                <Button onClick={handleAddNote} disabled={!newNote.trim()} className="bg-notes-ink text-notes-canvas hover:bg-notes-ink/85">
+                  <Check /> Save note
+                </Button>
+              </div>
+            </section>
+          )}
+
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-['Sora'] text-lg font-bold text-foreground">{activeFilterLabel}</h2>
+              <p className="text-xs text-muted-foreground">{visibleNotes.length} result{visibleNotes.length === 1 ? '' : 's'}</p>
+            </div>
+            <div className="relative">
+              <ListFilter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value as NoteSort)}
+                aria-label="Sort notes"
+                className="h-10 appearance-none rounded-md border border-border bg-card pl-9 pr-9 text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-ring/20"
+              >
+                <option value="updated">Recently updated</option>
+                <option value="created">Recently created</option>
+                <option value="alphabetical">Alphabetical</option>
+              </select>
+              <ArrowDownAZ className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
+          </div>
+
+          {visibleNotes.length === 0 ? (
+            <div className="flex min-h-72 flex-col items-center justify-center border border-dashed border-border bg-card/45 px-6 text-center">
+              <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-notes-citrus text-notes-ink"><StickyNote className="h-5 w-5" /></span>
+              <h3 className="font-['Sora'] text-base font-bold text-foreground">{query ? 'No matching notes' : 'This folder is empty'}</h3>
+              <p className="mt-1 max-w-xs text-sm text-muted-foreground">{query ? 'Try a different word or clear your search.' : 'Capture your first thought and it will appear here.'}</p>
+              {!query && <Button className="mt-5" onClick={openComposer}><Plus /> New note</Button>}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {visibleNotes.map((note, index) => (
+                <article
+                  key={note.id}
+                  className={cn(
+                    'group relative flex min-h-64 flex-col overflow-hidden border border-notes-ink/10 p-5 text-notes-ink shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-ios-lg',
+                    NOTE_TONES[index % NOTE_TONES.length]
+                  )}
+                >
+                  <div className="mb-5 flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase opacity-65">
+                      <Clock3 className="h-3.5 w-3.5" /> {format(new Date(note.updatedAt), 'MMM d, yyyy')}
+                    </div>
+                    {note.pinned && <Pin className="h-4 w-4 fill-current" aria-label="Pinned note" />}
+                  </div>
+
+                  {editingId === note.id ? (
+                    <div className="flex flex-1 flex-col">
+                      <textarea
+                        value={editContent}
+                        onChange={(event) => setEditContent(event.target.value)}
+                        rows={7}
+                        autoFocus
+                        className="min-h-36 w-full flex-1 resize-none rounded-md border border-notes-ink/20 bg-card/55 px-3 py-2 text-sm leading-6 text-notes-ink outline-none focus:ring-2 focus:ring-notes-ink/20"
+                      />
+                      <div className="mt-3 flex gap-2">
+                        <Button variant="outline" className="flex-1 border-notes-ink/20 bg-card/40 text-notes-ink hover:bg-card/65" onClick={() => setEditingId(null)}>Cancel</Button>
+                        <Button className="flex-1 bg-notes-ink text-notes-canvas hover:bg-notes-ink/85" onClick={saveEdit}>Save</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => startEdit(note.id, note.content)} className="flex flex-1 flex-col text-left" aria-label={`Edit ${noteTitle(note.content)}`}>
+                      <h3 className="font-['Sora'] text-lg font-bold leading-snug">{noteTitle(note.content)}</h3>
+                      <p className="mt-3 line-clamp-5 whitespace-pre-wrap text-sm leading-6 opacity-75">{noteBody(note.content)}</p>
+                    </button>
+                  )}
+
+                  {editingId !== note.id && (
+                    <div className="mt-6 flex items-end justify-between gap-3 border-t border-notes-ink/10 pt-3">
+                      <span className="text-[11px] font-medium opacity-60">{note.content.trim().split(/\s+/).filter(Boolean).length} words</span>
+                      <div className="flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-notes-ink hover:bg-card/50 hover:text-notes-ink" onClick={() => toggleNotePin(note.id)} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'}>
+                          {note.pinned ? <PinOff /> : <Pin />}
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-notes-ink hover:bg-card/50 hover:text-notes-ink" onClick={() => setDeleteConfirm(note.id)} aria-label="Delete note" title="Delete note">
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              ))}
+
+              <button
+                type="button"
+                onClick={openComposer}
+                className="flex min-h-64 flex-col items-center justify-center gap-3 border border-dashed border-foreground/25 bg-card/30 p-5 text-muted-foreground transition hover:border-foreground/45 hover:bg-card/60 hover:text-foreground"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card"><Plus className="h-5 w-5" /></span>
+                <span className="font-['Sora'] text-sm font-bold">New note</span>
+              </button>
+            </div>
+          )}
+        </main>
       </div>
 
       {deleteConfirm && (
         <ConfirmDialog
-          title="Delete Note"
-          message="Are you sure you want to delete this note?"
+          title="Delete note"
+          message="This note will be permanently removed."
           confirmLabel="Delete"
-          onConfirm={() => handleDelete(deleteConfirm)}
+          onConfirm={() => {
+            deleteNote(deleteConfirm);
+            setDeleteConfirm(null);
+          }}
           onCancel={() => setDeleteConfirm(null)}
           destructive
         />

@@ -67,6 +67,14 @@ export default {
           yellow: "hsl(var(--ios-yellow))",
           teal: "hsl(var(--ios-teal))",
         },
+        notes: {
+          canvas: "hsl(var(--notes-canvas))",
+          ink: "hsl(var(--notes-ink))",
+          citrus: "hsl(var(--notes-citrus))",
+          coral: "hsl(var(--notes-coral))",
+          teal: "hsl(var(--notes-teal))",
+          sky: "hsl(var(--notes-sky))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
