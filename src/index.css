@@ -80,6 +80,14 @@
     /* Theme-specific glow */
     --glow-color: 211 100% 50%;
     --glow-intensity: 0;
+
+    /* Notes workspace — Ink & Citrus */
+    --notes-canvas: 42 28% 95%;
+    --notes-ink: 210 6% 13%;
+    --notes-citrus: 67 100% 72%;
+    --notes-coral: 12 100% 70%;
+    --notes-teal: 167 40% 60%;
+    --notes-sky: 199 58% 75%;
   }
 
   .dark {
@@ -131,6 +139,13 @@
     --wallpaper-start: 220 40% 15%;
     --wallpaper-mid: 260 40% 18%;
     --wallpaper-end: 300 35% 20%;
+
+    --notes-canvas: 210 10% 10%;
+    --notes-ink: 42 28% 95%;
+    --notes-citrus: 67 70% 48%;
+    --notes-coral: 12 70% 53%;
+    --notes-teal: 167 35% 42%;
+    --notes-sky: 199 40% 42%;
 
     --sidebar-background: 220 15% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
