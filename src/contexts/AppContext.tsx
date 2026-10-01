@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { User, Task, DailyGoal, Note, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
+import { User, Task, DailyGoal, Note, NoteColor, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -31,8 +31,8 @@ interface AppContextType {
   deleteDailyGoal: (id: string) => void;
   
   notes: Note[];
-  addNote: (content: string) => void;
-  updateNote: (id: string, content: string) => void;
+  addNote: (content: string, color?: NoteColor) => void;
+  updateNote: (id: string, updates: { content?: string; color?: NoteColor }) => void;
   deleteNote: (id: string) => void;
   toggleNotePin: (id: string) => void;
   
@@ -189,6 +189,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           userId: n.user_id,
           content: n.content,
           pinned: n.pinned || false,
+          color: n.color as NoteColor,
           createdAt: n.created_at,
           updatedAt: n.updated_at,
         })));
@@ -854,13 +855,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDailyGoals(prev => prev.filter(goal => goal.id !== id));
   };
 
-  const addNote = async (content: string) => {
+  const addNote = async (content: string, color: NoteColor = 'lavender') => {
     if (!user) return;
     const newNote: Note = {
       id: uuidv4(),
       userId: user.id,
       content,
       pinned: false,
+      color,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -870,22 +872,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       user_id: newNote.userId,
       content: newNote.content,
       pinned: newNote.pinned,
+      color: newNote.color,
     }), 'Note could not be saved');
     if (!saved) return;
     
     setNotes(prev => [...prev, newNote]);
   };
 
-  const updateNote = async (id: string, content: string) => {
+  const updateNote = async (id: string, updates: { content?: string; color?: NoteColor }) => {
     const now = new Date().toISOString();
+    const databaseUpdates = {
+      ...(updates.content !== undefined ? { content: updates.content } : {}),
+      ...(updates.color !== undefined ? { color: updates.color } : {}),
+      updated_at: now,
+    };
     const saved = await saveSucceeded(
-      supabase.from('notes').update({ content, updated_at: now }).eq('id', id),
+      supabase.from('notes').update(databaseUpdates).eq('id', id),
       'Note changes could not be saved',
     );
     if (!saved) return;
     
     setNotes(prev => prev.map(note =>
-      note.id === id ? { ...note, content, updatedAt: now } : note
+      note.id === id ? { ...note, ...updates, updatedAt: now } : note
     ));
   };
 

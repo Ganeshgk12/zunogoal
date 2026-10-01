@@ -70,10 +70,14 @@ export default {
         notes: {
           canvas: "hsl(var(--notes-canvas))",
           ink: "hsl(var(--notes-ink))",
-          citrus: "hsl(var(--notes-citrus))",
-          coral: "hsl(var(--notes-coral))",
-          teal: "hsl(var(--notes-teal))",
+          lavender: "hsl(var(--notes-lavender))",
+          rose: "hsl(var(--notes-rose))",
+          peach: "hsl(var(--notes-peach))",
+          amber: "hsl(var(--notes-amber))",
           sky: "hsl(var(--notes-sky))",
+          blue: "hsl(var(--notes-blue))",
+          slate: "hsl(var(--notes-slate))",
+          graphite: "hsl(var(--notes-graphite))",
         },
       },
       borderRadius: {
