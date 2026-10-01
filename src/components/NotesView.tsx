@@ -197,7 +197,7 @@ export function NotesView() {
                 onClick={() => setFilter(id)}
                 className={cn(
                   'h-10 shrink-0 justify-start gap-2 px-3 font-medium lg:w-full',
-                  filter === id ? 'bg-notes-citrus text-notes-ink hover:bg-notes-citrus/85' : 'text-muted-foreground'
+                  filter === id ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'text-muted-foreground'
                 )}
               >
                 <Icon className="h-4 w-4" />
@@ -270,7 +270,7 @@ export function NotesView() {
 
           {visibleNotes.length === 0 ? (
             <div className="flex min-h-72 flex-col items-center justify-center border border-dashed border-border bg-card/45 px-6 text-center">
-              <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-notes-citrus text-notes-ink"><StickyNote className="h-5 w-5" /></span>
+              <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground"><StickyNote className="h-5 w-5" /></span>
               <h3 className="font-['Sora'] text-base font-bold text-foreground">{query ? 'No matching notes' : 'This folder is empty'}</h3>
               <p className="mt-1 max-w-xs text-sm text-muted-foreground">{query ? 'Try a different word or clear your search.' : 'Capture your first thought and it will appear here.'}</p>
               {!query && <Button className="mt-5" onClick={openComposer}><Plus /> New note</Button>}
