@@ -1,3 +1,3 @@
 # Project Architecture Decisions
 
-- Notes-specific visual colors live as semantic CSS and Tailwind tokens, so the Ink & Citrus workspace remains theme-aware and reusable.
+- Note colors use a fixed semantic palette stored by key, keeping saved notes theme-aware across light and dark modes.

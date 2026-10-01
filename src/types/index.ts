@@ -50,11 +50,14 @@ export interface DailyGoal {
   date: string;
 }
 
+export type NoteColor = 'lavender' | 'rose' | 'peach' | 'amber' | 'sky' | 'blue' | 'slate' | 'graphite';
+
 export interface Note {
   id: string;
   userId: string;
   content: string;
   pinned: boolean;
+  color: NoteColor;
   createdAt: string;
   updatedAt: string;
 }
