@@ -493,6 +493,7 @@ export type Database = {
       }
       notes: {
         Row: {
+          color: string
           content: string
           created_at: string
           id: string
@@ -501,6 +502,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          color?: string
           content: string
           created_at?: string
           id?: string
@@ -509,6 +511,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          color?: string
           content?: string
           created_at?: string
           id?: string
