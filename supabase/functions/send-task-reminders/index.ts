@@ -1,13 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import webpush from 'npm:web-push@3.6.7';
 import { sendTaskAlertEmail } from '../_shared/task-alert-email.ts';
+import { pushToUser, taskParticipants } from '../_shared/push.ts';
 
 const APP_URL = 'https://goalpathplanner.lovable.app';
 
 const CRON_SECRET = Deno.env.get('TASK_REMINDER_CRON_SECRET');
-const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY');
-const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY');
-const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:notifications@example.com';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -31,11 +28,9 @@ Deno.serve(async (req) => {
   if (auth !== `Bearer ${CRON_SECRET}`) {
     return new Response('Unauthorized', { status: 401 });
   }
-  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+  if (!Deno.env.get('VAPID_PUBLIC_KEY') || !Deno.env.get('VAPID_PRIVATE_KEY')) {
     return new Response('VAPID keys not configured', { status: 500 });
   }
-
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
   const nowIso = new Date().toISOString();
   const floorIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -59,11 +54,6 @@ Deno.serve(async (req) => {
 
   let sent = 0;
   for (const task of tasks ?? []) {
-    const { data: subs } = await supabase
-      .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth')
-      .eq('user_id', task.user_id);
-
     let audioUrl: string | null = null;
     if (task.tone_type === 'voice' && task.tone_audio_url) {
       const { data: signed, error: signError } = await supabase.storage
@@ -76,31 +66,17 @@ Deno.serve(async (req) => {
     }
 
     const spoken = task.tone_type === 'voice' ? (task.voice_message as string | null) : null;
-
-    const payload = JSON.stringify({
+    const payload = {
       title: task.title,
       body: spoken || formatBody(task),
       tag: `task-${task.id}`,
       url: audioUrl ? `/?tone=${encodeURIComponent(audioUrl)}` : '/',
       audioUrl,
       spoken,
-    });
+    };
 
-    for (const sub of subs ?? []) {
-      try {
-        await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          payload,
-          { TTL: 3600, urgency: 'high' },
-        );
-        sent++;
-      } catch (err) {
-        const status = (err as { statusCode?: number }).statusCode;
-        console.error(`Push failed [${status}]:`, (err as Error).message);
-        if (status === 404 || status === 410) {
-          await supabase.from('push_subscriptions').delete().eq('id', sub.id);
-        }
-      }
+    for (const uid of await taskParticipants(supabase, task.id, task.user_id)) {
+      sent += await pushToUser(supabase, uid, payload, 3600);
     }
 
     await supabase
@@ -109,12 +85,10 @@ Deno.serve(async (req) => {
       .eq('id', task.id);
   }
 
-  // ---- 5-minute alert for tasks that do NOT complete automatically ----
+  // ---- 5-minute-before-end alert for tasks that do NOT complete automatically ----
   const { data: alerts, error: alertError } = await supabase
     .from('tasks')
-    .select(
-      'id, user_id, title, description, date, time, end_time, priority, tag, alert_at',
-    )
+    .select('id, user_id, title, description, date, time, end_time, priority, tag, alert_at')
     .eq('auto_complete', false)
     .eq('completed', false)
     .not('alert_at', 'is', null)
@@ -128,60 +102,37 @@ Deno.serve(async (req) => {
   let emailed = 0;
   let alertPushes = 0;
   for (const task of alerts ?? []) {
-    // Push
-    const { data: subs } = await supabase
-      .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth')
-      .eq('user_id', task.user_id);
-
-    const payload = JSON.stringify({
+    const payload = {
       title: task.title,
       body: `Ending in 5 min${task.end_time ? ` at ${task.end_time}` : ''}.`,
       tag: `task-alert-${task.id}`,
       url: '/',
-    });
+    };
 
-    for (const sub of subs ?? []) {
+    for (const uid of await taskParticipants(supabase, task.id, task.user_id)) {
+      alertPushes += await pushToUser(supabase, uid, payload, 1800);
+
       try {
-        await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          payload,
-          { TTL: 1800, urgency: 'high' },
-        );
-        alertPushes++;
-      } catch (err) {
-        const status = (err as { statusCode?: number }).statusCode;
-        console.error(`Alert push failed [${status}]:`, (err as Error).message);
-        if (status === 404 || status === 410) {
-          await supabase.from('push_subscriptions').delete().eq('id', sub.id);
+        const { data: userRes, error: userErr } = await supabase.auth.admin.getUserById(uid);
+        if (userErr) throw new Error(userErr.message);
+        const email = userRes?.user?.email;
+        if (email) {
+          await sendTaskAlertEmail(email, {
+            title: task.title as string,
+            description: task.description as string | null,
+            date: task.date as string,
+            time: task.time as string | null,
+            endTime: task.end_time as string | null,
+            priority: task.priority as string | null,
+            tag: task.tag as string | null,
+            userName: (userRes?.user?.user_metadata?.name as string | undefined) ?? null,
+            appUrl: APP_URL,
+          });
+          emailed++;
         }
+      } catch (err) {
+        console.error(`Alert email failed for task ${task.id}:`, (err as Error).message);
       }
-    }
-
-    // Email to the registered address
-    try {
-      const { data: userRes, error: userErr } = await supabase.auth.admin.getUserById(
-        task.user_id as string,
-      );
-      const email = userRes?.user?.email;
-      if (userErr) throw new Error(userErr.message);
-      if (email) {
-        await sendTaskAlertEmail(email, {
-          title: task.title as string,
-          description: task.description as string | null,
-          date: task.date as string,
-          time: task.time as string | null,
-          endTime: task.end_time as string | null,
-          priority: task.priority as string | null,
-          tag: task.tag as string | null,
-          userName:
-            (userRes?.user?.user_metadata?.name as string | undefined) ?? null,
-          appUrl: APP_URL,
-        });
-        emailed++;
-      }
-    } catch (err) {
-      console.error(`Alert email failed for task ${task.id}:`, (err as Error).message);
     }
 
     await supabase
@@ -191,13 +142,7 @@ Deno.serve(async (req) => {
   }
 
   return new Response(
-    JSON.stringify({
-      due: tasks?.length ?? 0,
-      sent,
-      alerts: alerts?.length ?? 0,
-      alertPushes,
-      emailed,
-    }),
+    JSON.stringify({ due: tasks?.length ?? 0, sent, alerts: alerts?.length ?? 0, alertPushes, emailed }),
     { headers: { 'Content-Type': 'application/json' } },
   );
 });
