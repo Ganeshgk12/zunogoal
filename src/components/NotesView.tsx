@@ -281,7 +281,7 @@ export function NotesView() {
                 <article
                   key={note.id}
                   className={cn(
-                    'group relative flex min-h-56 min-w-0 flex-col overflow-hidden border border-notes-ink/10 p-4 text-notes-ink shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-ios-lg sm:min-h-64 sm:p-5',
+                    'group relative flex min-h-56 min-w-0 flex-col overflow-hidden rounded-2xl border border-notes-ink/10 p-4 text-notes-ink shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-ios-lg sm:min-h-64 sm:p-5',
                     noteColorClasses(note.color)
                   )}
                 >
@@ -337,7 +337,7 @@ export function NotesView() {
                 type="button"
                 variant="ghost"
                 onClick={openComposer}
-                className="flex h-auto min-h-44 flex-col items-center justify-center gap-3 whitespace-normal rounded-none border border-dashed border-foreground/25 bg-card/30 p-5 text-muted-foreground transition hover:border-foreground/45 hover:bg-card/60 hover:text-foreground sm:min-h-64"
+                className="flex h-auto min-h-44 flex-col items-center justify-center gap-3 whitespace-normal rounded-2xl border border-dashed border-foreground/25 bg-card/30 p-5 text-muted-foreground transition hover:border-foreground/45 hover:bg-card/60 hover:text-foreground sm:min-h-64"
               >
                 <span className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card"><Plus className="h-5 w-5" /></span>
                 <span className="font-['Sora'] text-sm font-bold">New note</span>
