@@ -586,6 +586,47 @@ export type Database = {
         }
         Relationships: []
       }
+      task_invites: {
+        Row: {
+          created_at: string
+          id: string
+          invitee_id: string
+          inviter_id: string
+          responded_at: string | null
+          status: string
+          task_id: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invitee_id: string
+          inviter_id: string
+          responded_at?: string | null
+          status?: string
+          task_id: string
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invitee_id?: string
+          inviter_id?: string
+          responded_at?: string | null
+          status?: string
+          task_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_invites_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           alert_at: string | null
@@ -728,7 +769,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      my_pending_invites: {
+        Args: never
+        Returns: {
+          invite_id: string
+          inviter_name: string
+          task_date: string
+          task_end_time: string
+          task_time: string
+          task_title: string
+        }[]
+      }
+      search_app_users: {
+        Args: { q: string }
+        Returns: {
+          avatar: string
+          id: string
+          username: string
+        }[]
+      }
+      set_shared_task_completed: {
+        Args: { _completed: boolean; _task_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       goal_map_difficulty: "easy" | "medium" | "hard" | "legendary"
