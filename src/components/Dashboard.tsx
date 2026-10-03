@@ -19,6 +19,8 @@ import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
 import { GoalMapView } from './GoalMap/GoalMapView';
 import { StickyBoardView } from './StickyBoardView';
+import { TaskInvites } from './TaskInvites';
+import { PaperPlaneOverlay } from './PaperPlaneOverlay';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme, user } = useApp();
@@ -132,12 +134,14 @@ export function Dashboard() {
       {/* Main content area — top space keeps content clear of the navigation */}
       <main className="h-full overflow-y-auto px-3 pb-6 pt-[7rem] sm:px-5 md:pt-28 lg:px-8">
         <div className="w-full py-6">
+          <TaskInvites />
           {renderView()}
         </div>
       </main>
 
       <SideNav />
       <CelebrationPopup />
+      <PaperPlaneOverlay />
     </div>
   );
 }
