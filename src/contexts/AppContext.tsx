@@ -19,7 +19,7 @@ interface AppContextType {
   setCurrentView: (view: ViewType) => void;
   
   tasks: Task[];
-  addTask: (task: Omit<Task, 'id' | 'userId' | 'createdAt'>) => void;
+  addTask: (task: Omit<Task, 'id' | 'userId' | 'createdAt'>) => Promise<string | null>;
   updateTask: (id: string, updates: Partial<Task>) => void;
   deleteTask: (id: string) => void;
   getTasksForDate: (date: string) => Task[];
@@ -128,8 +128,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Load tasks
       const { data: tasksData, error: tasksError } = await supabase
         .from('tasks')
-        .select('*')
-        .eq('user_id', userId);
+        .select('*');
       
       console.log('Tasks loaded:', tasksData?.length, tasksError);
       
@@ -158,6 +157,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           color: t.color || undefined,
           tag: t.tag || undefined,
           createdAt: t.created_at,
+          isShared: t.user_id !== userId,
         })));
       }
 
@@ -557,8 +557,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>) => {
-    if (!user) return;
+  const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>): Promise<string | null> => {
+    if (!user) return null;
 
     // Colors are assigned automatically by code using a rotating palette so
     // that consecutive tasks never repeat the same hue.
@@ -615,18 +615,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       color: newTask.color,
       tag: newTask.tag,
     }), 'Task could not be saved');
-    if (!saved) return;
+    if (!saved) return null;
     
     setTasks(prev => [...prev, newTask]);
 
     if (newTask.toneType === 'voice') {
       void ensureToneAudio(newTask.id, newTask.voiceMessage || newTask.title, newTask.voiceGender ?? 'female');
     }
+    return newTask.id;
   };
 
   const updateTask = async (id: string, updates: Partial<Task>, fromAuto = false) => {
     const task = tasksRef.current.find(t => t.id === id);
     if (!task) return;
+
+    // Shared with me: I can only tick it complete; the owner controls everything else.
+    if (task.isShared) {
+      if (updates.completed === undefined) return;
+      const done = updates.completed;
+      const next = { ...task, completed: done, completedAt: done ? new Date().toISOString() : undefined };
+      tasksRef.current = tasksRef.current.map(t => t.id === id ? next : t);
+      setTasks(prev => prev.map(t => t.id === id ? next : t));
+      const { error } = await supabase.rpc('set_shared_task_completed', { _task_id: id, _completed: done });
+      if (error) {
+        tasksRef.current = tasksRef.current.map(t => t.id === id ? task : t);
+        setTasks(prev => prev.map(t => t.id === id ? task : t));
+        toast.error('Could not update the shared task');
+      }
+      return;
+    }
 
     // User manually un-completed an auto-complete task: never re-complete it automatically.
     if (!fromAuto && updates.completed === false && task.completed) {
@@ -759,6 +776,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 
   const deleteTask = async (id: string) => {
+    if (tasksRef.current.find(t => t.id === id)?.isShared) {
+      toast.error('Only the task owner can delete a shared task');
+      return;
+    }
     const saved = await saveSucceeded(
       supabase.from('tasks').delete().eq('id', id),
       'Task could not be deleted',

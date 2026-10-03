@@ -40,6 +40,8 @@ export interface Task {
   tag?: string;
   createdAt: string;
   completedAt?: string;
+  /** True when this task belongs to someone else and was shared with you. */
+  isShared?: boolean;
 }
 
 export interface DailyGoal {

@@ -628,3 +628,14 @@
     display: none;
   }
 }
+
+/* Paper plane fly-over (combined task invites) */
+.paper-plane-trail { stroke-dashoffset: 0; animation: plane-trail 2.4s cubic-bezier(.45,.05,.35,1) forwards; clip-path: inset(0 100% 0 0); }
+@keyframes plane-trail { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.paper-plane-body { offset-rotate: auto; offset-distance: 0%; animation: plane-fly 2.4s cubic-bezier(.45,.05,.35,1) forwards; }
+@keyframes plane-fly { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.paper-plane-veil { animation: plane-veil 3s ease forwards; }
+@keyframes plane-veil { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.paper-plane-label { animation: plane-label 3s ease forwards; }
+@keyframes plane-label { 0%, 30% { opacity: 0; transform: translateY(12px); } 45%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .paper-plane-body, .paper-plane-trail { animation-duration: .01s; } }

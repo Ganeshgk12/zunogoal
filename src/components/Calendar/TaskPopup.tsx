@@ -6,6 +6,7 @@ import { REMINDER_OFFSETS, reminderLabel } from '@/lib/reminders';
 import { cn } from '@/lib/utils';
 import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { InvitePicker, sendTaskInvite, type InviteCandidate } from '../InvitePicker';
 
 interface TaskPopupProps {
   date: Date;
@@ -41,6 +42,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
   const [voiceGender, setVoiceGender] = useState<'male' | 'female'>(initialTask?.voiceGender ?? 'female');
   
   // Recurring task state
+  const [invitee, setInvitee] = useState<InviteCandidate | null>(null);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringDays, setRecurringDays] = useState(2);
 
@@ -60,6 +62,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
     setVoiceGender('female');
     setIsRecurring(false);
     setRecurringDays(2);
+    setInvitee(null);
     setShowAddForm(false);
     setEditingTask(null);
   };
@@ -84,9 +87,10 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
         voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
         voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
+      if (invitee) void sendTaskInvite(editingTask.id, invitee);
     } else {
       // Add task for the selected date
-      addTask({
+      const newId = await addTask({
         title: title.trim(),
         description: description.trim(),
         date: dateStr,
@@ -103,6 +107,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
         voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
         voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
+      if (newId && invitee) void sendTaskInvite(newId, invitee);
 
       // If recurring, add tasks for the next X days
       if (isRecurring && recurringDays > 1) {
@@ -132,6 +137,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
   };
 
   const handleEdit = (task: Task) => {
+    if (task.isShared) return;
     setEditingTask(task);
     setTitle(task.title);
     setDescription(task.description || '');
@@ -280,6 +286,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                     </div>
 
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {!task.isShared && (<>
                       <button
                         onClick={() => handleEdit(task)}
                         className="p-1.5 rounded-lg hover:bg-accent transition-colors"
@@ -292,6 +299,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
+                      </>)}
                     </div>
                   </div>
                 ))}
@@ -593,6 +601,10 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                   )}
                 </div>
 
+
+                {!editingTask?.isShared && (
+                  <InvitePicker value={invitee} onChange={setInvitee} />
+                )}
 
                 <div className="flex gap-2 pt-2">
                   <button
