@@ -640,7 +640,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         tasksRef.current = tasksRef.current.map(t => t.id === id ? task : t);
         setTasks(prev => prev.map(t => t.id === id ? task : t));
-        toast({ title: 'Could not update shared task', description: error.message, variant: 'destructive' });
+        toast.error('Could not update the shared task');
       }
       return;
     }
@@ -776,6 +776,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 
   const deleteTask = async (id: string) => {
+    if (tasksRef.current.find(t => t.id === id)?.isShared) {
+      toast.error('Only the task owner can delete a shared task');
+      return;
+    }
     const saved = await saveSucceeded(
       supabase.from('tasks').delete().eq('id', id),
       'Task could not be deleted',
