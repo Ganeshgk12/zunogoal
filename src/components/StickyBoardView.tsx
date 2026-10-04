@@ -1,14 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { addWeeks, endOfWeek, format, isWithinInterval, startOfWeek } from 'date-fns';
-import { ChevronLeft, ChevronRight, StickyNote } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, StickyNote, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { StickyNotesProvider, useStickyNotes, STICKY_COLORS } from '@/components/Calendar/stickyNotes';
+import { StickyNotesProvider, useStickyNotes, STICKY_COLORS, StickyEditorDialog, type StickyNoteItem } from '@/components/Calendar/stickyNotes';
 import pushPin from '@/assets/push-pin.png';
 
 const TILTS = [-3, 2, -1.5, 3, -2.5, 1.5];
 
 function Board() {
   const { notes, removeNote } = useStickyNotes();
+  const [editing, setEditing] = useState<StickyNoteItem | null>(null);
   const [offset, setOffset] = useState(0);
   const start = startOfWeek(addWeeks(new Date(), offset), { weekStartsOn: 1 });
   const end = endOfWeek(start, { weekStartsOn: 1 });
@@ -86,19 +87,30 @@ function Board() {
                   <span>{format(new Date(n.created_at!), 'EEE, MMM d')}</span>
                   {n.pinned_date && <span>📌 {format(new Date(`${n.pinned_date}T00:00:00`), 'MMM d')}</span>}
                 </div>
-                <button
-                  type="button"
-                  aria-label="Delete sticky note"
-                  onClick={() => removeNote(n.id)}
-                  className="absolute right-1.5 top-1 rounded px-1 text-xs opacity-0 transition-opacity hover:bg-black/10 group-hover:opacity-100"
-                >
-                  ✕
-                </button>
+                <div className="absolute right-1.5 top-1 flex gap-0.5 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
+                  <button
+                    type="button"
+                    aria-label="Edit sticky note"
+                    onClick={() => setEditing(n)}
+                    className="rounded p-1 hover:bg-black/10"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete sticky note"
+                    onClick={() => removeNote(n.id)}
+                    className="rounded p-1 hover:bg-black/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
+      <StickyEditorDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} note={editing} />
     </div>
   );
 }

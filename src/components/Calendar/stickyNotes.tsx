@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import pushPin from '@/assets/push-pin.png';
 
 export const STICKY_DRAG_TYPE = 'application/x-sticky-id';
@@ -31,6 +32,7 @@ interface StickyValue {
   addNote: (content: string, color: string) => Promise<void>;
   pinNote: (id: string, date: Date | null) => Promise<void>;
   removeNote: (id: string) => Promise<void>;
+  updateNote: (id: string, content: string, color: string) => Promise<void>;
   notesForDate: (date: Date) => StickyNoteItem[];
 }
 
@@ -72,6 +74,13 @@ export function StickyNotesProvider({ children }: { children: React.ReactNode })
     await supabase.from('sticky_notes').delete().eq('id', id);
   }, []);
 
+  const updateNote = useCallback(async (id: string, content: string, color: string) => {
+    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content, color } : n)));
+    const { error } = await supabase.from('sticky_notes').update({ content, color }).eq('id', id);
+    if (error) toast.error('Could not update sticky note');
+    else toast.success('Sticky note updated');
+  }, []);
+
   const notesForDate = useCallback(
     (date: Date) => {
       const key = format(date, 'yyyy-MM-dd');
@@ -81,8 +90,8 @@ export function StickyNotesProvider({ children }: { children: React.ReactNode })
   );
 
   const value = useMemo(
-    () => ({ notes, addNote, pinNote, removeNote, notesForDate }),
-    [notes, addNote, pinNote, removeNote, notesForDate]
+    () => ({ notes, addNote, pinNote, removeNote, updateNote, notesForDate }),
+    [notes, addNote, pinNote, removeNote, updateNote, notesForDate]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -170,16 +179,87 @@ export function StickyNoteCard({ note, draggable }: { note: StickyNoteItem; drag
   );
 }
 
-export function StickyNotesBoard() {
-  const { notes, addNote } = useStickyNotes();
+/** Popup with a sticky-note-shaped editor, used for creating and editing. */
+export function StickyEditorDialog({
+  open,
+  onOpenChange,
+  note,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  note?: StickyNoteItem | null;
+}) {
+  const { addNote, updateNote } = useStickyNotes();
   const [text, setText] = useState('');
   const [color, setColor] = useState('yellow');
 
-  const submit = async () => {
-    if (!text.trim()) return;
-    await addNote(text.trim(), color);
-    setText('');
+  useEffect(() => {
+    if (open) {
+      setText(note?.content ?? '');
+      setColor(note?.color ?? 'yellow');
+    }
+  }, [open, note]);
+
+  const save = async () => {
+    const value = text.trim();
+    if (!value) return;
+    if (note) await updateNote(note.id, value, color);
+    else await addNote(value, color);
+    onOpenChange(false);
   };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{note ? 'Edit sticky note' : 'New sticky note'}</DialogTitle>
+        </DialogHeader>
+        <div
+          className="relative mx-auto mt-4 aspect-square w-full max-w-[260px] rounded-sm p-5 pt-8 shadow-lg"
+          style={{
+            backgroundColor: STICKY_COLORS[color] || STICKY_COLORS.yellow,
+            backgroundImage: 'linear-gradient(160deg, rgba(255,255,255,0.5), rgba(0,0,0,0.07))',
+            color: '#1D1D1F',
+            transform: 'rotate(-1.5deg)',
+          }}
+        >
+          <img src={pushPin} alt="" width={512} height={512} className="absolute -top-7 left-1/2 h-14 w-14 -translate-x-1/2 object-contain drop-shadow-lg" />
+          <textarea
+            autoFocus
+            value={text}
+            maxLength={200}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Write your note…"
+            className="h-full w-full resize-none bg-transparent text-sm font-medium outline-none placeholder:text-black/40"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex gap-1.5">
+            {Object.entries(STICKY_COLORS).map(([key, hex]) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={`${key} note`}
+                onClick={() => setColor(key)}
+                className={cn('h-7 w-7 rounded-md border-2', color === key ? 'border-foreground' : 'border-transparent')}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+          <span className="text-[11px] text-muted-foreground">{text.length}/200</span>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={save} disabled={!text.trim()}>Save</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function StickyNotesBoard() {
+  const { notes } = useStickyNotes();
+  const [open, setOpen] = useState(false);
 
   return (
     <section className="ios-card mb-4 space-y-3 p-3 sm:p-4 animate-fade-in">
@@ -187,30 +267,8 @@ export function StickyNotesBoard() {
         <StickyNote className="h-4 w-4 text-primary" />
         <h3 className="text-sm font-semibold text-foreground">Sticky notes</h3>
         <span className="hidden text-[11px] text-muted-foreground md:inline">· drag a note onto a day, or use the pin button</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={text}
-          maxLength={200}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
-          placeholder="Write a sticky note…"
-          className="min-w-0 flex-1"
-        />
-        <div className="flex gap-1">
-          {Object.entries(STICKY_COLORS).map(([key, hex]) => (
-            <button
-              key={key}
-              type="button"
-              aria-label={`${key} note`}
-              onClick={() => setColor(key)}
-              className={cn('h-7 w-7 rounded-md border-2', color === key ? 'border-foreground' : 'border-transparent')}
-              style={{ backgroundColor: hex }}
-            />
-          ))}
-        </div>
-        <Button size="icon" onClick={submit} aria-label="Add sticky note">
-          <Plus />
+        <Button size="sm" className="ml-auto gap-1" onClick={() => setOpen(true)} aria-label="Add sticky note">
+          <Plus className="h-4 w-4" /> New
         </Button>
       </div>
       {notes.length > 0 && (
@@ -220,6 +278,7 @@ export function StickyNotesBoard() {
           ))}
         </div>
       )}
+      <StickyEditorDialog open={open} onOpenChange={setOpen} />
     </section>
   );
 }
