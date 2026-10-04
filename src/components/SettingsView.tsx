@@ -107,247 +107,203 @@ export function SettingsView() {
     }
   };
 
+  const initials = (user?.name || '?').trim().slice(0, 2).toUpperCase();
+
+  const Section = ({
+    icon: Icon,
+    tone,
+    title,
+    subtitle,
+    children,
+  }: {
+    icon: React.ElementType;
+    tone: string;
+    title: string;
+    subtitle?: string;
+    children: React.ReactNode;
+  }) => (
+    <section className="ios-card p-5 sm:p-6">
+      <header className="mb-4 flex items-start gap-3">
+        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tone)}>
+          <Icon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="font-semibold text-foreground">{title}</h3>
+          {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+
+  const segment = (active: boolean) =>
+    cn(
+      'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-all',
+      active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+    );
+
   return (
-    <div className="animate-fade-in max-w-4xl mx-auto lg:max-w-none lg:mx-0 space-y-6">
-      {/* Profile */}
-      <div className="ios-card p-6">
-        <div className="flex items-center gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-ios-purple flex items-center justify-center">
-            <User className="w-8 h-8 text-primary-foreground" />
+    <div className="animate-fade-in w-full space-y-6">
+      {/* Hero */}
+      <section className="ios-card relative overflow-hidden p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-ios-purple/10 blur-3xl" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-ios-purple text-2xl font-bold text-primary-foreground shadow-lg">
+            {initials || <User className="h-8 w-8" />}
           </div>
-          <div>
-            <h2 className="text-xl font-bold text-foreground">{user?.name}</h2>
-            <p className="text-sm text-muted-foreground">
-              Streak: {streakData.currentStreak} days
-            </p>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Settings</p>
+            <h1 className="truncate text-2xl font-bold text-foreground sm:text-3xl">{user?.name}</h1>
+            {user?.email && <p className="truncate text-sm text-muted-foreground">{user.email}</p>}
           </div>
-        </div>
-
-        <button
-          onClick={() => setShowLogoutConfirm(true)}
-          className="w-full py-3 rounded-xl bg-destructive/10 text-destructive font-medium hover:bg-destructive/20 transition-all flex items-center justify-center gap-2"
-        >
-          <LogOut className="w-5 h-5" />
-          Log Out
-        </button>
-      </div>
-
-      {/* Push notifications */}
-      <div className="ios-card p-6">
-        <div className="flex items-center gap-3 mb-2">
-          <Bell className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Task Reminders</h3>
-        </div>
-        <p className="text-sm text-muted-foreground mb-4">
-          Get reminders on this device — they arrive even when the app is closed. Set a reminder
-          time on each task when you create it.
-        </p>
-
-        {push.status === 'unsupported' ? (
-          <p className="text-sm text-muted-foreground">
-            This device or browser does not support reminders. Install the app to your home screen
-            and try again.
-          </p>
-        ) : push.status === 'open-in-new-tab' ? (
-          <p className="text-sm text-ios-orange">
-            Open the app in its own tab or install it to your home screen, then turn reminders on.
-          </p>
-        ) : push.status === 'denied' ? (
-          <p className="text-sm text-destructive">
-            Reminders are blocked for this site. Allow notifications in your browser settings, then
-            reload the page.
-          </p>
-        ) : push.status === 'enabled' ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm text-ios-green font-medium">
-              <BellRing className="w-4 h-4" />
-              Reminders are on for this device
-            </div>
-            <button
-              onClick={push.disable}
-              disabled={push.busy}
-              className="w-full py-3 rounded-xl bg-secondary text-foreground font-medium hover:bg-accent transition-all disabled:opacity-50"
-            >
-              Turn off on this device
-            </button>
-          </div>
-        ) : (
-          <button
-            onClick={push.enable}
-            disabled={push.busy}
-            className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            <Bell className="w-5 h-5" />
-            {push.busy ? 'Enabling…' : 'Turn on reminders'}
-          </button>
-        )}
-
-        {push.error && <p className="text-sm text-destructive mt-3">{push.error}</p>}
-      </div>
-
-
-      {/* Visual Theme */}
-      <div className="ios-card p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Sparkles className="w-5 h-5 text-ios-pink" />
-          <h3 className="font-semibold text-foreground">Visual Theme</h3>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          {VISUAL_THEMES.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => handleVisualThemeChange(t.id)}
-              className={cn(
-                'relative flex flex-col p-4 rounded-xl transition-all overflow-hidden',
-                visualTheme === t.id
-                  ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
-                  : 'bg-secondary hover:bg-accent'
-              )}
-            >
-              <div 
-                className="absolute inset-0 opacity-30"
-                style={{ background: getThemePreviewGradient(t.id) }}
-              />
-              <div className="relative z-10">
-                <span className="text-sm font-semibold text-foreground">{t.name}</span>
-                <span className="text-xs text-muted-foreground block mt-1">{t.description}</span>
+          <div className="grid grid-cols-3 gap-2 sm:w-auto">
+            {[
+              { label: 'Streak', value: `${streakData.currentStreak}d` },
+              { label: 'Best', value: `${streakData.longestStreak}d` },
+              { label: 'Tasks', value: tasks.filter((t) => t.completed).length },
+            ].map((s) => (
+              <div key={s.label} className="rounded-2xl bg-secondary/70 px-4 py-2 text-center">
+                <p className="text-lg font-bold text-foreground">{s.value}</p>
+                <p className="text-[11px] text-muted-foreground">{s.label}</p>
               </div>
-            </button>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Light/Dark Mode */}
-      <div className="ios-card p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Palette className="w-5 h-5 text-ios-purple" />
-          <h3 className="font-semibold text-foreground">Appearance</h3>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          {themes.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                onClick={() => {
-                  setTheme(t.id);
-                  triggerHaptic();
-                }}
-                className={cn(
-                  'flex flex-col items-center gap-2 p-4 rounded-xl transition-all',
-                  theme === t.id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-secondary text-foreground hover:bg-accent'
-                )}
-              >
-                <Icon className="w-6 h-6" />
-                <span className="text-sm font-medium">{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Haptic Feedback */}
-      <div className="ios-card p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Vibrate className="w-5 h-5 text-ios-orange" />
-          <h3 className="font-semibold text-foreground">Haptic Feedback</h3>
-        </div>
-
-        <div className="grid grid-cols-4 gap-2">
-          {HAPTIC_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              onClick={() => handleHapticChange(option.id)}
-              className={cn(
-                'flex flex-col items-center gap-1 p-3 rounded-xl transition-all',
-                hapticIntensity === option.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-secondary text-foreground hover:bg-accent'
-              )}
-            >
-              <span className="text-sm font-medium">{option.name}</span>
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground mt-3 text-center">
-          Haptic feedback works on supported mobile devices
-        </p>
-      </div>
-
-      {/* Data Management */}
-      <div className="ios-card p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Download className="w-5 h-5 text-ios-blue" />
-          <h3 className="font-semibold text-foreground">Data Management</h3>
-        </div>
-
-        <div className="space-y-3">
-          <button
-            onClick={handleExport}
-            disabled={exporting}
-            className="w-full py-3 rounded-xl bg-ios-blue/10 text-ios-blue font-medium hover:bg-ios-blue/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            <Download className="w-5 h-5" />
-            {exporting ? 'Preparing report…' : 'Export Progress Report'}
-          </button>
-
-          <label className="w-full py-3 rounded-xl bg-secondary text-foreground font-medium hover:bg-accent transition-all flex items-center justify-center gap-2 cursor-pointer">
-            <Upload className="w-5 h-5" />
-            Import Data
-            <input
-              type="file"
-              accept=".json"
-              onChange={handleImport}
-              className="hidden"
-            />
-          </label>
-
-          {importError && (
-            <p className="text-sm text-destructive text-center">{importError}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Keyboard Shortcuts */}
-      <div className="ios-card p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Keyboard className="w-5 h-5 text-ios-green" />
-          <h3 className="font-semibold text-foreground">Keyboard Shortcuts</h3>
-        </div>
-
-        <div className="space-y-2">
-          {shortcuts.map((shortcut) => (
-            <div
-              key={shortcut.key}
-              className="flex items-center justify-between py-2"
-            >
-              <span className="text-muted-foreground">{shortcut.action}</span>
-              <kbd className="px-3 py-1 rounded-lg bg-secondary text-foreground font-mono text-sm">
-                {shortcut.key}
-              </kbd>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <Section icon={Palette} tone="bg-ios-purple/15 text-ios-purple" title="Appearance" subtitle="Light, dark or follow your device">
+            <div className="flex gap-1 rounded-xl bg-secondary p-1">
+              {themes.map((t) => {
+                const Icon = t.icon;
+                return (
+                  <button key={t.id} onClick={() => { setTheme(t.id); triggerHaptic(); }} className={segment(theme === t.id)}>
+                    <Icon className="h-4 w-4" />
+                    {t.label}
+                  </button>
+                );
+              })}
             </div>
-          ))}
+          </Section>
+
+          <Section icon={Sparkles} tone="bg-ios-pink/15 text-ios-pink" title="Visual theme" subtitle="Choose the overall style">
+            <div className="grid grid-cols-2 gap-3">
+              {VISUAL_THEMES.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => handleVisualThemeChange(t.id)}
+                  className={cn(
+                    'overflow-hidden rounded-2xl border-2 text-left transition-all',
+                    visualTheme === t.id ? 'border-primary' : 'border-transparent bg-secondary hover:bg-accent'
+                  )}
+                >
+                  <div className="h-16" style={{ background: getThemePreviewGradient(t.id) }} />
+                  <div className="p-3">
+                    <span className="block text-sm font-semibold text-foreground">{t.name}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{t.description}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          <Section icon={Vibrate} tone="bg-ios-orange/15 text-ios-orange" title="Haptic feedback" subtitle="Works on supported phones">
+            <div className="flex gap-1 rounded-xl bg-secondary p-1">
+              {HAPTIC_OPTIONS.map((o) => (
+                <button key={o.id} onClick={() => handleHapticChange(o.id)} className={segment(hapticIntensity === o.id)}>
+                  {o.name}
+                </button>
+              ))}
+            </div>
+          </Section>
+        </div>
+
+        <div className="space-y-6">
+          <Section icon={Bell} tone="bg-primary/15 text-primary" title="Task reminders" subtitle="Arrive even when the app is closed">
+            {push.status === 'unsupported' ? (
+              <p className="rounded-xl bg-secondary p-3 text-sm text-muted-foreground">
+                This device or browser does not support reminders. Install the app to your home screen and try again.
+              </p>
+            ) : push.status === 'open-in-new-tab' ? (
+              <p className="rounded-xl bg-ios-orange/10 p-3 text-sm text-ios-orange">
+                Open the app in its own tab or install it to your home screen, then turn reminders on.
+              </p>
+            ) : push.status === 'denied' ? (
+              <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+                Reminders are blocked for this site. Allow notifications in your browser settings, then reload the page.
+              </p>
+            ) : push.status === 'enabled' ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-ios-green/10 p-3">
+                <span className="flex items-center gap-2 text-sm font-medium text-ios-green">
+                  <BellRing className="h-4 w-4" /> On for this device
+                </span>
+                <button onClick={push.disable} disabled={push.busy} className="rounded-lg bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-sm disabled:opacity-50">
+                  Turn off
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={push.enable}
+                disabled={push.busy}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-medium text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
+              >
+                <Bell className="h-5 w-5" />
+                {push.busy ? 'Enabling…' : 'Turn on reminders'}
+              </button>
+            )}
+            {push.error && <p className="mt-3 text-sm text-destructive">{push.error}</p>}
+          </Section>
+
+          <Section icon={Download} tone="bg-ios-blue/15 text-ios-blue" title="Your data" subtitle="Download a report of your progress">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                onClick={handleExport}
+                disabled={exporting}
+                className="flex items-center justify-center gap-2 rounded-xl bg-ios-blue/10 py-3 font-medium text-ios-blue transition-all hover:bg-ios-blue/20 disabled:opacity-50"
+              >
+                <Download className="h-5 w-5" />
+                {exporting ? 'Preparing…' : 'Export report'}
+              </button>
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-secondary py-3 font-medium text-foreground transition-all hover:bg-accent">
+                <Upload className="h-5 w-5" />
+                Import data
+                <input type="file" accept=".json" onChange={handleImport} className="hidden" />
+              </label>
+            </div>
+            {importError && <p className="mt-3 text-center text-sm text-destructive">{importError}</p>}
+          </Section>
+
+          <Section icon={Keyboard} tone="bg-ios-green/15 text-ios-green" title="Keyboard shortcuts" subtitle="On laptop and tablet keyboards">
+            <div className="divide-y divide-border rounded-xl bg-secondary/60">
+              {shortcuts.map((s) => (
+                <div key={s.key} className="flex items-center justify-between px-3 py-2.5">
+                  <span className="text-sm text-foreground">{s.action}</span>
+                  <kbd className="min-w-[2rem] rounded-md border border-border bg-card px-2 py-0.5 text-center font-mono text-xs text-foreground shadow-sm">
+                    {s.key}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          </Section>
+
+          <button
+            onClick={() => setShowLogoutConfirm(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-destructive/10 py-3.5 font-medium text-destructive transition-all hover:bg-destructive/20"
+          >
+            <LogOut className="h-5 w-5" />
+            Log out
+          </button>
         </div>
       </div>
 
-      {/* About */}
-      <div className="ios-card p-6 text-center">
-        <p className="text-sm text-muted-foreground mb-2">
-          Productivity Dashboard
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Your data is stored locally on this device
-        </p>
-      </div>
+      <p className="pb-2 text-center text-xs text-muted-foreground">GoalPath · Plan your path, one step at a time</p>
 
       {showLogoutConfirm && (
         <ConfirmDialog
           title="Log Out"
-          message="Are you sure you want to log out? Your data will remain on this device."
+          message="Are you sure you want to log out?"
           confirmLabel="Log Out"
           onConfirm={() => {
             logout();
