@@ -17,6 +17,7 @@ import {
 } from './calendarUtils';
 import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
 import { STICKY_DRAG_TYPE, StickyPinMarker, useStickyNotes } from './stickyNotes';
+import { SharedTaskAvatars } from './SharedTaskAvatars';
 
 interface Props {
   days: Date[];
@@ -141,7 +142,7 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                       onClick={() => onSelectTask?.(t)}
                       title={`${t.title} — drag to move, right-click to copy`}
                       className={cn(
-                        'w-full text-left text-[11px] px-2 py-1 rounded-lg truncate font-medium border transition-transform hover:scale-[1.01]',
+                        'flex w-full items-center gap-1 text-left text-[11px] px-2 py-1 rounded-lg font-medium border transition-transform hover:scale-[1.01]',
                         t.completed && 'opacity-60 line-through'
                       )}
                       style={{
@@ -150,7 +151,8 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                         color: 'hsl(var(--foreground))',
                       }}
                     >
-                      {t.title}
+                      <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                      <SharedTaskAvatars participants={t.participants} size={16} />
                     </button>
                   ))}
                   {list.length === 0 && (
@@ -263,6 +265,7 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                           >
                             {task.title}
                           </p>
+                          <SharedTaskAvatars participants={task.participants} size={17} className="absolute bottom-1 right-1" />
                           {height > 38 && (
                             <p className="text-[10px] text-muted-foreground truncate flex items-center gap-1 mt-0.5">
                               {task.completed ? (

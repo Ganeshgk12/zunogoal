@@ -7,15 +7,27 @@ import { launchPaperPlane } from './PaperPlaneOverlay';
 export interface InviteCandidate {
   id: string;
   username: string;
+  avatar?: string | null;
 }
 
 /** Sends the invite (push + email to the invitee) and plays the paper-plane animation. */
-export async function sendTaskInvite(taskId: string, invitee: InviteCandidate) {
-  launchPaperPlane(`Invitation sent to ${invitee.username}`);
+export async function sendTaskInvite(
+  taskId: string,
+  invitee: InviteCandidate,
+  sender: { username: string; avatar?: string | null },
+) {
   const { error } = await supabase.functions.invoke('task-invite', {
     body: { action: 'invite', taskId, inviteeId: invitee.id },
   });
-  if (error) toast.error(`Could not invite ${invitee.username}. Please try again.`);
+  if (error) {
+    toast.error(`Could not invite ${invitee.username}. Please try again.`);
+    return;
+  }
+  launchPaperPlane({
+    message: `Invitation sent to ${invitee.username}`,
+    sender: { name: sender.username, avatar: sender.avatar },
+    recipient: { name: invitee.username, avatar: invitee.avatar },
+  });
 }
 
 export function InvitePicker({
@@ -38,7 +50,7 @@ export function InvitePicker({
     setLoading(true);
     const t = setTimeout(async () => {
       const { data } = await supabase.rpc('search_app_users', { q: term });
-      setResults(((data ?? []) as InviteCandidate[]).map((u) => ({ id: u.id, username: u.username })));
+      setResults(((data ?? []) as InviteCandidate[]).map((u) => ({ id: u.id, username: u.username, avatar: u.avatar })));
       setLoading(false);
     }, 250);
     return () => clearTimeout(t);

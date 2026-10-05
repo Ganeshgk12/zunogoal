@@ -5,3 +5,5 @@
 - [ ] Verify the Notes workspace in authenticated desktop, tablet, and mobile views (blocked until Lovable Cloud is resumed and a test account is available).
 - [x] Make Notes responsive on phones and tablets without horizontal scrolling.
 - [x] Add a saved per-note color palette and remove green note colors.
+- [x] Make the task-invitation flight compact and animate it between participant profiles.
+- [x] Show participant profile stacks on combined tasks across calendar views.

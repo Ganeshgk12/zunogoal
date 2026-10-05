@@ -17,6 +17,7 @@ import { useApp } from '@/contexts/AppContext';
 import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
 import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
 import { STICKY_DRAG_TYPE, StickyPinMarker, useStickyNotes } from './stickyNotes';
+import { SharedTaskAvatars } from './SharedTaskAvatars';
 
 const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MAX_VISIBLE = 3;
@@ -156,6 +157,7 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                     >
                       {task.title}
                     </span>
+                    <SharedTaskAvatars participants={task.participants} size={16} className="ml-auto" />
                     <span
                       role="button"
                       tabIndex={-1}
@@ -165,7 +167,7 @@ export function MonthGrid({ month, selectedDate, onSelectDay }: Props) {
                         e.stopPropagation();
                         copyTask(task);
                       }}
-                      className="ml-auto hidden shrink-0 rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/chip:block"
+                      className="hidden shrink-0 rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/chip:block"
                     >
                       <Copy className="h-2.5 w-2.5" />
                     </span>

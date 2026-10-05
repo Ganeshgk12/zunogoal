@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { InvitePicker, sendTaskInvite, type InviteCandidate } from '../InvitePicker';
+import { SharedTaskAvatars } from './SharedTaskAvatars';
 
 interface TaskPopupProps {
   date: Date;
@@ -16,7 +17,7 @@ interface TaskPopupProps {
 }
 
 export function TaskPopup({ date, initialTime, initialTask = null, onClose }: TaskPopupProps) {
-  const { getTasksForDate, addTask, updateTask, deleteTask } = useApp();
+  const { user, getTasksForDate, addTask, updateTask, deleteTask } = useApp();
   const dateStr = format(date, 'yyyy-MM-dd');
   const tasks = getTasksForDate(dateStr);
   
@@ -87,7 +88,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
         voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
         voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
-      if (invitee) void sendTaskInvite(editingTask.id, invitee);
+      if (invitee && user) void sendTaskInvite(editingTask.id, invitee, { username: user.name, avatar: user.avatar });
     } else {
       // Add task for the selected date
       const newId = await addTask({
@@ -107,7 +108,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
         voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
         voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
-      if (newId && invitee) void sendTaskInvite(newId, invitee);
+      if (newId && invitee && user) void sendTaskInvite(newId, invitee, { username: user.name, avatar: user.avatar });
 
       // If recurring, add tasks for the next X days
       if (isRecurring && recurringDays > 1) {
@@ -282,6 +283,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                             {task.tag}
                           </span>
                         )}
+                        <SharedTaskAvatars participants={task.participants} size={20} className="ml-auto" />
                       </div>
                     </div>
 
