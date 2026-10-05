@@ -28,6 +28,7 @@ import { formatTimeLabel, isAllDay, toMinutes } from './calendarUtils';
 import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStatus';
 import { useTaskClipboard } from './taskClipboard';
 import { StickyNoteCard, StickyPinMarker, useStickyNotes } from './stickyNotes';
+import { SharedTaskAvatars } from './SharedTaskAvatars';
 
 function SheetStickyNotes({ date }: { date: Date }) {
   const { notesForDate } = useStickyNotes();
@@ -287,6 +288,7 @@ export function MobileCalendar({ onAddTask, onEditTask }: MobileCalendarProps) {
                             {isAllDay(task) ? 'All day' : `${formatTimeLabel(task.time)}${task.endTime ? ` – ${formatTimeLabel(task.endTime)}` : ''}`}
                           </span>
                         </span>
+                         <SharedTaskAvatars participants={task.participants} size={22} />
                         {task.tag && <span className="max-w-20 truncate text-[10px] uppercase text-muted-foreground">{task.tag}</span>}
                       </Button>
                       <Button
