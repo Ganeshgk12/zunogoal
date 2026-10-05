@@ -780,6 +780,15 @@ export type Database = {
           task_title: string
         }[]
       }
+      my_task_participants: {
+        Args: never
+        Returns: {
+          avatar: string
+          task_id: string
+          user_id: string
+          username: string
+        }[]
+      }
       search_app_users: {
         Args: { q: string }
         Returns: {
