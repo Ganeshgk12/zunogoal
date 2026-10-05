@@ -42,6 +42,14 @@ export interface Task {
   completedAt?: string;
   /** True when this task belongs to someone else and was shared with you. */
   isShared?: boolean;
+  /** Creator and accepted invitees shown on combined tasks. */
+  participants?: TaskParticipant[];
+}
+
+export interface TaskParticipant {
+  userId: string;
+  name: string;
+  avatar?: string | null;
 }
 
 export interface DailyGoal {
