@@ -36,6 +36,13 @@
       "when": 1791196189681,
       "tag": "0004_shared_task_calendar_participants",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791256703531,
+      "tag": "0005_allow_authenticated_avatar_display",
+      "breakpoints": true
     }
   ]
 }
