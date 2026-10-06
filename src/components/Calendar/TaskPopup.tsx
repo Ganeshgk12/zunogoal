@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { format, addDays, isToday, startOfDay, isPast } from 'date-fns';
 import { X, Plus, Check, Trash2, Edit3, Repeat, CalendarClock, Timer, Bell, Volume2 } from 'lucide-react';
@@ -18,6 +18,7 @@ interface TaskPopupProps {
 }
 
 export function TaskPopup({ date, initialTime, initialTask = null, onClose }: TaskPopupProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const { user, getTasksForDate, addTask, updateTask, deleteTask } = useApp();
   const dateStr = format(date, 'yyyy-MM-dd');
   const tasks = getTasksForDate(dateStr);
@@ -73,10 +74,12 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
     e.preventDefault();
     if (!title.trim()) return;
     if (invitee && user) {
+      const cardBounds = cardRef.current?.getBoundingClientRect();
       launchPaperPlane({
         message: `Inviting ${invitee.username}`,
         sender: { name: user.name, avatar: user.avatar },
         recipient: { name: invitee.username, avatar: invitee.avatar },
+        anchor: cardBounds ? { top: cardBounds.top, center: cardBounds.left + cardBounds.width / 2 } : undefined,
       });
     }
 
@@ -182,6 +185,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
     <>
       <div className="fixed inset-0 bg-foreground/20 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
         <div 
+          ref={cardRef}
           className="ios-card w-full max-w-md max-h-[80vh] overflow-hidden animate-modal-appear"
           onClick={(e) => e.stopPropagation()}
         >

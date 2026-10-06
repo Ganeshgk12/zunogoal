@@ -13,6 +13,7 @@ interface FlightDetail {
   message: string;
   sender: FlightPerson;
   recipient: FlightPerson;
+  anchor?: { top: number; center: number };
 }
 
 /** Fire the compact profile-to-profile invitation animation. */
@@ -44,7 +45,11 @@ export function PaperPlaneOverlay() {
 
   return createPortal(
     <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center" aria-live="polite">
-      <div key={run.id} className="paper-plane-toast w-[min(22rem,calc(100vw-2rem))]">
+      <div
+        key={run.id}
+        className={`paper-plane-toast w-[min(22rem,calc(100vw-2rem))] ${run.anchor ? 'absolute -translate-x-1/2' : ''}`}
+        style={run.anchor ? { top: Math.max(16, run.anchor.top - 208), left: run.anchor.center } : undefined}
+      >
         <div className="relative mx-auto aspect-[320/136] w-full">
           <div className="absolute left-0 top-[57%] z-10">
             <AvatarBadge avatarId={run.sender.avatar} name={run.sender.name} size={44} />
