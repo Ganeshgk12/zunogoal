@@ -43,6 +43,13 @@
       "when": 1791256703531,
       "tag": "0005_allow_authenticated_avatar_display",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791256724459,
+      "tag": "0006_scope_shared_avatar_access",
+      "breakpoints": true
     }
   ]
 }
