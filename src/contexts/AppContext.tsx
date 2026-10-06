@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { User, Task, DailyGoal, Note, NoteColor, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
+import { User, Task, TaskParticipant, DailyGoal, Note, NoteColor, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -78,6 +78,16 @@ const STORAGE_KEYS = {
   HAPTIC_INTENSITY: 'productivity_haptic_intensity',
 };
 
+function groupTaskParticipants(rows: Array<{ task_id: string; user_id: string; username: string; avatar: string | null }> | null) {
+  const grouped = new Map<string, TaskParticipant[]>();
+  (rows ?? []).forEach((row) => {
+    const list = grouped.get(row.task_id) ?? [];
+    list.push({ userId: row.user_id, name: row.username, avatar: row.avatar });
+    grouped.set(row.task_id, list);
+  });
+  return grouped;
+}
+
 async function saveSucceeded(
   operation: PromiseLike<{ error: { message: string } | null }>,
   failureMessage: string,
@@ -129,6 +139,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const { data: tasksData, error: tasksError } = await supabase
         .from('tasks')
         .select('*');
+      const { data: participantRows } = await supabase.rpc('my_task_participants');
+      const participantsByTask = groupTaskParticipants(participantRows);
       
       console.log('Tasks loaded:', tasksData?.length, tasksError);
       
@@ -158,6 +170,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           tag: t.tag || undefined,
           createdAt: t.created_at,
           isShared: t.user_id !== userId,
+          participants: participantsByTask.get(t.id),
         })));
       }
 
@@ -789,15 +802,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const getTasksForDate = (date: string) => {
-    return tasks.filter(t => t.date === date && t.userId === user?.id);
+    return tasks.filter(t => t.date === date);
   };
 
   const refreshTasks = async () => {
     if (!user) return;
     const { data: tasksData } = await supabase
       .from('tasks')
-      .select('*')
-      .eq('user_id', user.id);
+      .select('*');
+    const { data: participantRows } = await supabase.rpc('my_task_participants');
+    const participantsByTask = groupTaskParticipants(participantRows);
     
     if (tasksData) {
       setTasks(tasksData.map(t => ({
@@ -824,6 +838,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         color: t.color || undefined,
         tag: t.tag || undefined,
         createdAt: t.created_at,
+          isShared: t.user_id !== user.id,
+          participants: participantsByTask.get(t.id),
       })));
     }
   };
