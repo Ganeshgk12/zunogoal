@@ -7,3 +7,4 @@
 - [x] Add a saved per-note color palette and remove green note colors.
 - [x] Make the task-invitation flight compact and animate it between participant profiles.
 - [x] Show participant profile stacks on combined tasks across calendar views.
+- [x] Center the invitation flight without a card, start it on save, and bend its profile-to-profile path.

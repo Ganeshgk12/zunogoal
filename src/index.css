@@ -631,9 +631,10 @@
 
 /* Compact profile-to-profile flight for combined task invitations */
 .paper-plane-toast { animation: plane-toast 2.6s ease forwards; }
-@keyframes plane-toast { 0% { opacity: 0; transform: translateY(-10px) scale(.97); } 10%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
-.paper-plane-trail { clip-path: inset(0 100% 0 0); animation: plane-trail 1.45s cubic-bezier(.4,0,.2,1) .18s forwards; }
-@keyframes plane-trail { to { clip-path: inset(0 0 0 0); } }
-.paper-plane-body { offset-rotate: auto; offset-distance: 0%; animation: plane-fly 1.45s cubic-bezier(.4,0,.2,1) .18s forwards; }
-@keyframes plane-fly { to { offset-distance: 100%; } }
-@media (prefers-reduced-motion: reduce) { .paper-plane-toast { animation: none; } .paper-plane-body, .paper-plane-trail { animation-duration: .01s; animation-delay: 0s; } }
+@keyframes plane-toast { 0%, 84% { opacity: 1; } 100% { opacity: 0; } }
+.paper-plane-trail { stroke-dasharray: 4 4; animation: plane-trail 1.7s linear forwards; }
+@keyframes plane-trail { from { opacity: .2; } to { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) {
+  .paper-plane-toast, .paper-plane-trail { animation: none; }
+  .paper-plane-body { display: none; }
+}

@@ -8,6 +8,7 @@ import { TASK_COLORS, PRIORITY_COLORS, Task } from '@/types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { InvitePicker, sendTaskInvite, type InviteCandidate } from '../InvitePicker';
 import { SharedTaskAvatars } from './SharedTaskAvatars';
+import { launchPaperPlane } from '../PaperPlaneOverlay';
 
 interface TaskPopupProps {
   date: Date;
@@ -71,6 +72,13 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+    if (invitee && user) {
+      launchPaperPlane({
+        message: `Inviting ${invitee.username}`,
+        sender: { name: user.name, avatar: user.avatar },
+        recipient: { name: invitee.username, avatar: invitee.avatar },
+      });
+    }
 
     if (editingTask) {
       updateTask(editingTask.id, {
@@ -88,7 +96,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
         voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
         voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
-      if (invitee && user) void sendTaskInvite(editingTask.id, invitee, { username: user.name, avatar: user.avatar });
+      if (invitee && user) void sendTaskInvite(editingTask.id, invitee);
     } else {
       // Add task for the selected date
       const newId = await addTask({
@@ -108,7 +116,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
         voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
         voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
-      if (newId && invitee && user) void sendTaskInvite(newId, invitee, { username: user.name, avatar: user.avatar });
+      if (newId && invitee && user) void sendTaskInvite(newId, invitee);
 
       // If recurring, add tasks for the next X days
       if (isRecurring && recurringDays > 1) {

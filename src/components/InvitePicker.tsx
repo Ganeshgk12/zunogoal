@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { UserPlus, X, Search, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { launchPaperPlane } from './PaperPlaneOverlay';
 
 export interface InviteCandidate {
   id: string;
@@ -10,11 +9,10 @@ export interface InviteCandidate {
   avatar?: string | null;
 }
 
-/** Sends the invite (push + email to the invitee) and plays the paper-plane animation. */
+/** Sends the invite; the save action starts the flight before any network requests. */
 export async function sendTaskInvite(
   taskId: string,
   invitee: InviteCandidate,
-  sender: { username: string; avatar?: string | null },
 ) {
   const { error } = await supabase.functions.invoke('task-invite', {
     body: { action: 'invite', taskId, inviteeId: invitee.id },
@@ -23,11 +21,6 @@ export async function sendTaskInvite(
     toast.error(`Could not invite ${invitee.username}. Please try again.`);
     return;
   }
-  launchPaperPlane({
-    message: `Invitation sent to ${invitee.username}`,
-    sender: { name: sender.username, avatar: sender.avatar },
-    recipient: { name: invitee.username, avatar: invitee.avatar },
-  });
 }
 
 export function InvitePicker({
