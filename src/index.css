@@ -36,6 +36,23 @@
     --ring: 211 100% 50%;
     
     --radius: 0.75rem;
+
+    /* Liquid glass navigation and notification island */
+    --nav-glass: 0 0% 100%;
+    --nav-glass-opacity: .48;
+    --nav-glint: 0 0% 100%;
+    --nav-edge: 220 20% 40%;
+    --nav-selected: 0 0% 100%;
+    --nav-selected-opacity: .65;
+    --nav-shadow: 220 25% 12%;
+    --island-surface: 220 10% 5%;
+    --island-foreground: 0 0% 98%;
+    --island-muted: 220 8% 72%;
+    --island-edge: 220 8% 25%;
+    --island-success: 142 65% 62%;
+    --island-error: 4 90% 72%;
+    --island-warning: 43 95% 67%;
+    --island-shadow: 0 0% 0%;
     
     /* Custom iOS Colors */
     --ios-blue: 211 100% 50%;
@@ -95,6 +112,11 @@
   }
 
   .dark {
+    --nav-glass: 220 12% 17%;
+    --nav-glass-opacity: .56;
+    --nav-edge: 220 10% 75%;
+    --nav-selected: 220 10% 82%;
+    --nav-selected-opacity: .16;
     /* macOS Dark Theme */
     --background: 220 15% 8%;
     --foreground: 220 10% 98%;
@@ -313,6 +335,86 @@
 }
 
 @layer components {
+  .liquid-glass-nav {
+    background: linear-gradient(150deg, hsl(var(--nav-glint) / .2), hsl(var(--nav-glint) / .02) 55%), hsl(var(--nav-glass) / var(--nav-glass-opacity));
+    border: 1px solid hsl(var(--nav-edge) / .24);
+    box-shadow: inset 0 1px 0 hsl(var(--nav-glint) / .7), inset 0 -1px 0 hsl(var(--nav-glint) / .15), 0 8px 28px -10px hsl(var(--nav-shadow) / .25);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+  }
+  .liquid-glass-item {
+    position: relative;
+    border: 1px solid transparent;
+    transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+  }
+  .liquid-glass-item:hover {
+    background: hsl(var(--nav-selected) / .16);
+    color: hsl(var(--foreground));
+  }
+  .liquid-glass-item:active { transform: scale(.96); }
+  .liquid-glass-selected, .liquid-glass-selected:hover {
+    background: linear-gradient(155deg, hsl(var(--nav-glint) / .3), hsl(var(--nav-glint) / .02)), hsl(var(--nav-selected) / var(--nav-selected-opacity));
+    border-color: hsl(var(--nav-glint) / .45);
+    box-shadow: inset 0 1px 1px hsl(var(--nav-glint) / .6), inset 0 -1px 1px hsl(var(--nav-edge) / .1), 0 3px 10px hsl(var(--nav-shadow) / .12);
+  }
+  [data-sonner-toaster].dynamic-island-toaster {
+    --width: min(380px, calc(100vw - 24px));
+    z-index: 200;
+  }
+  [data-sonner-toast].dynamic-island {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 58px;
+    padding: 14px 42px 14px 18px;
+    border-radius: 32px;
+    border: 1px solid hsl(var(--island-edge));
+    background: hsl(var(--island-surface) / .97);
+    color: hsl(var(--island-foreground));
+    box-shadow: 0 12px 32px -8px hsl(var(--island-shadow) / .45), inset 0 1px 0 hsl(var(--nav-glint) / .1);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    transform-origin: top center;
+  }
+  .dynamic-island [data-content] { min-width: 0; flex: 1; }
+  .dynamic-island [data-icon] { flex-shrink: 0; width: 22px; height: 22px; margin: 0; }
+  .dynamic-island [data-icon] svg { width: 22px; height: 22px; }
+  .island-title { font-size: 13px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+  .island-description { color: hsl(var(--island-muted)); font-size: 12px; line-height: 1.5; margin-top: 2px; overflow-wrap: anywhere; }
+  .dynamic-island .island-close {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    left: auto;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid hsl(var(--island-edge));
+    background: hsl(var(--island-edge) / .6);
+    color: hsl(var(--island-muted));
+  }
+  .dynamic-island .island-action {
+    flex-shrink: 0;
+    border: 1px solid hsl(var(--island-edge));
+    border-radius: 16px;
+    padding: 6px 10px;
+    background: hsl(var(--island-edge));
+    color: hsl(var(--island-foreground));
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .island-success { color: hsl(var(--island-success)); }
+  .island-error { color: hsl(var(--island-error)); }
+  .island-warning { color: hsl(var(--island-warning)); }
+  @media (prefers-reduced-motion: reduce) {
+    .liquid-glass-item, [data-sonner-toast].dynamic-island { transition: none !important; }
+  }
+  @media (max-width: 400px) {
+    .dynamic-island:has(.island-action) { flex-wrap: wrap; border-radius: 26px; }
+  }
+
   /* Glassmorphism panels */
   .glass-panel {
     @apply backdrop-blur-[40px] rounded-2xl;
