@@ -1,9 +1,26 @@
 import { CircleCheck, CircleAlert, Info, LoaderCircle } from "lucide-react";
+import { useEffect } from "react";
 import { Toaster as Sonner, toast } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  useEffect(() => {
+    const update = () => {
+      const front = document.querySelector('[data-sonner-toast][data-front="true"][data-mounted="true"]:not([data-removed="true"])');
+      const clearance = front ? Math.max(0, front.getBoundingClientRect().height + 16 - 44) : 0;
+      document.documentElement.style.setProperty('--island-clearance', `${clearance}px`);
+    };
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-mounted', 'data-removed', 'data-front', 'data-expanded'] });
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+      document.documentElement.style.removeProperty('--island-clearance');
+    };
+  }, []);
   return (
     <Sonner
       position="top-center"

@@ -342,6 +342,11 @@
     backdrop-filter: blur(28px) saturate(180%);
     -webkit-backdrop-filter: blur(28px) saturate(180%);
   }
+  nav.liquid-glass-nav {
+    top: calc(44px + var(--island-clearance, 0px));
+    transition: top .25s ease;
+  }
+  .workspace-main { padding-top: calc(7rem + var(--island-clearance, 0px)); }
   .liquid-glass-item {
     position: relative;
     border: 1px solid transparent;
@@ -359,6 +364,10 @@
   }
   [data-sonner-toaster].dynamic-island-toaster {
     --width: min(380px, calc(100vw - 24px));
+    width: min(380px, calc(100vw - 24px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
     z-index: 200;
   }
   [data-sonner-toast].dynamic-island {
