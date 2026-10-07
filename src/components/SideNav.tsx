@@ -51,18 +51,19 @@ export function SideNav() {
         variant="ghost"
         onClick={() => selectView(item.id)}
         aria-label={item.label}
+        title={item.label}
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           compact
-            ? 'h-14 min-w-0 flex-col gap-0.5 rounded-xl px-1 pt-1 text-[10px] [&_svg]:size-5'
-            : 'h-12 min-w-12 shrink-0 rounded-xl px-3 text-muted-foreground transition-all duration-200 [&_svg]:size-6 md:h-[3.25rem] md:min-w-14 md:[&_svg]:size-[1.65rem] lg:h-14 lg:min-w-0 lg:px-3.5',
+            ? 'liquid-glass-item h-14 min-w-0 flex-col gap-0.5 rounded-full px-1 pt-1 text-[10px] [&_svg]:size-5'
+            : 'liquid-glass-item h-14 min-w-0 flex-1 flex-col gap-1 rounded-full px-1 text-[10px] [&_svg]:size-5',
           isActive
-            ? 'bg-primary text-primary-foreground shadow-md hover:bg-primary/90 hover:text-primary-foreground'
-            : 'text-muted-foreground hover:bg-accent/80 hover:text-foreground'
+            ? 'liquid-glass-selected text-foreground'
+            : 'text-foreground/70'
         )}
       >
         <item.Glyph className="shrink-0" />
-        <span className={compact ? 'block max-w-full truncate' : 'hidden text-xs font-semibold lg:inline'}>
+        <span className="block max-w-full truncate font-medium">
           {item.label}
         </span>
       </Button>
@@ -72,7 +73,7 @@ export function SideNav() {
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-2 top-11 z-40 mx-auto rounded-2xl border border-border/70 bg-card/90 p-1 shadow-xl backdrop-blur-xl md:w-fit"
+      className="liquid-glass-nav fixed inset-x-2 top-11 z-40 mx-auto max-w-[56rem] rounded-full p-1"
     >
       <div className="grid grid-cols-6 gap-1 md:hidden">
         {navItems.slice(0, 5).map((item) => navButton(item, true))}
@@ -83,7 +84,7 @@ export function SideNav() {
               variant="ghost"
               aria-label="Show more navigation options"
               aria-expanded={moreOpen}
-              className="h-14 min-w-0 flex-col gap-0.5 rounded-xl px-1 pt-1 text-[10px] text-muted-foreground [&_svg]:size-5"
+              className={cn('liquid-glass-item h-14 min-w-0 flex-col gap-0.5 rounded-full px-1 pt-1 text-[10px] text-foreground/70 [&_svg]:size-5', navItems.slice(5).some(item => item.id === currentView) && 'liquid-glass-selected text-foreground')}
             >
               <Ellipsis className="size-6" />
               <span>More</span>
@@ -93,7 +94,7 @@ export function SideNav() {
             align="end"
             side="bottom"
             sideOffset={10}
-            className="w-[min(19rem,calc(100vw-1rem))] rounded-2xl border-border/70 bg-card/95 p-2 shadow-xl backdrop-blur-xl"
+            className="liquid-glass-nav w-[min(19rem,calc(100vw-1rem))] rounded-3xl p-2"
           >
             <div className="grid grid-cols-3 gap-1">
               {navItems.slice(5).map((item) => navButton(item, true))}
@@ -102,7 +103,7 @@ export function SideNav() {
         </Popover>
       </div>
 
-      <div className="hidden items-center gap-1 md:flex">
+      <div className="hidden items-center gap-0.5 md:flex">
         {navItems.map((item) => navButton(item))}
       </div>
     </nav>

@@ -4,3 +4,4 @@
 - Shared tasks stay owned by the creator; invitees gain read access via accepted task_invites and complete them only through a server function, so only owners can edit or delete.
 - Calendar participant profiles come from a security-definer function scoped to tasks visible to the signed-in user, preventing unrelated profile exposure.
 - Invitation flights launch before network requests through a body portal anchored above the task popup, keeping feedback immediate and clear of the form.
+- In-app notifications use one Sonner Dynamic Island surface; legacy toast calls are bridged into it to avoid overlapping notification stacks.

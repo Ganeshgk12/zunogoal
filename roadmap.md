@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Apply iOS liquid-glass navigation and glass selection states.
+- [ ] Present all in-app notifications in a shared Dynamic Island and verify behavior.
+
 - [x] Redesign Notes with the selected airy workspace direction.
 - [x] Add responsive smart folders, search, sorting, and quick note creation.
 - [ ] Verify the Notes workspace in authenticated desktop, tablet, and mobile views (blocked until Lovable Cloud is resumed and a test account is available).

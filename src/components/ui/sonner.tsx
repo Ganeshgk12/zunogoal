@@ -1,22 +1,35 @@
-import { useTheme } from "next-themes";
+import { Bell, CircleCheck, CircleAlert, Info, LoaderCircle } from "lucide-react";
 import { Toaster as Sonner, toast } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      position="top-center"
+      offset="max(8px, env(safe-area-inset-top))"
+      mobileOffset="max(8px, env(safe-area-inset-top))"
+      visibleToasts={1}
+      closeButton
+      duration={4000}
+      className="dynamic-island-toaster"
+      icons={{
+        success: <CircleCheck className="island-success" />,
+        error: <CircleAlert className="island-error" />,
+        warning: <CircleAlert className="island-warning" />,
+        info: <Info />,
+        loading: <LoaderCircle className="animate-spin" />,
+      }}
       toastOptions={{
+        unstyled: true,
+        icon: <Bell />,
         classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+          toast: "dynamic-island",
+          title: "island-title",
+          description: "island-description",
+          actionButton: "island-action",
+          cancelButton: "island-action",
+          closeButton: "island-close",
         },
       }}
       {...props}
