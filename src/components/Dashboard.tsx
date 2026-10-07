@@ -132,7 +132,7 @@ export function Dashboard() {
       <MenuBar />
       
       {/* Main content area — top space keeps content clear of the navigation */}
-      <main className="h-full overflow-y-auto px-3 pb-6 pt-[7rem] sm:px-5 md:pt-28 lg:px-8">
+      <main className="workspace-main h-full overflow-y-auto px-3 pb-6 pt-[7rem] sm:px-5 md:pt-28 lg:px-8">
         <div className="w-full py-6">
           <TaskInvites />
           {renderView()}

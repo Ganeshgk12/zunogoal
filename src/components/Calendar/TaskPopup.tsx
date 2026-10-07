@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { useApp } from '@/contexts/AppContext';
 import { format, addDays, isToday, startOfDay, isPast } from 'date-fns';
 import { X, Plus, Check, Trash2, Edit3, Repeat, CalendarClock, Timer, Bell, Volume2 } from 'lucide-react';
@@ -119,6 +120,8 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
         voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
         voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
       });
+      if (!newId) return;
+      toast.success('Task created', { description: title.trim() });
       if (newId && invitee && user) void sendTaskInvite(newId, invitee);
 
       // If recurring, add tasks for the next X days
