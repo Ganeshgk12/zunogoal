@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toast } from 'sonner';
 import { useApp } from '@/contexts/AppContext';
 import { format, isToday, isTomorrow, isPast, parseISO, startOfDay, isSameDay } from 'date-fns';
 import { Check, Plus, Trash2, Calendar, CalendarClock, ArrowUpDown, CheckSquare, Square, X } from 'lucide-react';
@@ -145,11 +146,11 @@ export function TasksView() {
     setShowAddForm(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    addTask({
+    const newId = await addTask({
       title: title.trim(),
       description: description.trim(),
       date,
@@ -157,6 +158,8 @@ export function TasksView() {
       priority,
       autoComplete,
     });
+    if (!newId) return;
+    toast.success('Task created', { description: title.trim() });
     resetForm();
   };
 

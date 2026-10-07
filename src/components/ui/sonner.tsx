@@ -1,4 +1,4 @@
-import { Bell, CircleCheck, CircleAlert, Info, LoaderCircle } from "lucide-react";
+import { CircleCheck, CircleAlert, Info, LoaderCircle } from "lucide-react";
 import { Toaster as Sonner, toast } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
@@ -22,7 +22,6 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       toastOptions={{
         unstyled: true,
-        icon: <Bell />,
         classNames: {
           toast: "dynamic-island",
           title: "island-title",
