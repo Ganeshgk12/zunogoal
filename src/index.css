@@ -43,7 +43,7 @@
     --nav-glint: 0 0% 100%;
     --nav-edge: 220 20% 40%;
     --nav-selected: 0 0% 100%;
-    --nav-selected-opacity: .65;
+    --nav-selected-opacity: .92;
     --nav-shadow: 220 25% 12%;
     --island-surface: 220 10% 5%;
     --island-foreground: 0 0% 98%;
@@ -113,10 +113,10 @@
 
   .dark {
     --nav-glass: 220 12% 17%;
-    --nav-glass-opacity: .56;
+    --nav-glass-opacity: .55;
     --nav-edge: 220 10% 75%;
-    --nav-selected: 220 10% 82%;
-    --nav-selected-opacity: .16;
+    --nav-selected: 0 0% 100%;
+    --nav-selected-opacity: .14;
     /* macOS Dark Theme */
     --background: 220 15% 8%;
     --foreground: 220 10% 98%;
@@ -336,11 +336,21 @@
 
 @layer components {
   .liquid-glass-nav {
-    background: linear-gradient(150deg, hsl(var(--nav-glint) / .2), hsl(var(--nav-glint) / .02) 55%), hsl(var(--nav-glass) / var(--nav-glass-opacity));
-    border: 1px solid hsl(var(--nav-edge) / .24);
-    box-shadow: inset 0 1px 0 hsl(var(--nav-glint) / .7), inset 0 -1px 0 hsl(var(--nav-glint) / .15), 0 8px 28px -10px hsl(var(--nav-shadow) / .25);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    background: hsl(var(--nav-glass) / var(--nav-glass-opacity));
+    border: 1px solid hsl(var(--nav-glint) / .55);
+    box-shadow:
+      0 4px 16px -1px hsl(var(--nav-shadow) / .12),
+      0 2px 4px -1px hsl(var(--nav-shadow) / .08),
+      inset 0 1px 1px hsl(var(--nav-glint) / .35);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+  .dark .liquid-glass-nav {
+    border-color: hsl(var(--nav-glint) / .1);
+    box-shadow:
+      0 10px 30px -10px hsl(var(--nav-shadow) / .55),
+      0 0 0 1px hsl(var(--nav-glint) / .03),
+      inset 0 1px 0 hsl(var(--nav-glint) / .12);
   }
   nav.liquid-glass-nav {
     top: calc(44px + var(--island-clearance, 0px));
@@ -350,17 +360,17 @@
   .liquid-glass-item {
     position: relative;
     border: 1px solid transparent;
-    transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+    transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
   }
   .liquid-glass-item:hover {
-    background: hsl(var(--nav-selected) / .16);
+    background: hsl(var(--nav-glint) / .12);
     color: hsl(var(--foreground));
   }
   .liquid-glass-item:active { transform: scale(.96); }
   .liquid-glass-selected, .liquid-glass-selected:hover {
-    background: linear-gradient(155deg, hsl(var(--nav-glint) / .3), hsl(var(--nav-glint) / .02)), hsl(var(--nav-selected) / var(--nav-selected-opacity));
-    border-color: hsl(var(--nav-glint) / .45);
-    box-shadow: inset 0 1px 1px hsl(var(--nav-glint) / .6), inset 0 -1px 1px hsl(var(--nav-edge) / .1), 0 3px 10px hsl(var(--nav-shadow) / .12);
+    background: hsl(var(--nav-selected) / var(--nav-selected-opacity));
+    border-color: hsl(var(--nav-glint) / .4);
+    box-shadow: inset 0 1px 0 hsl(var(--nav-glint) / .45), 0 2px 8px -1px hsl(var(--nav-shadow) / .08);
   }
   [data-sonner-toaster].dynamic-island-toaster {
     --width: min(380px, calc(100vw - 24px));
