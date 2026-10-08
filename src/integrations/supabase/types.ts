@@ -81,6 +81,27 @@ export type Database = {
           },
         ]
       }
+      daily_nudges: {
+        Row: {
+          last_sent_date: string | null
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          last_sent_date?: string | null
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_sent_date?: string | null
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       focus_sessions: {
         Row: {
           completed_at: string
