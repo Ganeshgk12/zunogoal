@@ -43,7 +43,7 @@
     --nav-glint: 0 0% 100%;
     --nav-edge: 220 20% 40%;
     --nav-selected: 0 0% 100%;
-    --nav-selected-opacity: .65;
+    --nav-selected-opacity: .92;
     --nav-shadow: 220 25% 12%;
     --island-surface: 220 10% 5%;
     --island-foreground: 0 0% 98%;
@@ -113,10 +113,10 @@
 
   .dark {
     --nav-glass: 220 12% 17%;
-    --nav-glass-opacity: .56;
+    --nav-glass-opacity: .55;
     --nav-edge: 220 10% 75%;
-    --nav-selected: 220 10% 82%;
-    --nav-selected-opacity: .16;
+    --nav-selected: 0 0% 100%;
+    --nav-selected-opacity: .14;
     /* macOS Dark Theme */
     --background: 220 15% 8%;
     --foreground: 220 10% 98%;
