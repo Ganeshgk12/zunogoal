@@ -134,6 +134,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Load all user data from Supabase
   const loadUserData = useCallback(async (userId: string) => {
     console.log('Loading user data for:', userId);
+    // Remember the user's time zone so the 11 AM "no tasks yet" reminder fires on their local clock.
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+      void supabase.from('daily_nudges').upsert({ user_id: userId, timezone: tz }, { onConflict: 'user_id' }).then(() => {});
+    } catch { /* ignore */ }
     try {
       // Load tasks
       const { data: tasksData, error: tasksError } = await supabase
