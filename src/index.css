@@ -751,6 +751,35 @@
 }
 
 /* Compact profile-to-profile flight for combined task invitations */
+.stats-workspace { letter-spacing: 0; }
+.reward-summary { background: hsl(var(--card) / .35); }
+.reward-tone-gold { --reward-hue: var(--ios-yellow); }
+.reward-tone-emerald { --reward-hue: var(--ios-green); }
+.reward-tone-diamond { --reward-hue: var(--ios-teal); }
+.reward-tone-bronze { --reward-hue: var(--ios-orange); }
+.reward-tone-sapphire { --reward-hue: var(--ios-blue); }
+.reward-tone-teal { --reward-hue: var(--ios-teal); }
+.reward-tone-amethyst { --reward-hue: var(--ios-purple); }
+.reward-card {
+  background: hsl(var(--card) / .94);
+  border-color: hsl(var(--border));
+  box-shadow: 0 3px 12px -8px hsl(var(--nav-shadow) / .2);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.reward-card:hover {
+  background: hsl(var(--card));
+  border-color: hsl(var(--reward-hue) / .6);
+  box-shadow: 0 8px 24px -12px hsl(var(--reward-hue) / .25);
+}
+.reward-earned { border-color: hsl(var(--reward-hue) / .35); }
+.reward-art { background: linear-gradient(180deg, transparent, hsl(var(--reward-hue) / .065), transparent); }
+.reward-tier { color: hsl(var(--reward-hue)); }
+.reward-emblem-locked { filter: saturate(.65); opacity: .8; }
+@media (prefers-reduced-motion: reduce) {
+  .stats-workspace, .reward-emblem, .reward-card { animation: none; transition: none; }
+  .reward-card:hover .reward-emblem { transform: none; }
+}
+
 .paper-plane-toast { animation: plane-toast 2.6s ease forwards; }
 @keyframes plane-toast { 0%, 84% { opacity: 1; } 100% { opacity: 0; } }
 .paper-plane-trail { stroke-dasharray: 4 4; animation: plane-trail 1.7s linear forwards; }
