@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Redesign Stats and Rewards with visible locked badge artwork and real progress.
-- [ ] Verify reward filters, detail views, and layout across screen sizes.
+- [x] Redesign Stats and Rewards with visible locked badge artwork and real progress.
+- [x] Verify reward filters, detail views, and layout across screen sizes using isolated sample data; existing reward-awarding rules unchanged.
 
 - [x] Apply iOS liquid-glass navigation and glass selection states.
 - [x] Present all in-app notifications in a shared Dynamic Island and verify behavior.
