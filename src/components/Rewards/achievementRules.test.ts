@@ -1,4 +1,5 @@
-import { describe, test, expect } from 'bun:test';
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import { getNewAchievementProgress, newAchievementRules, type AchievementInput } from './achievementRules';
 import type { Task } from '@/types';
 
@@ -25,26 +26,26 @@ describe('ten collectible achievement thresholds', () => {
       const target = thresholds[i];
       const below = getNewAchievementProgress(fixture(rule.metric, target - 1)).find(r => r.type === rule.type);
       const met = getNewAchievementProgress(fixture(rule.metric, target)).find(r => r.type === rule.type);
-      expect(below?.eligible).toBe(false);
-      expect(met?.target).toBe(target);
-      expect(met?.eligible).toBe(true);
-      expect(met?.current).toBe(target);
+      assert.equal(below?.eligible, false);
+      assert.equal(met?.target, target);
+      assert.equal(met?.eligible, true);
+      assert.equal(met?.current, target);
     });
   });
   test('other users, unchecked tasks and duplicate habit days do not count', () => {
     const input = fixture('tasks', 10);
     input.tasks[0].completed = false;
     input.tasks[1].userId = 'other';
-    expect(getNewAchievementProgress(input).find(r => r.type === 'task_ten')?.current).toBe(8);
+    assert.equal(getNewAchievementProgress(input).find(r => r.type === 'task_ten')?.current, 8);
     const habits = fixture('habits', 29);
     habits.habitCompletions.push({ ...habits.habitCompletions[0], id: 'duplicate' });
-    expect(getNewAchievementProgress(habits).find(r => r.type === 'habit_thirty')?.eligible).toBe(false);
+    assert.equal(getNewAchievementProgress(habits).find(r => r.type === 'habit_thirty')?.eligible, false);
   });
   test('combined tasks require accepted participants and include invitees', () => {
     const input = fixture('team', 5);
     input.tasks.forEach(t => { t.userId = 'friend'; });
-    expect(getNewAchievementProgress(input).find(r => r.type === 'team_five')?.eligible).toBe(true);
+    assert.equal(getNewAchievementProgress(input).find(r => r.type === 'team_five')?.eligible, true);
     input.tasks[0].participants = [{ userId: 'me', name: 'Me' }];
-    expect(getNewAchievementProgress(input).find(r => r.type === 'team_five')?.eligible).toBe(false);
+    assert.equal(getNewAchievementProgress(input).find(r => r.type === 'team_five')?.eligible, false);
   });
 });
