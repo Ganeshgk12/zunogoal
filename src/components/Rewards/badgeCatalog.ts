@@ -7,6 +7,27 @@ import noteTaker from '@/assets/rewards/note-taker.png';
 import goalCrusher from '@/assets/rewards/goal-crusher.png';
 import earlyBird from '@/assets/rewards/early-bird.png';
 import nightOwl from '@/assets/rewards/night-owl.png';
+import taskTen from '@/assets/rewards/task-ten.png';
+import taskTwentyFive from '@/assets/rewards/task-twenty-five.png';
+import taskCentury from '@/assets/rewards/task-century.png';
+import focusVeteran from '@/assets/rewards/focus-veteran.png';
+import focusMarathon from '@/assets/rewards/focus-marathon.png';
+import ideaLibrary from '@/assets/rewards/idea-library.png';
+import fortnightStreak from '@/assets/rewards/fortnight-streak.png';
+import goalFifty from '@/assets/rewards/goal-fifty.png';
+import habitThirty from '@/assets/rewards/habit-thirty.png';
+import teamFive from '@/assets/rewards/team-five.png';
+import { newAchievementRules } from './achievementRules';
+
+const newArtwork = [taskTen, taskTwentyFive, taskCentury, focusVeteran, focusMarathon, ideaLibrary, fortnightStreak, goalFifty, habitThirty, teamFive];
+const newTones = ['diamond', 'amethyst', 'gold', 'diamond', 'amethyst', 'sapphire', 'emerald', 'amethyst', 'teal', 'gold'];
+const newDescriptions = [
+  'Complete 10 tasks.', 'Complete 25 tasks.', 'Complete 100 tasks.',
+  'Complete 25 focus sessions.', 'Accumulate 10 hours of focus time.',
+  'Create 25 notes.', 'Build a streak of 14 consecutive days with completed tasks.',
+  'Complete 50 daily goals.', 'Log 30 habit check-ins, each on a distinct habit and day.',
+  'Complete 5 combined tasks with an accepted participant.',
+];
 
 export const badgeCatalog: { type: Badge['type']; label: string; category: string; image: string; tone: string; description: string }[] = [
   { type: 'monthly_streak', label: 'Monthly Champion', category: 'Gold • Consistency', image: gold.url, tone: 'gold', description: 'Complete at least one task every day for an entire calendar month.' },
@@ -17,4 +38,5 @@ export const badgeCatalog: { type: Badge['type']; label: string; category: strin
   { type: 'all_goals', label: 'Goal Crusher', category: 'Teal • Goals', image: goalCrusher, tone: 'teal', description: 'Complete every daily goal on a day with at least one goal.' },
   { type: 'early_bird', label: 'Early Bird', category: 'Gold • Momentum', image: earlyBird, tone: 'gold', description: 'Complete a task before 8 AM.' },
   { type: 'night_owl', label: 'Night Owl', category: 'Amethyst • Momentum', image: nightOwl, tone: 'amethyst', description: 'Complete a task after 10 PM.' },
+  ...newAchievementRules.map((rule, i) => ({ type: rule.type, label: rule.label, category: 'Enamel • Milestone', image: newArtwork[i], tone: newTones[i], description: newDescriptions[i] })),
 ];

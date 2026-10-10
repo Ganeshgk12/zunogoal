@@ -5,6 +5,7 @@ import { Flame, Trophy, Zap, CheckCircle2, Target, ArrowUpRight, LockKeyhole, Sp
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { badgeCatalog } from './Rewards/badgeCatalog';
+import { getNewAchievementProgress } from './Rewards/achievementRules';
 import { cn } from '@/lib/utils';
 
 function ProgressTrack({ value, label }: { value: number; label: string }) {
@@ -12,7 +13,7 @@ function ProgressTrack({ value, label }: { value: number; label: string }) {
 }
 
 export function StatsView() {
-  const { tasks, user, streakData, focusSessions, badges, dailyGoals, notes } = useApp();
+  const { tasks, user, streakData, focusSessions, badges, dailyGoals, notes, habitCompletions } = useApp();
   const [filter, setFilter] = useState<'all' | 'earned' | 'locked'>('all');
   const [selected, setSelected] = useState<string | null>(null);
   const [weekOffset, setWeekOffset] = useState(0);
@@ -57,14 +58,15 @@ export function StatsView() {
       early_bird: { current: completeHour(true) ? 1 : 0, target: 1, unit: 'early completion' },
       night_owl: { current: completeHour(false) ? 1 : 0, target: 1, unit: 'late completion' },
     };
+    if (user) getNewAchievementProgress({ userId: user.id, tasks, focusSessions, notes, dailyGoals, habitCompletions, longestStreak: streakData.longestStreak }).forEach(r => { targets[r.type] = { current: Math.floor(r.current), target: r.target, unit: r.unit }; });
     const collection = badgeCatalog.map(b => {
       const progress = targets[b.type];
       const record = ownBadges.filter(x => x.type === b.type).sort((a, z) => z.earnedAt.localeCompare(a.earnedAt))[0];
       return { ...b, ...progress, earned: earned.has(b.type), earnedAt: record?.earnedAt, percent: Math.min(100, progress.current / progress.target * 100) };
     });
     const next = collection.filter(b => !b.earned).sort((a, b) => b.percent - a.percent)[0];
-    return { weekly, weekStart, weekEnd, total, finished, completed: completed.length, sessions: ownSessions.length, minutes: weekly.reduce((sum, d) => sum + d.minutes, 0), consistency: total ? Math.round(finished / total * 100) : 0, collection, next, earnedCount: earned.size, goalsToday, history: ownBadges.slice().sort((a, b) => b.earnedAt.localeCompare(a.earnedAt)).slice(0, 5) };
-  }, [tasks, user, streakData, focusSessions, badges, dailyGoals, notes, weekOffset]);
+    return { weekly, weekStart, weekEnd, total, finished, completed: completed.length, sessions: ownSessions.length, minutes: weekly.reduce((sum, d) => sum + d.minutes, 0), consistency: total ? Math.round(finished / total * 100) : 0, collection, next, earnedCount: collection.filter(b => b.earned).length, goalsToday, history: ownBadges.slice().sort((a, b) => b.earnedAt.localeCompare(a.earnedAt)).slice(0, 5) };
+  }, [tasks, user, streakData, focusSessions, badges, dailyGoals, notes, habitCompletions, weekOffset]);
   if (!user) return null;
   const visible = data.collection.filter(b => filter === 'all' || (filter === 'earned' ? b.earned : !b.earned));
   const detail = data.collection.find(b => b.type === selected);
@@ -78,7 +80,7 @@ export function StatsView() {
     </header>
 
     <section aria-label="Achievement collection progress" className="reward-summary flex flex-col gap-6 border-y border-border py-6 md:flex-row md:items-center">
-      <div className="flex min-w-0 items-center gap-5 md:flex-1"><div className="relative flex h-20 w-20 shrink-0 items-center justify-center"><svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true"><circle cx="40" cy="40" r="36" fill="none" stroke="hsl(var(--muted))" strokeWidth="4" /><circle cx="40" cy="40" r="36" fill="none" stroke="hsl(var(--primary))" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${data.earnedCount / 8 * 226.2} 226.2`} /></svg><div className="text-center"><Trophy className="mx-auto mb-1 h-5 w-5 text-ios-yellow" /><span className="text-xl font-bold">{data.earnedCount}<span className="text-sm font-normal text-muted-foreground"> / 8</span></span></div></div><div className="min-w-0"><h2 className="text-lg font-semibold">Your achievement collection</h2><p className="mt-1 text-sm text-muted-foreground">{data.earnedCount === 8 ? 'Every achievement unlocked. Keep your momentum going.' : `${8 - data.earnedCount} achievements still to unlock`}</p></div></div>
+      <div className="flex min-w-0 items-center gap-5 md:flex-1"><div className="relative flex h-20 w-20 shrink-0 items-center justify-center"><svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true"><circle cx="40" cy="40" r="36" fill="none" stroke="hsl(var(--muted))" strokeWidth="4" /><circle cx="40" cy="40" r="36" fill="none" stroke="hsl(var(--primary))" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${data.earnedCount / badgeCatalog.length * 226.2} 226.2`} /></svg><div className="text-center"><Trophy className="mx-auto mb-1 h-5 w-5 text-ios-yellow" /><span className="text-xl font-bold">{data.earnedCount}<span className="text-sm font-normal text-muted-foreground"> / {badgeCatalog.length}</span></span></div></div><div className="min-w-0"><h2 className="text-lg font-semibold">Your achievement collection</h2><p className="mt-1 text-sm text-muted-foreground">{data.earnedCount === badgeCatalog.length ? 'Every achievement unlocked. Keep your momentum going.' : `${badgeCatalog.length - data.earnedCount} achievements still to unlock`}</p></div></div>
       {data.next && <div className="flex min-w-0 items-center gap-4 md:w-[42%]"><img src={data.next.image} width={64} height={64} className="h-16 w-16 shrink-0 object-contain" alt="" /><div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">Next milestone</p><p className="mb-2 mt-1 font-semibold">{data.next.label}</p><ProgressTrack value={data.next.percent} label={`${data.next.label} progress`} /><p className="mt-2 text-xs text-muted-foreground">{data.next.current} / {data.next.target} {data.next.unit}</p></div><Button variant="ghost" size="icon" aria-label={`View ${data.next.label}`} onClick={() => setSelected(data.next?.type ?? null)}><ArrowUpRight /></Button></div>}
     </section>
 
@@ -92,7 +94,7 @@ export function StatsView() {
     </section>
 
     <section aria-labelledby="achievements-heading">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-1 text-xs font-semibold uppercase text-primary">The collection</p><h2 id="achievements-heading" className="text-xl font-semibold">Badges & achievements</h2></div><div className="flex max-w-full gap-1 rounded-lg border border-border bg-card p-1" role="group" aria-label="Filter achievements">{(['all', 'earned', 'locked'] as const).map(f => <Button key={f} size="sm" variant={filter === f ? 'secondary' : 'ghost'} className="h-8 px-2 sm:px-3" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === 'all' ? 'All' : f === 'earned' ? 'Unlocked' : 'Locked'} <span className="text-xs opacity-60">{f === 'all' ? 8 : f === 'earned' ? data.earnedCount : 8 - data.earnedCount}</span></Button>)}</div></div>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-1 text-xs font-semibold uppercase text-primary">The collection</p><h2 id="achievements-heading" className="text-xl font-semibold">Badges & achievements</h2></div><div className="flex max-w-full gap-1 rounded-lg border border-border bg-card p-1" role="group" aria-label="Filter achievements">{(['all', 'earned', 'locked'] as const).map(f => <Button key={f} size="sm" variant={filter === f ? 'secondary' : 'ghost'} className="h-8 px-2 sm:px-3" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === 'all' ? 'All' : f === 'earned' ? 'Unlocked' : 'Locked'} <span className="text-xs opacity-60">{f === 'all' ? badgeCatalog.length : f === 'earned' ? data.earnedCount : badgeCatalog.length - data.earnedCount}</span></Button>)}</div></div>
       <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
         {visible.map(b => <Button key={b.type} variant="ghost" aria-label={`${b.label}, ${b.earned ? 'unlocked' : 'locked'}, view details`} className={cn('reward-card group h-auto min-w-0 flex-col items-stretch gap-0 whitespace-normal rounded-lg border p-0 text-left font-normal', `reward-tone-${b.tone}`, b.earned && 'reward-earned')} onClick={() => setSelected(b.type)}>
           <div className="flex items-center justify-between gap-2 px-4 pt-4"><span className="reward-tier text-[10px] font-semibold uppercase">{b.category.split(' • ')[0]}</span><span className={cn('flex items-center gap-1 text-[10px] font-medium', b.earned ? 'text-ios-green' : 'text-muted-foreground')}>{b.earned ? <CheckCircle2 className="!h-3 !w-3" /> : <LockKeyhole className="!h-3 !w-3" />}{b.earned ? 'Unlocked' : 'Locked'}</span></div>
@@ -100,7 +102,7 @@ export function StatsView() {
           <div className="flex flex-1 flex-col px-4 pb-4"><h3 className="text-base font-semibold text-foreground">{b.label}</h3><p className="mt-1 min-h-[40px] text-xs leading-5 text-muted-foreground">{b.description}</p><div className="mt-4 border-t border-border/60 pt-3">{b.earned ? <p className="flex items-center gap-1.5 text-xs text-ios-green"><Award className="!h-3.5 !w-3.5" /> Earned {b.earnedAt && isValid(parseISO(b.earnedAt)) ? format(parseISO(b.earnedAt), 'MMM d, yyyy') : ''}</p> : <><div className="mb-2 flex items-center justify-between gap-1 text-[10px] text-muted-foreground"><span>{b.current} / {b.target} {b.unit}</span><span>{Math.round(b.percent)}%</span></div><ProgressTrack value={b.percent} label={`${b.label} progress`} /></>}</div></div>
         </Button>)}
       </div>
-      {visible.length === 0 && <div className="border-y border-border py-12 text-center"><Trophy className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><h3 className="font-semibold">{filter === 'earned' ? 'Your collection is just beginning' : 'Every badge is unlocked'}</h3><p className="mt-2 text-sm text-muted-foreground">{filter === 'earned' ? 'Your earned achievements will appear here.' : 'You have collected all eight achievements.'}</p></div>}
+      {visible.length === 0 && <div className="border-y border-border py-12 text-center"><Trophy className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><h3 className="font-semibold">{filter === 'earned' ? 'Your collection is just beginning' : 'Every badge is unlocked'}</h3><p className="mt-2 text-sm text-muted-foreground">{filter === 'earned' ? 'Your earned achievements will appear here.' : `You have collected all ${badgeCatalog.length} achievements.`}</p></div>}
     </section>
 
     <section aria-labelledby="activity-heading" className="border-y border-border py-6">

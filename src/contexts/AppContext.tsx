@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { User, Task, TaskParticipant, DailyGoal, Note, NoteColor, FocusSession, Badge, StreakData, ViewType, Habit, HabitCompletion, ClockWidgetSettings, VisualTheme, HapticIntensity, pickTaskColor } from '@/types';
-import { v4 as uuidv4 } from 'uuid';
+import { v4 as uuidv4, v5 as uuidv5 } from 'uuid';
 import { format, parseISO, differenceInDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 import { computeAlertAt, computeReminderAt } from '@/lib/reminders';
+import { getNewAchievementProgress } from '@/components/Rewards/achievementRules';
 
 interface AppContextType {
   user: User | null;
@@ -114,6 +115,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
+  const rewardsLoadedFor = useRef<string | null>(null);
+  const rewardInFlight = useRef(new Set<string>());
   const [habits, setHabits] = useState<Habit[]>([]);
   const [habitCompletions, setHabitCompletions] = useState<HabitCompletion[]>([]);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -133,6 +136,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Load all user data from Supabase
   const loadUserData = useCallback(async (userId: string) => {
+    rewardsLoadedFor.current = null;
     console.log('Loading user data for:', userId);
     // Remember the user's time zone so the 11 AM "no tasks yet" reminder fires on their local clock.
     try {
@@ -264,12 +268,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Load badges
-      const { data: badgesData } = await supabase
+      const { data: badgesData, error: badgesError } = await supabase
         .from('badges')
         .select('*')
         .eq('user_id', userId);
       
-      if (badgesData) {
+      if (badgesData && !badgesError) {
+        rewardsLoadedFor.current = userId;
         setBadges(badgesData.map(b => ({
           id: b.id,
           userId: b.user_id,
@@ -544,6 +549,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     checkMonthlyBadge();
   }, [checkMonthlyBadge]);
+
+  useEffect(() => {
+    if (!user || rewardsLoadedFor.current !== user.id) return;
+    const earned = new Set(badges.filter(b => b.userId === user.id).map(b => b.type));
+    const eligible = getNewAchievementProgress({ userId: user.id, tasks, focusSessions, notes, dailyGoals, habitCompletions, longestStreak: streakData.longestStreak })
+      .filter(r => r.eligible && !earned.has(r.type) && !rewardInFlight.current.has(`${user.id}:${r.type}`));
+    if (!eligible.length) return;
+    const userId = user.id;
+    const records = eligible.map(r => {
+      rewardInFlight.current.add(`${userId}:${r.type}`);
+      return { id: uuidv5(`goalpath:achievement:${userId}:${r.type}`, uuidv5.URL), user_id: userId, type: r.type, earned_at: new Date().toISOString() };
+    });
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('badges').upsert(records, { onConflict: 'id', ignoreDuplicates: true }).select('*');
+        if (error) { toast.error('Rewards could not be saved', { description: error.message }); return; }
+        if (rewardsLoadedFor.current !== userId) return;
+        // Fetch saved records, including another tab's successful insert. Never unlock from progress alone.
+        const { data: saved, error: readError } = await supabase.from('badges').select('*').eq('user_id', userId).in('type', eligible.map(r => r.type));
+        if (readError || !saved) return;
+        setBadges(previous => [...previous, ...saved.filter(r => !previous.some(b => b.id === r.id)).map(r => ({ id: r.id, userId: r.user_id, type: r.type as Badge['type'], earnedAt: r.earned_at, month: r.month ?? undefined }))]);
+        if (data?.length) {
+          const first = eligible.find(r => r.type === data[0].type);
+          toast.success(first ? `${first.label} unlocked` : 'Achievement unlocked', { description: data.length > 1 ? `${data.length} new badges added to your collection` : 'Added to your achievement collection' });
+        }
+      } catch {
+        toast.error('Rewards could not be saved');
+      } finally {
+        eligible.forEach(r => rewardInFlight.current.delete(`${userId}:${r.type}`));
+      }
+    })();
+  }, [user, tasks, focusSessions, notes, dailyGoals, habitCompletions, streakData.longestStreak, badges]);
 
   const logout = async () => {
     console.log('Logging out');
