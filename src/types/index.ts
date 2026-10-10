@@ -83,7 +83,7 @@ export interface FocusSession {
 export interface Badge {
   id: string;
   userId: string;
-  type: 'monthly_streak' | 'weekly_streak' | 'first_task' | 'focus_master' | 'note_taker' | 'all_goals' | 'early_bird' | 'night_owl';
+  type: 'monthly_streak' | 'weekly_streak' | 'first_task' | 'focus_master' | 'note_taker' | 'all_goals' | 'early_bird' | 'night_owl' | import('@/components/Rewards/achievementRules').NewAchievementType;
   earnedAt: string;
   month?: string; // For monthly badges, e.g., "2024-01"
 }
