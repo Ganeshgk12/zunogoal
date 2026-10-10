@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Add 10 original collectible badge designs, shared achievement targets, and saved unlocking.
-- [ ] Verify all new achievement thresholds and collection totals.
+- [x] Add 10 original collectible badge designs, shared achievement targets, and saved unlocking.
+- [x] Verify all new achievement thresholds and collection totals.
 
 - [x] Redesign Stats and Rewards with visible locked badge artwork and real progress.
 - [x] Verify reward filters, detail views, and layout across screen sizes using isolated sample data; existing reward-awarding rules unchanged.
