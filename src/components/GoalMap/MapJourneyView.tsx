@@ -1,724 +1,116 @@
-import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Lock, Check, Sparkles, Trophy, X, Flag, Trash2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, Lock, Check, Trophy, Trash2, Navigation, Star, Zap, Flag, LoaderCircle } from 'lucide-react';
 import { GoalMap, GoalMapLevel, useGoalMapLevels, completeLevel, deleteGoalMap } from './hooks';
 import { THEMES, ThemeId, DIFFICULTY_META, DIFFICULTY_XP } from './themes';
+import { gameProps, worldArtwork, kingdomWorld } from './worldArtwork';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 
-interface Props {
-  map: GoalMap;
-  onBack: () => void;
-  onRefresh: () => void;
-}
+interface Props { map: GoalMap; onBack: () => void; onRefresh: () => void; }
 
 export function MapJourneyView({ map: initialMap, onBack, onRefresh }: Props) {
   const [map, setMap] = useState(initialMap);
-  const { levels, refresh } = useGoalMapLevels(map.id);
+  const { levels, loading, refresh } = useGoalMapLevels(map.id);
   const [selected, setSelected] = useState<GoalMapLevel | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
-
-  const theme = THEMES[(map.theme as ThemeId) ?? 'fantasy'] ?? THEMES.fantasy;
-  const completedCount = levels.filter((l) => l.status === 'completed').length;
-  const progress = levels.length ? Math.round((completedCount / levels.length) * 100) : 0;
+  const [reward, setReward] = useState<string | null>(null);
+  const flightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const theme = THEMES[map.theme as ThemeId] ?? THEMES.fantasy;
+  const completedCount = levels.filter(l => l.status === 'completed').length;
+  const progress = levels.length ? Math.round(completedCount / levels.length * 100) : 0;
+  React.useEffect(() => () => { if (flightTimer.current) clearTimeout(flightTimer.current); }, []);
 
   const handleComplete = async (level: GoalMapLevel) => {
-    const { mapCompleted, error } = await completeLevel(map, level, levels);
-    if (error) {
-      toast.error(error);
-      return;
-    }
-    await refresh();
-    const newXp = map.xp_earned + DIFFICULTY_XP[map.difficulty];
-    setMap({ ...map, xp_earned: newXp, ...(mapCompleted ? { status: 'completed', completed_at: new Date().toISOString() } : {}) });
-    setSelected(null);
-    if (mapCompleted) {
-      setCelebrate(true);
-    } else {
-      toast.success(`Level complete! +${DIFFICULTY_XP[map.difficulty]} XP`);
-    }
-    onRefresh();
+    if (saving) return;
+    setSaving(true);
+    try {
+      const { mapCompleted, error } = await completeLevel(map, level, levels);
+      if (error) { toast.error(error); return; }
+      await refresh();
+      setMap(previous => ({ ...previous, xp_earned: previous.xp_earned + DIFFICULTY_XP[previous.difficulty], ...(mapCompleted ? { status: 'completed', completed_at: new Date().toISOString() } : {}) }));
+      setSelected(null);
+      if (mapCompleted) setCelebrate(true);
+      else {
+        setReward(level.title);
+        if (flightTimer.current) clearTimeout(flightTimer.current);
+        flightTimer.current = setTimeout(() => setReward(null), 2200);
+      }
+      onRefresh();
+    } catch { toast.error('Level could not be completed'); } finally { setSaving(false); }
   };
+  const jumpToCurrent = () => viewport.current?.querySelector('[data-current-level="true"]')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
 
-  const handleDelete = async () => {
-    if (!confirm('Delete this map permanently?')) return;
-    await deleteGoalMap(map.id);
-    toast.success('Map deleted');
-    onBack();
-    onRefresh();
-  };
-
-  return (
-    <div className="fixed inset-0 z-[60] overflow-hidden" style={{ background: theme.background }}>
-      {/* Layered ambience */}
-      <Starfield />
-      <ParallaxOrbs theme={theme} />
-      <FloatingDecor decorations={theme.decorations} />
-      <VignetteFrame theme={theme} />
-
-      {/* Top bar */}
-      <div className="relative z-10 flex items-center justify-between px-4 sm:px-6 pt-4 pb-3 backdrop-blur-md bg-black/30 border-b border-white/10">
-
-        <button
-          onClick={onBack}
-          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium backdrop-blur"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back
-        </button>
-        <div className="text-center">
-          <div className={`text-base sm:text-lg font-bold ${theme.ink}`}>{map.name}</div>
-          <div className="text-xs text-white/70">
-            {completedCount}/{levels.length} levels · {progress}% · {map.xp_earned} XP
-          </div>
-        </div>
-        <button
-          onClick={handleDelete}
-          className="p-2 rounded-xl bg-white/10 hover:bg-red-500/30 text-white backdrop-blur"
-          aria-label="Delete map"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+  return <MotionConfig reducedMotion="user"><div className="adventure-world adventure-stage fixed inset-0 z-[60] flex flex-col overflow-hidden">
+    <header className="adventure-hud relative z-20 px-3 py-3 sm:px-6 sm:py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+        <Button variant="ghost" size="icon" className="adventure-hud-button shrink-0" aria-label="Back to goal maps" onClick={onBack}><ArrowLeft /></Button>
+        <div className="min-w-0 text-center"><p className="adventure-gold mb-1 text-[10px] font-bold uppercase">{theme.name} · {DIFFICULTY_META[map.difficulty].label}</p><h1 className="truncate text-lg font-bold sm:text-2xl">{map.name}</h1></div>
+        <div className="flex shrink-0 items-center gap-2"><span className="adventure-gold hidden items-center gap-1 text-sm font-bold sm:flex"><Zap className="h-4 w-4" />{map.xp_earned} XP</span><Button variant="ghost" size="icon" className="adventure-hud-button" aria-label="Delete map" onClick={() => setDeleteOpen(true)}><Trash2 /></Button></div>
       </div>
-
-      {/* Progress bar */}
-      <div className="relative z-10 px-4 sm:px-6 pt-2">
-        <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-          <motion.div
-            className="h-full rounded-full"
-            style={{ background: theme.pathColor, boxShadow: `0 0 16px ${theme.glow}` }}
-            initial={{ width: 0 }}
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.8, ease: 'easeOut' }}
-          />
-        </div>
-      </div>
-
-      {/* Journey */}
-      <div className="relative z-10 h-[calc(100%-110px)] overflow-y-auto px-4 pb-32 pt-6">
-        <JourneyPath
-          levels={levels}
-          theme={theme}
-          mapCompleted={map.status === 'completed'}
-          onSelect={(l) => {
-            if (l.status === 'locked') {
-              toast.message('Locked', { description: 'Complete the previous level first.' });
-              return;
-            }
-            setSelected(l);
-          }}
-          finalDestination={map.final_destination}
-        />
-      </div>
-
-      {/* Level detail */}
-      <AnimatePresence>
-        {selected && (
-          <LevelDetailSheet
-            level={selected}
-            onClose={() => setSelected(null)}
-            onComplete={() => handleComplete(selected)}
-            xpReward={DIFFICULTY_XP[map.difficulty]}
-            themeId={theme.id}
-          />
-        )}
-      </AnimatePresence>
-
-      {celebrate && (
-        <JourneyCompleteCelebration
-          map={map}
-          totalLevels={levels.length}
-          onClose={() => {
-            setCelebrate(false);
-            onRefresh();
-          }}
-        />
-      )}
+      <div className="mx-auto mt-3 flex max-w-3xl items-center gap-3"><span className="shrink-0 text-[11px]">{completedCount} / {levels.length} cleared</span><div className="adventure-track h-2 flex-1 overflow-hidden rounded-full" role="progressbar" aria-label="Journey progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><motion.div className="adventure-progress h-full rounded-full" animate={{ width: `${progress}%` }} transition={{ duration: 1 }} /></div><span className="adventure-gold text-xs font-bold">{progress}%</span></div>
+    </header>
+    <div ref={viewport} className="relative flex-1 overflow-y-auto overscroll-contain">
+      {loading ? <div className="flex h-64 items-center justify-center gap-3"><LoaderCircle className="h-6 w-6 animate-spin" />Loading journey</div> : levels.length ? <JourneyTerrain levels={levels} themeId={theme.id} finalDestination={map.final_destination} completed={map.status === 'completed'} onSelect={level => { if (level.status === 'locked') toast.message('Level locked', { description: 'Complete the previous level first.' }); else setSelected(level); }} /> : <div className="py-24 text-center">No levels in this journey.</div>}
     </div>
-  );
+    <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center"><Button className="adventure-cta pointer-events-auto gap-2" onClick={jumpToCurrent}><Navigation className="h-4 w-4" />{map.status === 'completed' ? 'Final destination' : 'Current quest'}</Button></div>
+    <Dialog open={!!selected} onOpenChange={open => { if (!open && !saving) setSelected(null); }}><DialogContent className="max-h-[90dvh] overflow-y-auto rounded-lg sm:max-w-md">{selected && <>
+      <div className="flex items-center gap-4"><img src={selected.status === 'completed' ? gameProps.treasure : gameProps.checkpoint} alt="" width={88} height={88} className="h-22 w-22 object-contain" /><div><p className="mb-1 text-xs font-semibold text-muted-foreground">QUEST {selected.level_number} · +{DIFFICULTY_XP[map.difficulty]} XP</p><DialogTitle className="text-xl">{selected.title}</DialogTitle></div></div>
+      <DialogDescription>{selected.description || `Milestone ${selected.level_number} on the way to ${map.final_destination}.`}</DialogDescription>
+      {selected.completion_criteria && <div className="border-y border-border py-4"><p className="mb-2 text-xs font-semibold text-muted-foreground">OBJECTIVE</p><p className="text-sm">{selected.completion_criteria}</p></div>}
+      {selected.reward_badge && <p className="flex items-center gap-2 text-sm"><Star className="h-4 w-4 text-ios-yellow" />{selected.reward_badge}</p>}
+      {selected.notes && <p className="text-sm text-muted-foreground">{selected.notes}</p>}
+      <Button disabled={saving || selected.status === 'completed'} onClick={() => handleComplete(selected)}>{saving ? <LoaderCircle className="animate-spin" /> : <Check />}{selected.status === 'completed' ? 'Quest completed' : saving ? 'Saving…' : `Complete quest · +${DIFFICULTY_XP[map.difficulty]} XP`}</Button>
+    </>}</DialogContent></Dialog>
+    <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}><DialogContent><DialogTitle>Delete this journey?</DialogTitle><DialogDescription>This permanently removes the map and its levels.</DialogDescription><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="destructive" onClick={async () => { try { await deleteGoalMap(map.id); toast.success('Map deleted'); onBack(); onRefresh(); } catch { toast.error('Map could not be deleted'); } }}>Delete map</Button></div></DialogContent></Dialog>
+    <AnimatePresence>{reward && <motion.div className="adventure-arrival" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><motion.div className="adventure-arrival-content" initial={{ scale: .5, y: 70 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 1.1, y: -30 }} transition={{ type: 'spring', damping: 16 }}><motion.img src={gameProps.treasure} width={140} height={140} alt="" className="mx-auto h-32 w-32 object-contain" animate={reduced ? {} : { y: [0, -12, 0], rotate: [-4, 4, -4] }} transition={{ duration: 1.5, repeat: Infinity }} /><p className="adventure-gold text-2xl font-extrabold">Quest cleared!</p><p className="mt-2 max-w-64 text-sm">{reward}</p><p className="adventure-gold mt-3 text-lg font-bold">+{DIFFICULTY_XP[map.difficulty]} XP</p></motion.div></motion.div>}</AnimatePresence>
+    {celebrate && <JourneyCelebration map={map} count={levels.length} onClose={() => setCelebrate(false)} />}
+  </div></MotionConfig>;
 }
 
-/* ---------- Journey path with curved SVG ---------- */
-
-function JourneyPath({
-  levels,
-  theme,
-  mapCompleted,
-  onSelect,
-  finalDestination,
-}: {
-  levels: GoalMapLevel[];
-  theme: (typeof THEMES)[ThemeId];
-  mapCompleted: boolean;
-  onSelect: (l: GoalMapLevel) => void;
-  finalDestination: string;
-}) {
-  // Positions: alternating S-curve, vertical layout
-  const ROW = 160;
-  const positions = useMemo(() => {
-    return levels.map((_, i) => {
-      const side = i % 2 === 0 ? 0.25 : 0.75; // x ratio
-      const wobble = Math.sin(i * 0.9) * 0.05;
-      return { xRatio: side + wobble, y: 80 + i * ROW };
-    });
-  }, [levels]);
-
-  const height = (levels.length + 1) * ROW + 160;
-  const completedIdx = levels.findIndex((l) => l.status !== 'completed');
-  const progressedTo = completedIdx === -1 ? levels.length : completedIdx;
-
-  return (
-    <div className="relative max-w-3xl mx-auto" style={{ height }}>
-      {/* SVG path */}
-      <svg
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        preserveAspectRatio="none"
-        viewBox={`0 0 100 ${height}`}
-      >
-        <defs>
-          <linearGradient id="pathGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={theme.pathColor} stopOpacity="0.9" />
-            <stop offset="100%" stopColor={theme.pathColor} stopOpacity="0.5" />
-          </linearGradient>
-        </defs>
-        <path
-          d={buildPath(positions, height)}
-          stroke="rgba(255,255,255,0.18)"
-          strokeWidth="1.6"
-          fill="none"
-          strokeDasharray="0.8 2.4"
-          strokeLinecap="round"
-        />
-        <motion.path
-          d={buildPath(positions.slice(0, progressedTo + 1), height)}
-          stroke="url(#pathGrad)"
-          strokeWidth="2.2"
-          fill="none"
-          strokeLinecap="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.4, ease: 'easeInOut' }}
-          style={{ filter: `drop-shadow(0 0 6px ${theme.glow})` }}
-        />
-        {/* Animated comet traveling along completed path */}
-        {progressedTo > 0 && (
-          <circle r="1.2" fill="#ffffff" style={{ filter: `drop-shadow(0 0 5px ${theme.glow})` }}>
-            <animateMotion
-              dur="5s"
-              repeatCount="indefinite"
-              rotate="auto"
-              path={buildPath(positions.slice(0, progressedTo + 1), height)}
-            />
-          </circle>
-        )}
-
-
-      </svg>
-
-      {/* Nodes */}
-      {levels.map((l, i) => {
-        const p = positions[i];
-        return (
-          <LevelNode
-            key={l.id}
-            level={l}
-            index={i}
-            xRatio={p.xRatio}
-            y={p.y}
-            theme={theme}
-            onSelect={() => onSelect(l)}
-          />
-        );
-      })}
-
-      {/* Final destination flag */}
-      <FinalFlag
-        y={height - 140}
-        theme={theme}
-        completed={mapCompleted}
-        label={finalDestination}
-      />
-    </div>
-  );
-}
-
-function buildPath(positions: { xRatio: number; y: number }[], _h: number) {
-  if (!positions.length) return '';
-  const pts = positions.map((p) => ({ x: p.xRatio * 100, y: p.y }));
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 1; i < pts.length; i++) {
-    const prev = pts[i - 1];
-    const cur = pts[i];
-    const midY = (prev.y + cur.y) / 2;
-    d += ` C ${prev.x} ${midY}, ${cur.x} ${midY}, ${cur.x} ${cur.y}`;
-  }
-  return d;
-}
-
-function LevelNode({
-  level,
-  index,
-  xRatio,
-  y,
-  theme,
-  onSelect,
-}: {
-  level: GoalMapLevel;
-  index: number;
-  xRatio: number;
-  y: number;
-  theme: (typeof THEMES)[ThemeId];
-  onSelect: () => void;
-}) {
-  const status = level.status;
-  const isLocked = status === 'locked';
-  const isCompleted = status === 'completed';
-  const isAvailable = status === 'available' || status === 'in_progress';
-
-  return (
-    <motion.button
-      initial={{ opacity: 0, scale: 0.5 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: index * 0.06, type: 'spring', stiffness: 200 }}
-      whileHover={!isLocked ? { scale: 1.08 } : {}}
-      whileTap={!isLocked ? { scale: 0.95 } : {}}
-      onClick={onSelect}
-      className="absolute -translate-x-1/2 -translate-y-1/2 group"
-      style={{ left: `${xRatio * 100}%`, top: y }}
-    >
-      <div className="relative flex flex-col items-center">
-        {/* Rotating conic ring for available */}
-        {isAvailable && (
-          <>
-            <motion.div
-              className="absolute w-24 h-24 rounded-full"
-              style={{
-                background: `conic-gradient(from 0deg, transparent, ${theme.pathColor}, transparent)`,
-                filter: 'blur(2px)',
-              }}
-              animate={{ rotate: 360 }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-            />
-            <motion.div
-              className="absolute w-20 h-20 rounded-full"
-              style={{ background: theme.glow }}
-              animate={{ scale: [1, 1.5, 1], opacity: [0.6, 0, 0.6] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          </>
-        )}
-        {/* Floating star above completed */}
-        {isCompleted && (
-          <motion.div
-            className="absolute -top-3 text-yellow-300 text-sm pointer-events-none"
-            animate={{ y: [-2, -6, -2], rotate: [0, 15, -15, 0] }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ filter: `drop-shadow(0 0 6px ${theme.glow})` }}
-          >
-            ⭐
-          </motion.div>
-        )}
-        <div
-          className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-bold text-xl shadow-2xl border-2 overflow-hidden ${
-            isCompleted
-              ? `bg-gradient-to-br ${theme.nodeGradient} border-white/60 text-white`
-              : isAvailable
-              ? 'bg-gradient-to-br from-white/95 to-white/75 border-white text-foreground'
-              : 'bg-black/50 border-white/20 text-white/40'
-          }`}
-          style={isAvailable ? { boxShadow: `0 0 35px ${theme.glow}` } : undefined}
-        >
-          {/* Inner shine */}
-          {(isAvailable || isCompleted) && (
-            <div
-              className="absolute inset-0 opacity-40 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%)',
-              }}
-            />
-          )}
-          {isLocked ? (
-            <Lock className="w-6 h-6" />
-          ) : isCompleted ? (
-            <Check className="w-7 h-7 relative z-10" strokeWidth={3} />
-          ) : (
-            <span className="relative z-10">{level.level_number}</span>
-          )}
-        </div>
-
-        <div
-          className={`mt-2 px-2.5 py-1 rounded-lg text-xs font-medium backdrop-blur-md max-w-[140px] text-center ${
-            isLocked ? 'bg-black/30 text-white/50' : 'bg-black/40 text-white'
-          }`}
-        >
-          {level.title || `Level ${level.level_number}`}
-        </div>
-      </div>
-    </motion.button>
-  );
-}
-
-function FinalFlag({
-  y,
-  theme,
-  completed,
-  label,
-}: {
-  y: number;
-  theme: (typeof THEMES)[ThemeId];
-  completed: boolean;
-  label: string;
-}) {
-  return (
-    <motion.div
-      initial={{ scale: 0.6, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ delay: 0.4, type: 'spring' }}
-      className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center"
-      style={{ top: y }}
-    >
-      <motion.div
-        animate={completed ? { rotate: [0, -10, 10, 0] } : {}}
-        transition={{ repeat: Infinity, duration: 3 }}
-        className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl flex items-center justify-center shadow-2xl bg-gradient-to-br ${theme.nodeGradient} border-4 border-white/60`}
-        style={{ boxShadow: `0 0 60px ${theme.glow}` }}
-      >
-        {completed ? (
-          <Trophy className="w-12 h-12 text-white" />
-        ) : (
-          <Flag className="w-12 h-12 text-white" />
-        )}
+export function JourneyTerrain({ levels, themeId, finalDestination, completed, onSelect }: { levels: GoalMapLevel[]; themeId: ThemeId; finalDestination: string; completed: boolean; onSelect: (level: GoalMapLevel) => void }) {
+  const reduced = useReducedMotion();
+  const height = Math.max(1100, levels.length * 220 + 380);
+  const positions = useMemo(() => levels.map((_, i) => ({ x: [36, 63, 43, 66][i % 4], y: height - 200 - i * 220 })), [levels, height]);
+  const destination = { x: 50, y: 155 };
+  const points = [...positions, destination];
+  const route = (items: typeof points) => items.reduce((d, p, i) => { const previous = items[i - 1]; return !previous ? `M ${p.x * 10} ${p.y}` : `${d} C ${previous.x * 10} ${(previous.y + p.y) / 2}, ${p.x * 10} ${(previous.y + p.y) / 2}, ${p.x * 10} ${p.y}`; }, '');
+  const cleared = levels.filter(l => l.status === 'completed').length;
+  const current = levels.findIndex(l => l.status === 'available' || l.status === 'in_progress');
+  const container = useRef<HTMLDivElement>(null);
+  React.useEffect(() => { const id = requestAnimationFrame(() => container.current?.querySelector('[data-current-level="true"]')?.scrollIntoView({ block: 'center', behavior: 'auto' })); return () => cancelAnimationFrame(id); }, []);
+  return <div ref={container} className="relative mx-auto w-full max-w-[1050px]" style={{ height }}>
+    <img src={themeId === 'fantasy' ? kingdomWorld : worldArtwork[themeId]} alt={`${THEMES[themeId].name} adventure landscape`} width={1024} height={1920} className="adventure-terrain" />
+    <div className="adventure-terrain-shade" />
+    {!reduced && <><motion.div className="adventure-cloud left-0 top-[18%]" animate={{ x: ['-50%', '170%'] }} transition={{ duration: 36, repeat: Infinity, ease: 'linear' }} /><motion.div className="adventure-cloud right-0 top-[65%]" animate={{ x: ['80%', '-140%'] }} transition={{ duration: 44, repeat: Infinity, ease: 'linear' }} /><motion.img src={gameProps.balloon} alt="" width={90} height={130} className="adventure-balloon right-[8%] top-[38%]" animate={{ y: [0, -32, 0], x: [0, 18, 0], rotate: [-4, 4, -4] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} /></>}
+    <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      <path d={route(points)} fill="none" className="adventure-route-shadow" strokeWidth={24} strokeLinecap="round" />
+      <path d={route(points)} fill="none" className="adventure-route" strokeWidth={11} strokeDasharray="2 23" strokeLinecap="round" />
+      {cleared > 0 && <motion.path d={route(points.slice(0, cleared + 1))} fill="none" className="adventure-route-earned" strokeWidth={9} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 1.7 }} />}
+    </svg>
+    {levels.map((level, i) => { const p = positions[i]; const active = i === current; const done = level.status === 'completed'; return <div key={level.id} data-current-level={active ? 'true' : undefined} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x}%`, top: p.y }}>
+      <motion.div initial={reduced ? false : { opacity: 0, scale: .4, y: 30 }} whileInView={{ opacity: 1, scale: 1, y: 0 }} viewport={{ once: true, margin: '100px' }} transition={{ type: 'spring', stiffness: 160, damping: 15 }} animate={active && !reduced ? { y: [0, -9, 0] } : {}}>
+        <Button variant="ghost" aria-label={`Quest ${level.level_number}: ${level.title}, ${level.status}`} onClick={() => onSelect(level)} className={`group h-auto flex-col gap-0 whitespace-normal bg-transparent p-0 hover:bg-transparent ${active ? 'adventure-node-current' : done ? 'adventure-node-complete' : 'adventure-node-locked'}`}>
+          {active && <span className="adventure-current-label mb-1">CURRENT QUEST</span>}
+          <span className="adventure-waypoint"><img src={gameProps.checkpoint} width={122} height={122} alt="" loading="lazy" /><span className="adventure-level-number">{done ? <Check className="h-5 w-5" strokeWidth={3} /> : level.status === 'locked' ? <Lock className="h-4 w-4" /> : level.level_number}</span></span>
+          <span className="adventure-node-title">{level.title || `Quest ${level.level_number}`}</span>
+        </Button>
       </motion.div>
-      <div className="mt-3 px-4 py-2 rounded-xl bg-black/50 backdrop-blur text-white text-sm font-semibold max-w-[260px] text-center">
-        🏆 {label}
-      </div>
-    </motion.div>
-  );
+    </div>; })}
+    <div data-current-level={completed ? 'true' : undefined} className="adventure-destination absolute left-1/2 top-7 flex -translate-x-1/2 flex-col items-center"><motion.img src={gameProps.trophy} alt="Final destination trophy" width={180} height={180} className="h-40 w-40 object-contain" animate={reduced ? {} : { y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }} /><span className="adventure-node-title flex items-center gap-2 font-semibold"><Flag className="h-4 w-4 shrink-0" />{finalDestination}</span></div>
+  </div>;
 }
 
-/* ---------- Decorations ---------- */
-
-function Starfield() {
-  const stars = useMemo(
-    () =>
-      Array.from({ length: 80 }).map(() => ({
-        x: Math.random() * 100,
-        y: Math.random() * 100,
-        size: Math.random() * 2 + 0.5,
-        delay: Math.random() * 4,
-        duration: 2 + Math.random() * 3,
-      })),
-    [],
-  );
-  return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {stars.map((s, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-full bg-white"
-          style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size }}
-          animate={{ opacity: [0.2, 1, 0.2], scale: [1, 1.4, 1] }}
-          transition={{ duration: s.duration, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
-        />
-      ))}
-      {/* Shooting stars */}
-      {Array.from({ length: 3 }).map((_, i) => (
-        <motion.div
-          key={`shoot-${i}`}
-          className="absolute h-px w-24 bg-gradient-to-r from-transparent via-white to-transparent"
-          style={{ top: `${10 + i * 25}%`, left: '-10%' }}
-          animate={{ x: ['0vw', '120vw'], opacity: [0, 1, 0] }}
-          transition={{ duration: 2.5, repeat: Infinity, delay: i * 4 + 2, ease: 'easeOut' }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function ParallaxOrbs({ theme }: { theme: (typeof THEMES)[ThemeId] }) {
-  const orbs = useMemo(
-    () =>
-      Array.from({ length: 6 }).map((_, i) => ({
-        x: (i * 37) % 100,
-        y: (i * 53) % 100,
-        size: 120 + Math.random() * 180,
-        delay: Math.random() * 3,
-        duration: 10 + Math.random() * 8,
-      })),
-    [],
-  );
-  return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {orbs.map((o, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-full blur-3xl opacity-40"
-          style={{
-            left: `${o.x}%`,
-            top: `${o.y}%`,
-            width: o.size,
-            height: o.size,
-            background: theme.glow,
-          }}
-          animate={{ x: [0, 40, -20, 0], y: [0, -30, 20, 0] }}
-          transition={{ duration: o.duration, repeat: Infinity, delay: o.delay, ease: 'easeInOut' }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function VignetteFrame({ theme }: { theme: (typeof THEMES)[ThemeId] }) {
-  return (
-    <>
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.55) 100%)',
-        }}
-      />
-      <div
-        className="absolute inset-0 pointer-events-none border-[6px] rounded-none"
-        style={{ borderColor: 'transparent', boxShadow: `inset 0 0 120px ${theme.glow}` }}
-      />
-    </>
-  );
-}
-
-function FloatingDecor({ decorations }: { decorations: string[] }) {
-
-  const items = useMemo(() => {
-    return Array.from({ length: 14 }).map((_, i) => ({
-      char: decorations[i % decorations.length],
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: 18 + Math.random() * 24,
-      delay: Math.random() * 4,
-      duration: 6 + Math.random() * 6,
-    }));
-  }, [decorations]);
-  return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {items.map((it, i) => (
-        <motion.div
-          key={i}
-          className="absolute opacity-30"
-          style={{ left: `${it.x}%`, top: `${it.y}%`, fontSize: it.size }}
-          animate={{ y: [0, -20, 0], rotate: [0, 8, -8, 0] }}
-          transition={{ duration: it.duration, repeat: Infinity, delay: it.delay, ease: 'easeInOut' }}
-        >
-          {it.char}
-        </motion.div>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- Level detail sheet ---------- */
-
-function LevelDetailSheet({
-  level,
-  onClose,
-  onComplete,
-  xpReward,
-  themeId,
-}: {
-  level: GoalMapLevel;
-  onClose: () => void;
-  onComplete: () => void;
-  xpReward: number;
-  themeId: ThemeId;
-}) {
-  const theme = THEMES[themeId];
-  const canComplete = level.status === 'available' || level.status === 'in_progress';
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <motion.div
-        initial={{ y: 80, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 80, opacity: 0 }}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl"
-        style={{ background: theme.background }}
-      >
-        <div className="p-6 text-white">
-          <div className="flex justify-between items-start">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-12 h-12 rounded-xl bg-gradient-to-br ${theme.nodeGradient} flex items-center justify-center font-bold text-lg`}
-              >
-                {level.level_number}
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-white/60">
-                  Level {level.level_number}
-                </div>
-                <h3 className="text-xl font-bold">{level.title}</h3>
-              </div>
-            </div>
-            <button onClick={onClose} className="p-2 rounded-full hover:bg-white/10">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {level.description && (
-            <p className="mt-4 text-white/80 leading-relaxed text-sm">{level.description}</p>
-          )}
-          {level.completion_criteria && (
-            <div className="mt-4 p-3 rounded-xl bg-white/10 backdrop-blur">
-              <div className="text-xs text-white/60 uppercase tracking-wider mb-1">
-                Completion criteria
-              </div>
-              <div className="text-sm">{level.completion_criteria}</div>
-            </div>
-          )}
-          {level.reward_badge && (
-            <div className="mt-3 p-3 rounded-xl bg-white/10 backdrop-blur flex items-center gap-2">
-              <Sparkles className="w-4 h-4" />
-              <span className="text-sm">Reward: {level.reward_badge}</span>
-            </div>
-          )}
-          {level.notes && (
-            <div className="mt-3 text-sm text-white/70 italic">"{level.notes}"</div>
-          )}
-
-          {level.status === 'completed' ? (
-            <div className="mt-6 w-full py-3 rounded-2xl bg-emerald-500/30 text-center font-semibold flex items-center justify-center gap-2">
-              <Check className="w-5 h-5" /> Completed
-            </div>
-          ) : (
-            <button
-              disabled={!canComplete}
-              onClick={onComplete}
-              className="mt-6 w-full py-3.5 rounded-2xl bg-white text-black font-bold disabled:opacity-50 hover:scale-[1.02] transition-transform shadow-xl"
-            >
-              {canComplete ? `Complete Level · +${xpReward} XP` : 'Locked'}
-            </button>
-          )}
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/* ---------- Final celebration ---------- */
-
-const CONFETTI = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE', '#FF2D55'];
-
-function JourneyCompleteCelebration({
-  map,
-  totalLevels,
-  onClose,
-}: {
-  map: GoalMap;
-  totalLevels: number;
-  onClose: () => void;
-}) {
+function JourneyCelebration({ map, count, onClose }: { map: GoalMap; count: number; onClose: () => void }) {
   const { playCelebration } = useSoundEffects();
-  React.useEffect(() => {
-    playCelebration();
-  }, [playCelebration]);
-
-  const started = new Date(map.started_at);
-  const finished = new Date();
-  const days = Math.max(1, Math.round((finished.getTime() - started.getTime()) / 86400000));
-
-  const confetti = useMemo(
-    () =>
-      Array.from({ length: 120 }).map((_, i) => ({
-        id: i,
-        x: Math.random() * 100,
-        color: CONFETTI[Math.floor(Math.random() * CONFETTI.length)],
-        delay: Math.random() * 2,
-        size: 4 + Math.random() * 8,
-      })),
-    [],
-  );
-
-  return (
-    <div className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-hidden">
-      {confetti.map((c) => (
-        <div
-          key={c.id}
-          className="absolute rounded-sm animate-confetti-fall"
-          style={{
-            left: `${c.x}%`,
-            top: '-20px',
-            backgroundColor: c.color,
-            width: c.size,
-            height: c.size,
-            animationDelay: `${c.delay}s`,
-            animationDuration: `${2.5 + Math.random() * 2}s`,
-          }}
-        />
-      ))}
-
-      {/* Firework rings */}
-      {Array.from({ length: 5 }).map((_, i) => (
-        <motion.div
-          key={i}
-          className="absolute rounded-full border-2"
-          style={{
-            borderColor: CONFETTI[i % CONFETTI.length],
-            left: `${20 + i * 15}%`,
-            top: `${20 + (i % 2) * 40}%`,
-          }}
-          initial={{ width: 0, height: 0, opacity: 0.9 }}
-          animate={{ width: 200, height: 200, opacity: 0, x: -100, y: -100 }}
-          transition={{ duration: 1.6, delay: i * 0.3, repeat: Infinity, repeatDelay: 1 }}
-        />
-      ))}
-
-      <motion.div
-        initial={{ scale: 0.6, opacity: 0, y: 40 }}
-        animate={{ scale: 1, opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 200, damping: 18 }}
-        className="ios-card max-w-md w-full p-8 text-center relative"
-      >
-        <motion.div
-          animate={{ rotate: [0, -8, 8, -8, 0] }}
-          transition={{ duration: 1.2, repeat: Infinity }}
-          className="w-28 h-28 mx-auto mb-5 rounded-full bg-gradient-to-br from-yellow-400 via-orange-500 to-pink-500 flex items-center justify-center shadow-glow"
-        >
-          <Trophy className="w-14 h-14 text-white" />
-        </motion.div>
-        <h2 className="text-3xl font-extrabold mb-2 bg-gradient-to-r from-yellow-400 to-pink-500 bg-clip-text text-transparent">
-          Journey Complete!
-        </h2>
-        <p className="text-muted-foreground mb-5">
-          You reached <strong className="text-foreground">{map.final_destination}</strong>
-        </p>
-
-        <div className="grid grid-cols-2 gap-3 mb-6 text-left">
-          <Stat label="Levels" value={`${totalLevels}`} />
-          <Stat label="XP Earned" value={`${map.xp_earned + DIFFICULTY_XP[map.difficulty]}`} />
-          <Stat label="Days Taken" value={`${days}`} />
-          <Stat label="Difficulty" value={DIFFICULTY_META[map.difficulty].label} />
-        </div>
-
-        <button
-          onClick={onClose}
-          className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90"
-        >
-          Save to Memories
-        </button>
-      </motion.div>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-accent/40 p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-lg font-bold">{value}</div>
-    </div>
-  );
+  const reduced = useReducedMotion();
+  React.useEffect(() => { playCelebration(); }, [playCelebration]);
+  const days = Math.max(1, Math.round((Date.now() - new Date(map.started_at).getTime()) / 86400000));
+  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="text-center"><motion.img src={gameProps.trophy} width={180} height={180} alt="Journey trophy" className="mx-auto h-44 w-44 object-contain" animate={reduced ? {} : { rotate: [-5, 5, -5], y: [0, -8, 0] }} transition={{ duration: 3, repeat: Infinity }} /><DialogTitle className="text-2xl">Journey conquered!</DialogTitle><DialogDescription>You reached {map.final_destination}</DialogDescription><div className="grid grid-cols-3 gap-3 border-y border-border py-5">{[{ label: 'Quests', value: count }, { label: 'XP earned', value: map.xp_earned }, { label: 'Days', value: days }].map(stat => <div key={stat.label}><p className="text-xl font-bold">{stat.value}</p><p className="text-xs text-muted-foreground">{stat.label}</p></div>)}</div><Button onClick={onClose}><Trophy />View your journey</Button></DialogContent></Dialog>;
 }
