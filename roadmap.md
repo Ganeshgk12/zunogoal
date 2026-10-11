@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Redesign goal map collection and journeys with rich game-world scenery and expressive animation.
+- [ ] Verify journey interactions, motion and small-screen layout without changing goal rules.
+
 - [x] Add 10 original collectible badge designs, shared achievement targets, and saved unlocking.
 - [x] Verify all new achievement thresholds and collection totals.
 
