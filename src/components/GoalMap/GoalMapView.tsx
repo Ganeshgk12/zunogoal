@@ -7,6 +7,9 @@ import { CreateMapWizard } from './CreateMapWizard';
 import { MapJourneyView } from './MapJourneyView';
 import { supabase } from '@/integrations/supabase/client';
 import { format, parseISO } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { worldArtwork, kingdomWorld, gameProps } from './worldArtwork';
+import { MotionConfig } from 'framer-motion';
 
 type Tab = 'active' | 'completed' | 'memories';
 
@@ -48,73 +51,41 @@ export function GoalMapView() {
   const shownMaps = tab === 'active' ? active : tab === 'completed' ? completed : [];
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Hero header */}
-      <div className="ios-card p-5 sm:p-7 overflow-hidden relative">
-        <div className="absolute inset-0 opacity-30 pointer-events-none">
-          <div className="absolute -top-10 -right-10 w-60 h-60 rounded-full bg-gradient-to-br from-fuchsia-500/30 to-purple-600/30 blur-3xl" />
-          <div className="absolute -bottom-10 -left-10 w-60 h-60 rounded-full bg-gradient-to-br from-cyan-500/30 to-blue-600/30 blur-3xl" />
+    <MotionConfig reducedMotion="user"><div className="adventure-world space-y-6">
+      <section className="adventure-banner">
+        <img src={kingdomWorld} alt="Castle, forest and waterfalls along an adventure trail" width={1024} height={1920} />
+        <div className="adventure-banner-content">
+          <p className="adventure-gold flex items-center gap-2 text-xs font-bold uppercase"><Sparkles className="h-4 w-4" />Adventure journal</p>
+          <h1 className="mt-3 text-4xl font-bold">Goal Maps</h1>
+          <p className="mt-3 max-w-sm text-sm leading-6">Your next great adventure starts with a single quest.</p>
+          <Button className="adventure-cta mt-5" onClick={() => setWizardOpen(true)}><Plus />New adventure</Button>
         </div>
-        <div className="relative flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-              <Sparkles className="w-3.5 h-3.5" /> Adventure Mode
-            </div>
-            <h1 className="text-[26px] sm:text-[34px] font-semibold tracking-[-0.02em] mt-1 text-foreground">
-              Goal Maps
-            </h1>
-            <p className="text-muted-foreground text-sm mt-1 max-w-md">
-              Turn your goals into epic journeys. Unlock levels. Reach legendary destinations.
-            </p>
-          </div>
-          <button
-            onClick={() => setWizardOpen(true)}
-            className="self-start sm:self-end inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-semibold shadow-sm active:scale-95 transition-transform"
-          >
-            <Plus className="w-4 h-4" /> New Map
-          </button>
-        </div>
-
-        {/* Stats */}
-        <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
-          <StatTile icon={Zap} label="Total XP" value={totalXp} accent="from-amber-400 to-orange-500" />
-          <StatTile
-            icon={Trophy}
-            label="Completed Maps"
-            value={completed.length}
-            accent="from-emerald-400 to-teal-500"
-          />
-          <StatTile
-            icon={Layers}
-            label="Levels Cleared"
-            value={levelsCompleted ?? 0}
-            accent="from-sky-400 to-indigo-500"
-          />
-          <StatTile
-            icon={MapIcon}
-            label="Active Maps"
-            value={active.length}
-            accent="from-fuchsia-400 to-purple-500"
-          />
-        </div>
+      </section>
+      <div className="grid grid-cols-2 gap-4 border-y border-border py-5 sm:grid-cols-4">
+        <StatTile icon={Zap} label="Total XP" value={totalXp} accent="text-ios-yellow" />
+        <StatTile icon={Trophy} label="Journeys conquered" value={completed.length} accent="text-ios-green" />
+        <StatTile icon={Layers} label="Quests cleared" value={levelsCompleted ?? 0} accent="text-ios-teal" />
+        <StatTile icon={MapIcon} label="Active adventures" value={active.length} accent="text-ios-pink" />
       </div>
 
       {/* Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {(['active', 'completed', 'memories'] as Tab[]).map((t) => (
-          <button
+          <Button
+            variant={tab === t ? 'secondary' : 'ghost'}
+            aria-pressed={tab === t}
             key={t}
             onClick={() => setTab(t)}
             className={`px-4 py-2 rounded-full text-sm font-semibold capitalize transition-all whitespace-nowrap ${
               tab === t
-                ? 'bg-primary text-primary-foreground shadow-glow'
+                ? 'bg-primary text-primary-foreground'
                 : 'bg-card/60 backdrop-blur hover:bg-accent border border-border/40'
             }`}
           >
             {t === 'active' && `Active (${active.length})`}
             {t === 'completed' && `Completed (${completed.length})`}
             {t === 'memories' && `Memories (${memories.length})`}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -164,7 +135,7 @@ export function GoalMapView() {
           });
         }}
       />
-    </div>
+    </div></MotionConfig>
   );
 }
 
@@ -179,59 +150,18 @@ function StatTile({
   value: number;
   accent: string;
 }) {
-  return (
-    <div className="rounded-2xl p-3 sm:p-4 bg-card/70 backdrop-blur border border-border/40">
-      <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] bg-gradient-to-b ${accent} ring-1 ring-inset ring-white/25 shadow-sm flex items-center justify-center mb-2`}>
-        <Icon className="w-4 h-4 text-white" strokeWidth={2.2} />
-      </div>
-      <div className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
-      <div className="text-[11px] sm:text-xs text-muted-foreground">{label}</div>
-    </div>
-  );
+  return <div className="flex items-center gap-3"><Icon className={`h-6 w-6 shrink-0 ${accent}`} /><div><p className="text-2xl font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></div>;
 }
 
 function MapCard({ map, index, onOpen }: { map: GoalMap; index: number; onOpen: () => void }) {
-  const theme = THEMES[(map.theme as ThemeId) ?? 'fantasy'] ?? THEMES.fantasy;
+  const theme = THEMES[map.theme as ThemeId] ?? THEMES.fantasy;
   const diff = DIFFICULTY_META[map.difficulty];
-  return (
-    <motion.button
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
-      whileHover={{ y: -4 }}
-      onClick={onOpen}
-      className="text-left rounded-3xl overflow-hidden border border-border/40 shadow-lg group relative"
-    >
-      <div className="h-32 relative" style={{ background: theme.background }}>
-        <div className="absolute inset-0 flex items-center justify-center text-6xl drop-shadow-xl group-hover:scale-110 transition-transform">
-          {theme.emoji}
-        </div>
-        <div className="absolute top-2 right-2 px-2 py-1 rounded-full bg-black/50 backdrop-blur text-white text-[10px] font-bold flex items-center gap-1">
-          <span>{diff.emoji}</span>
-          {diff.label}
-        </div>
-        {map.status === 'completed' && (
-          <div className="absolute top-2 left-2 px-2 py-1 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold flex items-center gap-1">
-            <Trophy className="w-3 h-3" /> Complete
-          </div>
-        )}
-      </div>
-      <div className="p-4 bg-card/80 backdrop-blur">
-        <h3 className="font-semibold tracking-tight truncate">{map.name}</h3>
-        <p className="text-xs text-muted-foreground truncate mt-0.5">→ {map.final_destination}</p>
-        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <Zap className="w-3 h-3 text-amber-500" /> {map.xp_earned} XP
-          </span>
-          {map.due_date && (
-            <span className="flex items-center gap-1">
-              <CalendarIcon className="w-3 h-3" /> {format(parseISO(map.due_date), 'MMM d')}
-            </span>
-          )}
-        </div>
-      </div>
-    </motion.button>
-  );
+  return <motion.div initial={{ opacity: 0, y: 35 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * .08, type: 'spring', stiffness: 140, damping: 18 }} whileHover={{ y: -6 }}>
+    <Button variant="ghost" onClick={onOpen} className="adventure-card group h-auto w-full flex-col items-stretch gap-0 overflow-hidden whitespace-normal rounded-lg border border-border bg-card p-0 text-left">
+      <div className="adventure-cover"><img src={worldArtwork[theme.id]} alt={theme.name} width={480} height={512} loading="lazy" /><span className="adventure-tag absolute right-3 top-3 z-10 rounded-md px-2 py-1 text-[10px] font-bold">{diff.emoji} {diff.label}</span><div className="adventure-cover-label"><p className="adventure-gold mb-1 text-[10px] font-bold uppercase">{theme.name}</p><h3 className="text-xl font-bold">{map.name}</h3></div></div>
+      <div className="w-full p-4"><p className="flex items-start gap-2 text-xs text-muted-foreground"><Trophy className="h-4 w-4 shrink-0 text-ios-yellow" />{map.final_destination}</p><div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs"><span className="flex items-center gap-1 text-ios-yellow"><Zap className="h-4 w-4" />{map.xp_earned} XP</span><span className="font-semibold">{map.status === 'completed' ? 'Journey conquered' : 'Continue adventure'} →</span></div>{map.due_date && <p className="mt-2 text-[10px] text-muted-foreground">Due {format(parseISO(map.due_date), 'MMM d')}</p>}</div>
+    </Button>
+  </motion.div>;
 }
 
 function MemoryCard({ memory, index }: { memory: GoalMapMemory; index: number }) {
@@ -241,19 +171,19 @@ function MemoryCard({ memory, index }: { memory: GoalMapMemory; index: number })
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.06 }}
-      className="rounded-3xl overflow-hidden border border-border/40 shadow-lg"
+      className="overflow-hidden rounded-lg border border-border bg-card"
     >
-      <div className="p-5 relative" style={{ background: theme.background }}>
-        <div className="flex items-center gap-3 text-white">
-          <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-3xl">
+      <div className="p-5 relative" style={{ backgroundImage: `linear-gradient(hsl(var(--game-night) / .72), hsl(var(--game-night) / .86)), url(${worldArtwork[theme.id]})`, backgroundSize: 'cover' }}>
+        <div className="flex items-center gap-3 text-primary-foreground">
+          <div className="w-14 h-14 rounded-2xl bg-primary-foreground/15 backdrop-blur flex items-center justify-center text-3xl">
             {theme.emoji}
           </div>
           <div>
-            <div className="text-xs uppercase tracking-wider text-white/70">Completed Journey</div>
+            <div className="text-xs uppercase tracking-wider text-primary-foreground/70">Completed Journey</div>
             <h3 className="text-lg font-bold">{memory.name}</h3>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-white text-center">
+        <div className="mt-4 grid grid-cols-3 gap-2 text-primary-foreground text-center">
           <MiniStat label="Levels" value={memory.total_levels} />
           <MiniStat label="Days" value={memory.time_taken_days} />
           <MiniStat label="XP" value={memory.xp_earned} />
@@ -279,7 +209,7 @@ function MemoryCard({ memory, index }: { memory: GoalMapMemory; index: number })
 
 function MiniStat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-xl bg-white/15 backdrop-blur py-2">
+    <div className="rounded-xl bg-primary-foreground/15 backdrop-blur py-2">
       <div className="text-lg font-extrabold">{value}</div>
       <div className="text-[10px] uppercase tracking-wider opacity-80">{label}</div>
     </div>
@@ -297,21 +227,5 @@ function EmptyState({
   cta?: string;
   onCta?: () => void;
 }) {
-  return (
-    <div className="ios-card p-10 text-center">
-      <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center">
-        <MapIcon className="w-8 h-8 text-white" />
-      </div>
-      <h3 className="text-lg font-semibold tracking-tight mb-1">{title}</h3>
-      <p className="text-sm text-muted-foreground mb-5">{subtitle}</p>
-      {cta && (
-        <button
-          onClick={onCta}
-          className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90"
-        >
-          {cta}
-        </button>
-      )}
-    </div>
-  );
+  return <div className="flex flex-col items-center py-10 text-center"><motion.img src={gameProps.treasure} width={160} height={160} alt="Adventure treasure chest" className="mb-4 h-32 w-32 object-contain" animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity }} /><h3 className="text-lg font-semibold">{title}</h3><p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>{cta && <Button className="mt-5" onClick={onCta}><Plus />{cta}</Button>}</div>;
 }

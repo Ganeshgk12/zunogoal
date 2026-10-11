@@ -7,3 +7,5 @@
 - Calendar participant profiles come from a security-definer function scoped to tasks visible to the signed-in user, preventing unrelated profile exposure.
 - Invitation flights launch before network requests through a body portal anchored above the task popup, keeping feedback immediate and clear of the form.
 - In-app notifications use one Sonner Dynamic Island surface; legacy toast calls are bridged into it to avoid overlapping notification stacks.
+
+- Goal map presentation uses a shared generated world-artwork catalog and token-based game styling; journey animations honor reduced motion and never change XP or unlock rules.
