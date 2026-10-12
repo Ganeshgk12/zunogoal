@@ -819,8 +819,8 @@
 .adventure-hud-button:hover { background: hsl(var(--game-glint)/.18); }
 .adventure-track { background: hsl(var(--game-glint)/.13); }
 .adventure-progress { background: linear-gradient(90deg,hsl(var(--game-gold-deep)),hsl(var(--game-gold))); box-shadow: 0 0 14px hsl(var(--game-gold)/.3); }
-.adventure-terrain { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.adventure-terrain-shade { position: absolute; inset: 0; background: linear-gradient(hsl(var(--game-night)/.08),hsl(var(--game-night)/.13)); }
+.adventure-map-canvas { min-width: 720px; }
+.adventure-terrain { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .adventure-route-shadow { stroke: hsl(var(--game-shadow)/.48); }
 .adventure-route { stroke: hsl(var(--game-paper)/.7); }
 .adventure-route-earned { stroke: hsl(var(--game-gold)); filter: drop-shadow(0 2px 3px hsl(var(--game-shadow)/.7)); }

@@ -56,7 +56,7 @@ export function MapJourneyView({ map: initialMap, onBack, onRefresh }: Props) {
       </div>
       <div className="mx-auto mt-3 flex max-w-3xl items-center gap-3"><span className="shrink-0 text-[11px]">{completedCount} / {levels.length} cleared</span><div className="adventure-track h-2 flex-1 overflow-hidden rounded-full" role="progressbar" aria-label="Journey progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><motion.div className="adventure-progress h-full rounded-full" animate={{ width: `${progress}%` }} transition={{ duration: 1 }} /></div><span className="adventure-gold text-xs font-bold">{progress}%</span></div>
     </header>
-    <div ref={viewport} className="relative flex-1 overflow-y-auto overscroll-contain">
+    <div ref={viewport} className="relative flex-1 overflow-auto overscroll-contain">
       {loading ? <div className="flex h-64 items-center justify-center gap-3"><LoaderCircle className="h-6 w-6 animate-spin" />Loading journey</div> : levels.length ? <JourneyTerrain levels={levels} themeId={theme.id} finalDestination={map.final_destination} completed={map.status === 'completed'} onSelect={level => { if (level.status === 'locked') toast.message('Level locked', { description: 'Complete the previous level first.' }); else setSelected(level); }} /> : <div className="py-24 text-center">No levels in this journey.</div>}
     </div>
     <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center"><Button className="adventure-cta pointer-events-auto gap-2" onClick={jumpToCurrent}><Navigation className="h-4 w-4" />{map.status === 'completed' ? 'Final destination' : 'Current quest'}</Button></div>
@@ -76,7 +76,7 @@ export function MapJourneyView({ map: initialMap, onBack, onRefresh }: Props) {
 
 export function JourneyTerrain({ levels, themeId, finalDestination, completed, onSelect }: { levels: GoalMapLevel[]; themeId: ThemeId; finalDestination: string; completed: boolean; onSelect: (level: GoalMapLevel) => void }) {
   const reduced = useReducedMotion();
-  const height = Math.max(1100, levels.length * 220 + 380);
+  const height = Math.max(1480, levels.length * 220 + 380);
   const positions = useMemo(() => levels.map((_, i) => ({ x: [36, 63, 43, 66][i % 4], y: height - 200 - i * 220 })), [levels, height]);
   const destination = { x: 50, y: 155 };
   const points = [...positions, destination];
@@ -85,14 +85,13 @@ export function JourneyTerrain({ levels, themeId, finalDestination, completed, o
   const current = levels.findIndex(l => l.status === 'available' || l.status === 'in_progress');
   const container = useRef<HTMLDivElement>(null);
   React.useEffect(() => { const id = requestAnimationFrame(() => container.current?.querySelector('[data-current-level="true"]')?.scrollIntoView({ block: 'center', behavior: 'auto' })); return () => cancelAnimationFrame(id); }, []);
-  return <div ref={container} className="relative mx-auto w-full max-w-[1050px]" style={{ height }}>
+  return <div ref={container} className="adventure-map-canvas relative mx-auto w-full max-w-[790px]" style={{ height }}>
     <img src={themeId === 'fantasy' ? kingdomWorld : worldArtwork[themeId]} alt={`${THEMES[themeId].name} adventure landscape`} width={1024} height={1920} className="adventure-terrain" />
-    <div className="adventure-terrain-shade" />
-    {!reduced && <><motion.div className="adventure-cloud left-0 top-[18%]" animate={{ x: ['-50%', '170%'] }} transition={{ duration: 36, repeat: Infinity, ease: 'linear' }} /><motion.div className="adventure-cloud right-0 top-[65%]" animate={{ x: ['80%', '-140%'] }} transition={{ duration: 44, repeat: Infinity, ease: 'linear' }} /><motion.img src={gameProps.balloon} alt="" width={90} height={130} className="adventure-balloon right-[8%] top-[38%]" animate={{ y: [0, -32, 0], x: [0, 18, 0], rotate: [-4, 4, -4] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} /></>}
+    {!reduced && <motion.img src={gameProps.balloon} alt="" width={90} height={130} className="adventure-balloon right-[8%] top-[38%]" animate={{ y: [0, -32, 0], x: [0, 18, 0], rotate: [-4, 4, -4] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} />}
     <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-      <path d={route(points)} fill="none" className="adventure-route-shadow" strokeWidth={24} strokeLinecap="round" />
-      <path d={route(points)} fill="none" className="adventure-route" strokeWidth={11} strokeDasharray="2 23" strokeLinecap="round" />
-      {cleared > 0 && <motion.path d={route(points.slice(0, cleared + 1))} fill="none" className="adventure-route-earned" strokeWidth={9} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 1.7 }} />}
+      <path d={route(points)} fill="none" className="adventure-route-shadow" strokeWidth={12} strokeLinecap="round" />
+      <path d={route(points)} fill="none" className="adventure-route" strokeWidth={5} strokeDasharray="2 23" strokeLinecap="round" />
+      {cleared > 0 && <motion.path d={route(points.slice(0, cleared + 1))} fill="none" className="adventure-route-earned" strokeWidth={5} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 1.7 }} />}
     </svg>
     {levels.map((level, i) => { const p = positions[i]; const active = i === current; const done = level.status === 'completed'; return <div key={level.id} data-current-level={active ? 'true' : undefined} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x}%`, top: p.y }}>
       <motion.div initial={reduced ? false : { opacity: 0, scale: .4, y: 30 }} whileInView={{ opacity: 1, scale: 1, y: 0 }} viewport={{ once: true, margin: '100px' }} transition={{ type: 'spring', stiffness: 160, damping: 15 }} animate={active && !reduced ? { y: [0, -9, 0] } : {}}>
