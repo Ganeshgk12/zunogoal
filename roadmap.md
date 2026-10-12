@@ -1,5 +1,6 @@
 # Roadmap
 
+- [ ] Make map scenery clear and uncropped and verify the map presentation.
 - [x] Redesign goal map collection and journeys with rich game-world scenery and expressive animation.
 - [x] Verify quest dialogs and phone layout with isolated sample quests; saved account progress was not tested.
 
