@@ -805,8 +805,8 @@
 .adventure-banner:after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,hsl(var(--game-night)/.88),hsl(var(--game-night)/.4) 65%,hsl(var(--game-night)/.08)); }
 .adventure-banner-content { position: relative; z-index: 1; padding: 32px; max-width: 650px; }
 .adventure-gold { color: hsl(var(--game-gold)); }
-.adventure-cta { background: hsl(var(--game-gold)); color: hsl(var(--game-ink)); border: 1px solid hsl(var(--game-gold-deep)); box-shadow: 0 4px 0 hsl(var(--game-gold-deep)),inset 0 1px 0 hsl(var(--game-glint)/.7); }
-.adventure-cta:hover { background: hsl(var(--game-gold)); filter: brightness(1.08); }
+.adventure-world .adventure-cta { background: hsl(var(--game-gold)); color: hsl(var(--game-ink)); border: 1px solid hsl(var(--game-gold-deep)); box-shadow: 0 4px 0 hsl(var(--game-gold-deep)),inset 0 1px 0 hsl(var(--game-glint)/.7); }
+.adventure-world .adventure-cta:hover { background: hsl(var(--game-gold)); filter: brightness(1.08); }
 .adventure-cover { position: relative; overflow: hidden; height: 210px; }
 .adventure-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2,.8,.2,1); }
 .adventure-card:hover .adventure-cover img { transform: scale(1.09); }
@@ -838,4 +838,4 @@
 .adventure-arrival { position: fixed; inset: 0; z-index: 85; pointer-events: none; display: flex; align-items: center; justify-content: center; }
 .adventure-arrival-content { padding: 22px 38px; color: hsl(var(--game-paper)); background: hsl(var(--game-night)/.93); border: 1px solid hsl(var(--game-gold)); border-radius: 8px; box-shadow: 0 20px 70px hsl(var(--game-shadow)/.5); text-align: center; }
 @media(max-width: 640px) { .adventure-banner-content { padding: 24px; } .adventure-banner { min-height: 260px; } .adventure-waypoint { width: 104px; height: 118px; } .adventure-waypoint img { width: 104px; height: 104px; } .adventure-node-title { max-width: 138px; } }
-@media(prefers-reduced-motion: reduce) { .adventure-world *, .adventure-world *:before, .adventure-world *:after { animation: none !important; transition: none !important; } }
+@media(prefers-reduced-motion: reduce) { .adventure-world *, .adventure-world *:before, .adventure-world *:after { animation: none !important; transition: none !important; } .adventure-cloud, .adventure-balloon { display: none; } }
