@@ -9,3 +9,4 @@
 - In-app notifications use one Sonner Dynamic Island surface; legacy toast calls are bridged into it to avoid overlapping notification stacks.
 
 - Goal map presentation uses a shared generated world-artwork catalog and token-based game styling; journey animations honor reduced motion and never change XP or unlock rules.
+- DialogContent accepts an optional overlay layer class so full-screen experiences can keep dialogs and their backdrops above the scene without changing other dialogs.
