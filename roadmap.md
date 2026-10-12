@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Fix stretched journey scenery and collapsed map width; verify short and long journeys at desktop and phone widths.
+
 - [x] Make map scenery clear and uncropped; verified loaded artwork, no haze overlays and quest dialog interaction with sample data.
 - [x] Redesign goal map collection and journeys with rich game-world scenery and expressive animation.
 - [x] Verify quest dialogs and phone layout with isolated sample quests; saved account progress was not tested.

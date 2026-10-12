@@ -56,7 +56,7 @@ export function MapJourneyView({ map: initialMap, onBack, onRefresh }: Props) {
       </div>
       <div className="mx-auto mt-3 flex max-w-3xl items-center gap-3"><span className="shrink-0 text-[11px]">{completedCount} / {levels.length} cleared</span><div className="adventure-track h-2 flex-1 overflow-hidden rounded-full" role="progressbar" aria-label="Journey progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><motion.div className="adventure-progress h-full rounded-full" animate={{ width: `${progress}%` }} transition={{ duration: 1 }} /></div><span className="adventure-gold text-xs font-bold">{progress}%</span></div>
     </header>
-    <div ref={viewport} className="relative flex-1 overflow-auto overscroll-contain">
+    <div ref={viewport} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
       {loading ? <div className="flex h-64 items-center justify-center gap-3"><LoaderCircle className="h-6 w-6 animate-spin" />Loading journey</div> : levels.length ? <JourneyTerrain levels={levels} themeId={theme.id} finalDestination={map.final_destination} completed={map.status === 'completed'} onSelect={level => { if (level.status === 'locked') toast.message('Level locked', { description: 'Complete the previous level first.' }); else setSelected(level); }} /> : <div className="py-24 text-center">No levels in this journey.</div>}
     </div>
     <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 flex justify-center"><Button className="adventure-cta pointer-events-auto gap-2" onClick={jumpToCurrent}><Navigation className="h-4 w-4" />{map.status === 'completed' ? 'Final destination' : 'Current quest'}</Button></div>
@@ -84,9 +84,24 @@ export function JourneyTerrain({ levels, themeId, finalDestination, completed, o
   const cleared = levels.filter(l => l.status === 'completed').length;
   const current = levels.findIndex(l => l.status === 'available' || l.status === 'in_progress');
   const container = useRef<HTMLDivElement>(null);
+  const [canvasWidth, setCanvasWidth] = useState(0);
+  React.useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setCanvasWidth(entry.contentRect.width);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const artwork = themeId === 'fantasy' ? kingdomWorld : worldArtwork[themeId];
+  const artworkRatio = themeId === 'fantasy' ? 1920 / 1024 : 512 / 480;
+  const sceneryTiles = canvasWidth > 0 ? Math.ceil(height / (canvasWidth * artworkRatio)) : 1;
   React.useEffect(() => { const id = requestAnimationFrame(() => container.current?.querySelector('[data-current-level="true"]')?.scrollIntoView({ block: 'center', behavior: 'auto' })); return () => cancelAnimationFrame(id); }, []);
-  return <div ref={container} className="adventure-map-canvas relative mx-auto w-full max-w-[790px]" style={{ height }}>
-    <img src={themeId === 'fantasy' ? kingdomWorld : worldArtwork[themeId]} alt={`${THEMES[themeId].name} adventure landscape`} width={1024} height={1920} className="adventure-terrain" />
+  return <div ref={container} className="adventure-map-canvas relative w-full" style={{ height }}>
+    <div className="adventure-scenery" aria-hidden="true">
+      {Array.from({ length: sceneryTiles }, (_, i) => <img key={i} src={artwork} alt="" width={themeId === 'fantasy' ? 1024 : 480} height={themeId === 'fantasy' ? 1920 : 512} className={`adventure-terrain ${i % 2 ? 'adventure-terrain-reflected' : ''}`} />)}
+    </div>
     {!reduced && <motion.img src={gameProps.balloon} alt="" width={90} height={130} className="adventure-balloon right-[8%] top-[38%]" animate={{ y: [0, -32, 0], x: [0, 18, 0], rotate: [-4, 4, -4] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} />}
     <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
       <path d={route(points)} fill="none" className="adventure-route-shadow" strokeWidth={12} strokeLinecap="round" />
