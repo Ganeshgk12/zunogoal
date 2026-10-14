@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Make unchecked habit boxes visible in every theme.
+- [ ] Add an actionable daily habit check-in beneath Habit Tracker on the calendar and verify it.
+
 - [x] Fix stretched journey scenery and collapsed map width; verified a 13-quest sample at desktop and phone widths, original image proportions, no horizontal overflow, and quest dialog interaction. Saved account progress was not tested.
 
 - [x] Make map scenery clear and uncropped; verified loaded artwork, no haze overlays and quest dialog interaction with sample data.
