@@ -4,7 +4,7 @@ import { ArrowRight, Check, Loader2, Sparkles, TrendingUp } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { getHabitMomentum } from './habitMomentum';
+import { getHabitMomentum } from './habitMomentumRules';
 
 export function HabitMomentum() {
   const { habits, habitCompletions, toggleHabitCompletion, setCurrentView } = useApp();

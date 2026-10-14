@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getHabitMomentum } from './habitMomentum';
+import { getHabitMomentum } from './habitMomentumRules';
 import type { Habit, HabitCompletion } from '@/types';
 
 const habits: Habit[] = [{ id: 'water', userId: 'me', name: 'Water', icon: '💧', color: '', frequency: 'daily', createdAt: '' }];
