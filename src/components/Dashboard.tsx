@@ -12,6 +12,7 @@ import { StatsView } from './StatsView';
 import { SettingsView } from './SettingsView';
 import { CelebrationPopup } from './CelebrationPopup';
 import { HabitTracker } from './HabitTracker';
+import { HabitMomentum } from './HabitMomentum';
 import { QuotesWidget } from './QuotesWidget';
 
 import { AnimatedBackground } from './AnimatedBackground';
@@ -64,8 +65,11 @@ export function Dashboard() {
               <CalendarView />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 lg:gap-6 min-w-0">
-              <div className="h-[360px] min-w-0">
-                <HabitTracker />
+              <div className="min-w-0 space-y-4 lg:space-y-6">
+                <div className="h-[360px] min-w-0">
+                  <HabitTracker />
+                </div>
+                <HabitMomentum />
               </div>
               <div className="h-[360px] min-w-0 overflow-hidden rounded-2xl">
                 <DailyGoalsWidget />
