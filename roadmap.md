@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Make unchecked habit boxes visible with theme-aware outlined boxes and dashed future states; verified the signed-in calendar.
+- [x] Add daily habit check-in beneath Habit Tracker with seven-day progress and one-tap completion; verified saved completion after refresh and layouts at 436, 820, and 1280px. Temporary test habit removed.
+
 - [x] Fix stretched journey scenery and collapsed map width; verified a 13-quest sample at desktop and phone widths, original image proportions, no horizontal overflow, and quest dialog interaction. Saved account progress was not tested.
 
 - [x] Make map scenery clear and uncropped; verified loaded artwork, no haze overlays and quest dialog interaction with sample data.

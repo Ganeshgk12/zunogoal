@@ -4,6 +4,7 @@ import { format, startOfWeek, addDays, isSameDay } from 'date-fns';
 import { Plus, Trash2, Check, X, Flame } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { HABIT_ICONS, TASK_COLORS } from '@/types';
+import { Button } from '@/components/ui/button';
 
 export function HabitTracker() {
   const { habits, habitCompletions, addHabit, deleteHabit, toggleHabitCompletion, getHabitStreak } = useApp();
@@ -91,21 +92,25 @@ export function HabitTracker() {
                 const completed = isHabitCompleted(habit.id, day);
                 const isPast = day <= today;
                 return (
-                  <button
+                  <Button
                     key={i}
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${habit.name}, ${format(day, 'EEEE, MMMM d')}`}
+                    aria-pressed={completed}
                     onClick={() => isPast && toggleHabitCompletion(habit.id, format(day, 'yyyy-MM-dd'))}
                     disabled={!isPast}
                     className={cn(
-                      "aspect-square rounded-lg flex items-center justify-center transition-all min-w-[24px] sm:min-w-[28px]",
+                      "h-auto w-full aspect-square rounded-md border-2 flex items-center justify-center transition-all min-w-0 p-0 [&_svg]:size-3 disabled:opacity-60",
                       completed
-                        ? "text-primary-foreground"
-                        : "bg-secondary/50 hover:bg-secondary",
-                      !isPast && "opacity-30 cursor-not-allowed"
+                        ? "border-foreground/20 text-primary-foreground"
+                        : "border-muted-foreground/60 bg-background hover:border-primary hover:bg-accent",
+                      !isPast && "border-dashed cursor-not-allowed"
                     )}
                     style={{ backgroundColor: completed ? habit.color : undefined }}
                   >
                     {completed && <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" />}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

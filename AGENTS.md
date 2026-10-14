@@ -1,5 +1,7 @@
 # Project Architecture Decisions
 
+- Calendar daily check-in derives seven-day momentum from existing habit completions and uses the same saved completion action as Habit Tracker, avoiding separate progress storage.
+
 - Stats uses a shared artwork-backed badge catalog and shared achievement rules for progress and eligibility; new achievements unlock only after saved records are confirmed, with deterministic IDs to prevent duplicate awards across tabs.
 
 - Note colors use a fixed semantic palette stored by key, keeping saved notes theme-aware across light and dark modes.
