@@ -13,3 +13,5 @@
 - Goal map presentation uses a shared generated world-artwork catalog and token-based game styling; journey animations honor reduced motion and never change XP or unlock rules.
 - Journey scenery fills the viewport width and repeats at its original aspect ratio, with alternating reflected tiles to avoid seams; never stretch a single image to the total quest height.
 - DialogContent accepts an optional overlay layer class so full-screen experiences can keep dialogs and their backdrops above the scene without changing other dialogs.
+- Quick Capture inbox items are stored per user in localStorage until converted into tasks or notes, keeping capture instant and offline-safe.
+- Smart Day Planner slotting rules live in src/lib/dayPlanner.ts (pure, tested) and only write time fields via the existing updateTask action.

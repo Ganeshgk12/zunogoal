@@ -118,7 +118,7 @@ export interface ClockWidgetSettings {
   style: 'minimal' | 'classic' | 'modern' | 'neon' | 'retro';
 }
 
-export type ViewType = 'calendar' | 'timeline' | 'tasks' | 'focus' | 'notes' | 'stats' | 'settings' | 'habits' | 'pomodoro' | 'quotes' | 'map' | 'templates' | 'stickies';
+export type ViewType = 'calendar' | 'timeline' | 'tasks' | 'focus' | 'notes' | 'stats' | 'settings' | 'habits' | 'pomodoro' | 'quotes' | 'map' | 'templates' | 'stickies' | 'review';
 
 export const TASK_COLORS: string[] = [
   '#007AFF', // iOS Blue
