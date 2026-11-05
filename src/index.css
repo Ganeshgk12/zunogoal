@@ -335,6 +335,32 @@
 }
 
 @layer components {
+  /* Solid, understated navigation; notifications retain their island styling. */
+  .premium-nav, .premium-nav-menu {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 8px 24px -12px hsl(var(--nav-shadow) / .18), 0 1px 3px hsl(var(--nav-shadow) / .04);
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0;
+  }
+  nav.premium-nav {
+    top: calc(44px + var(--island-clearance, 0px));
+    transition: top .25s ease;
+  }
+  .premium-nav-item {
+    position: relative;
+    transition: background-color .18s ease, color .18s ease;
+  }
+  .premium-nav-item svg { stroke-width: 1.7; }
+  .premium-nav-item:hover { background: hsl(var(--accent)); }
+  .premium-nav-selected, .premium-nav-selected:hover {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  .premium-nav-selected svg { stroke-width: 2; }
+  @media (prefers-reduced-motion: reduce) {
+    nav.premium-nav, .premium-nav-item { transition: none; }
+  }
   .liquid-glass-nav {
     background: hsl(var(--nav-glass) / var(--nav-glass-opacity));
     border: 1px solid hsl(var(--nav-glint) / .55);
