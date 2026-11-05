@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
-import { Ellipsis, LayoutTemplate, StickyNote, ClipboardCheck } from 'lucide-react';
+import { Ellipsis, LayoutTemplate, StickyNote, ClipboardCheck, CalendarDays, ListOrdered, ListTodo, CircleCheck, Map, Timer, NotebookPen, Quote, ChartNoAxesCombined, Settings } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { ViewType } from '@/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-
-import {
-  CalendarGlyph, TimelineGlyph, TasksGlyph, HabitsGlyph, MapGlyph,
-  FocusGlyph, NotesGlyph, QuotesGlyph, StatsGlyph, SettingsGlyph,
-} from '@/components/DockIcons';
 
 interface NavItem {
   id: ViewType;
@@ -18,19 +13,19 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { id: 'calendar', Glyph: CalendarGlyph, label: 'Calendar' },
-  { id: 'timeline', Glyph: TimelineGlyph, label: 'Timeline' },
-  { id: 'tasks', Glyph: TasksGlyph, label: 'Tasks' },
-  { id: 'habits', Glyph: HabitsGlyph, label: 'Habits' },
+  { id: 'calendar', Glyph: CalendarDays, label: 'Calendar' },
+  { id: 'timeline', Glyph: ListOrdered, label: 'Timeline' },
+  { id: 'tasks', Glyph: ListTodo, label: 'Tasks' },
+  { id: 'habits', Glyph: CircleCheck, label: 'Habits' },
   { id: 'templates', Glyph: LayoutTemplate, label: 'Plans' },
-  { id: 'map', Glyph: MapGlyph, label: 'Map' },
-  { id: 'focus', Glyph: FocusGlyph, label: 'Focus' },
-  { id: 'notes', Glyph: NotesGlyph, label: 'Notes' },
+  { id: 'map', Glyph: Map, label: 'Map' },
+  { id: 'focus', Glyph: Timer, label: 'Focus' },
+  { id: 'notes', Glyph: NotebookPen, label: 'Notes' },
   { id: 'stickies', Glyph: StickyNote, label: 'Stickies' },
-  { id: 'quotes', Glyph: QuotesGlyph, label: 'Quotes' },
+  { id: 'quotes', Glyph: Quote, label: 'Quotes' },
   { id: 'review', Glyph: ClipboardCheck, label: 'Review' },
-  { id: 'stats', Glyph: StatsGlyph, label: 'Stats' },
-  { id: 'settings', Glyph: SettingsGlyph, label: 'Settings' },
+  { id: 'stats', Glyph: ChartNoAxesCombined, label: 'Stats' },
+  { id: 'settings', Glyph: Settings, label: 'Settings' },
 ];
 
 export function SideNav() {
@@ -56,11 +51,11 @@ export function SideNav() {
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           compact
-            ? 'liquid-glass-item h-14 min-w-0 flex-col gap-0.5 rounded-full px-1 pt-1 text-[10px] [&_svg]:size-5'
-            : 'liquid-glass-item h-14 min-w-0 flex-1 flex-col gap-1 rounded-full px-1 text-[10px] [&_svg]:size-5',
+            ? 'premium-nav-item h-12 min-w-0 flex-col gap-1 rounded-lg px-1 text-[10px] [&_svg]:size-[19px]'
+            : 'premium-nav-item h-12 min-w-0 flex-1 flex-col gap-1 rounded-lg px-1 text-[11px] [&_svg]:size-[19px]',
           isActive
-            ? 'liquid-glass-selected text-foreground'
-            : 'text-foreground/70'
+            ? 'premium-nav-selected'
+            : 'text-muted-foreground hover:text-foreground'
         )}
       >
         <item.Glyph className="shrink-0" />
@@ -74,9 +69,9 @@ export function SideNav() {
   return (
     <nav
       aria-label="Main navigation"
-      className="liquid-glass-nav fixed inset-x-2 top-11 z-40 mx-auto max-w-[56rem] rounded-full p-1"
+      className="premium-nav fixed inset-x-3 top-11 z-40 mx-auto max-w-[60rem] rounded-xl p-1.5"
     >
-      <div className="grid grid-cols-6 gap-1 md:hidden">
+      <div className="grid grid-cols-6 gap-1 lg:hidden">
         {navItems.slice(0, 5).map((item) => navButton(item, true))}
         <Popover open={moreOpen} onOpenChange={setMoreOpen}>
           <PopoverTrigger asChild>
@@ -85,26 +80,28 @@ export function SideNav() {
               variant="ghost"
               aria-label="Show more navigation options"
               aria-expanded={moreOpen}
-              className={cn('liquid-glass-item h-14 min-w-0 flex-col gap-0.5 rounded-full px-1 pt-1 text-[10px] text-foreground/70 [&_svg]:size-5', navItems.slice(5).some(item => item.id === currentView) && 'liquid-glass-selected text-foreground')}
+              title="More destinations"
+              aria-current={navItems.slice(5).some(item => item.id === currentView) ? 'page' : undefined}
+              className={cn('premium-nav-item h-12 min-w-0 flex-col gap-1 rounded-lg px-1 text-[10px] text-muted-foreground [&_svg]:size-[19px]', navItems.slice(5).some(item => item.id === currentView) && 'premium-nav-selected')}
             >
               <Ellipsis className="size-6" />
-              <span>More</span>
+              <span className="block max-w-full truncate font-medium">{navItems.slice(5).find(item => item.id === currentView)?.label ?? 'More'}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
             align="end"
             side="bottom"
             sideOffset={10}
-            className="liquid-glass-nav w-[min(19rem,calc(100vw-1rem))] rounded-3xl p-2"
+            className="premium-nav-menu w-[min(21rem,calc(100vw-1.5rem))] rounded-xl p-3"
           >
-            <div className="grid grid-cols-3 gap-1">
+            <div className="grid grid-cols-3 gap-2">
               {navItems.slice(5).map((item) => navButton(item, true))}
             </div>
           </PopoverContent>
         </Popover>
       </div>
 
-      <div className="hidden items-center gap-0.5 md:flex">
+      <div className="hidden items-center gap-1 lg:flex">
         {navItems.map((item) => navButton(item))}
       </div>
     </nav>

@@ -1,5 +1,7 @@
 # Project Architecture Decisions
 
+- Main navigation uses shared destination definitions with a compact overflow menu below laptop widths, preventing crowded tablet labels while keeping every screen accessible.
+
 - Calendar daily check-in derives seven-day momentum from existing habit completions and uses the same saved completion action as Habit Tracker, avoiding separate progress storage.
 
 - Stats uses a shared artwork-backed badge catalog and shared achievement rules for progress and eligibility; new achievements unlock only after saved records are confirmed, with deterministic IDs to prevent duplicate awards across tabs.
