@@ -51,15 +51,15 @@ export function SideNav() {
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           compact
-            ? 'premium-nav-item h-12 min-w-0 flex-col gap-1 rounded-lg px-1 text-[10px] [&_svg]:size-[19px]'
-            : 'premium-nav-item h-12 min-w-0 flex-1 flex-col gap-1 rounded-lg px-1 text-[11px] [&_svg]:size-[19px]',
+            ? 'premium-nav-item h-12 min-w-0 flex-col gap-1 rounded-lg px-1 py-0 text-[11px] leading-[14px] [&_svg]:size-[19px]'
+            : 'premium-nav-item h-12 min-w-0 flex-1 flex-col gap-1 rounded-lg px-1 py-0 text-[11px] leading-[14px] [&_svg]:size-[19px]',
           isActive
-            ? 'premium-nav-selected'
+            ? 'premium-nav-selected bg-foreground text-background hover:bg-foreground hover:text-background'
             : 'text-muted-foreground hover:text-foreground'
         )}
       >
         <item.Glyph className="shrink-0" />
-        <span className="block max-w-full truncate font-medium">
+        <span className="block max-w-full shrink-0 truncate font-medium">
           {item.label}
         </span>
       </Button>
@@ -82,10 +82,10 @@ export function SideNav() {
               aria-expanded={moreOpen}
               title="More destinations"
               aria-current={navItems.slice(5).some(item => item.id === currentView) ? 'page' : undefined}
-              className={cn('premium-nav-item h-12 min-w-0 flex-col gap-1 rounded-lg px-1 text-[10px] text-muted-foreground [&_svg]:size-[19px]', navItems.slice(5).some(item => item.id === currentView) && 'premium-nav-selected')}
+              className={cn('premium-nav-item h-12 min-w-0 flex-col gap-1 rounded-lg px-1 py-0 text-[11px] leading-[14px] text-muted-foreground [&_svg]:size-[19px]', navItems.slice(5).some(item => item.id === currentView) && 'premium-nav-selected bg-foreground text-background hover:bg-foreground hover:text-background')}
             >
               <Ellipsis className="size-6" />
-              <span className="block max-w-full truncate font-medium">{navItems.slice(5).find(item => item.id === currentView)?.label ?? 'More'}</span>
+              <span className="block max-w-full shrink-0 truncate font-medium">{navItems.slice(5).find(item => item.id === currentView)?.label ?? 'More'}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
