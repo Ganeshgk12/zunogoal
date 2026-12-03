@@ -57,6 +57,13 @@
       "when": 1791439251010,
       "tag": "0007_daily_nudge_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796321384531,
+      "tag": "0008_add_whatsapp_number",
+      "breakpoints": true
     }
   ]
 }

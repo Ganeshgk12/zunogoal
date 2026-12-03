@@ -1,0 +1,2 @@
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS whatsapp_number text;
+ALTER TABLE public.users ADD CONSTRAINT users_whatsapp_number_format CHECK (whatsapp_number IS NULL OR whatsapp_number ~ '^\+[1-9][0-9]{7,14}$');

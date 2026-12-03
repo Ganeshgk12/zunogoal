@@ -13,6 +13,7 @@ export interface User {
   avatar?: string;
   bio?: string;
   email?: string;
+  whatsapp?: string;
 }
 
 export interface Task {

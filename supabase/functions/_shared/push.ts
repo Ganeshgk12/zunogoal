@@ -1,6 +1,7 @@
 // Sends a web push payload to every registered device of a user.
 import webpush from 'npm:web-push@3.6.7';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { whatsappToUser } from './whatsapp.ts';
 
 let configured = false;
 function configure(): boolean {
@@ -19,7 +20,10 @@ export async function pushToUser(
   payload: Record<string, unknown>,
   ttl = 3600,
 ): Promise<number> {
-  if (!configure()) return 0;
+  // Every app notification is mirrored to WhatsApp when the user saved a number.
+  const wa = whatsappToUser(supabase, userId, String(payload.title ?? ''), String(payload.body ?? ''))
+    .catch((e) => { console.error('WhatsApp error:', e); return false; });
+  if (!configure()) { await wa; return 0; }
   const { data: subs } = await supabase
     .from('push_subscriptions')
     .select('id, endpoint, p256dh, auth')
@@ -41,6 +45,7 @@ export async function pushToUser(
       }
     }
   }
+  await wa;
   return sent;
 }
 

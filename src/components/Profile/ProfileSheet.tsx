@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, LogOut, Mail, User as UserIcon, Pencil, Camera, Trash2 } from 'lucide-react';
+import { X, LogOut, Mail, MessageCircle, User as UserIcon, Pencil, Camera, Trash2 } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { AvatarBadge } from './AvatarBadge';
 import { primeAvatarUrl } from './avatarUrl';
+import { AvatarCropper } from './AvatarCropper';
 
 interface Props {
   open: boolean;
@@ -19,6 +20,8 @@ export function ProfileSheet({ open, onClose }: Props) {
   const [bio, setBio] = useState((user as any)?.bio ?? '');
   const [email, setEmail] = useState((user as any)?.email ?? '');
   const [avatar, setAvatar] = useState<string | null>((user as any)?.avatar ?? null);
+  const [whatsapp, setWhatsapp] = useState((user as any)?.whatsapp ?? '');
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -29,24 +32,29 @@ export function ProfileSheet({ open, onClose }: Props) {
       setBio((user as any).bio ?? '');
       setEmail((user as any).email ?? '');
       setAvatar((user as any).avatar ?? null);
+      setWhatsapp((user as any).whatsapp ?? '');
     }
   }, [user, open]);
 
   if (!user) return null;
 
-  const handleFile = async (file: File) => {
+  const pickFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
       toast.error('Please choose an image file');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be smaller than 5 MB');
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error('Image must be smaller than 15 MB');
       return;
     }
+    setCropFile(file);
+  };
+
+  const handleFile = async (file: Blob) => {
+    setCropFile(null);
     setUploading(true);
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const path = `${user.id}/avatar-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+    const path = `${user.id}/avatar-${Date.now()}.jpg`;
+    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: 'image/jpeg' });
     if (error) {
       setUploading(false);
       toast.error('Upload failed. Please try again.');
@@ -60,6 +68,12 @@ export function ProfileSheet({ open, onClose }: Props) {
   };
 
   const handleSave = async () => {
+    const digits = whatsapp.replace(/[^\d+]/g, '');
+    const phone = digits ? (digits.startsWith('+') ? digits : `+${digits}`) : '';
+    if (phone && !/^\+[1-9]\d{7,14}$/.test(phone)) {
+      toast.error('Enter your WhatsApp number with country code, like +91 98765 43210');
+      return;
+    }
     setSaving(true);
     const { error } = await supabase
       .from('users')
@@ -68,6 +82,7 @@ export function ProfileSheet({ open, onClose }: Props) {
         bio: bio.trim() || null,
         email: email.trim() || null,
         avatar,
+        whatsapp_number: phone || null,
       } as any)
       .eq('id', user.id);
     setSaving(false);
@@ -75,7 +90,7 @@ export function ProfileSheet({ open, onClose }: Props) {
       toast.error('Could not save profile');
       return;
     }
-    setUser({ ...(user as any), name: name.trim() || 'User', bio, email, avatar });
+    setUser({ ...(user as any), name: name.trim() || 'User', bio, email, avatar, whatsapp: phone || undefined });
     toast.success('Profile updated');
     onClose();
   };
@@ -132,7 +147,7 @@ export function ProfileSheet({ open, onClose }: Props) {
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) handleFile(f);
+                if (f) pickFile(f);
                 e.target.value = '';
               }}
             />
@@ -173,6 +188,17 @@ export function ProfileSheet({ open, onClose }: Props) {
                     className="w-full bg-transparent outline-none text-sm"
                   />
                 </Field>
+                <Field icon={MessageCircle} label="WhatsApp number">
+                  <input
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    type="tel"
+                    inputMode="tel"
+                    className="w-full bg-transparent outline-none text-sm"
+                  />
+                </Field>
+                <p className="-mt-1 px-1 text-[11px] text-muted-foreground">Add it to get your reminders and alerts on WhatsApp too.</p>
                 <Field icon={Pencil} label="Bio">
                   <textarea
                     value={bio}
@@ -205,6 +231,7 @@ export function ProfileSheet({ open, onClose }: Props) {
           </motion.div>
         </motion.div>
       )}
+      {cropFile && <AvatarCropper file={cropFile} onCancel={() => setCropFile(null)} onDone={handleFile} />}
     </AnimatePresence>,
     document.body
   );

@@ -22,6 +22,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           earned_at?: string
           id?: string
@@ -55,6 +56,7 @@ export type Database = {
           text: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean | null
           created_at?: string
@@ -88,6 +90,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           last_sent_date?: string | null
           timezone?: string
@@ -110,6 +113,7 @@ export type Database = {
           task_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           duration: number
@@ -157,6 +161,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           completion_criteria?: string | null
@@ -199,7 +204,7 @@ export type Database = {
       }
       goal_map_memories: {
         Row: {
-          achievement_card: Json
+          achievement_card: NonNullable<Json>
           completed_at: string
           created_at: string
           difficulty: Database["public"]["Enums"]["goal_map_difficulty"]
@@ -209,13 +214,14 @@ export type Database = {
           started_at: string
           theme: string
           time_taken_days: number
-          timeline: Json
+          timeline: NonNullable<Json>
           total_levels: number
           user_id: string
           xp_earned: number
         }
+        ComputedFields: never
         Insert: {
-          achievement_card?: Json
+          achievement_card?: NonNullable<Json>
           completed_at: string
           created_at?: string
           difficulty: Database["public"]["Enums"]["goal_map_difficulty"]
@@ -225,13 +231,13 @@ export type Database = {
           started_at: string
           theme: string
           time_taken_days: number
-          timeline?: Json
+          timeline?: NonNullable<Json>
           total_levels: number
           user_id: string
           xp_earned?: number
         }
         Update: {
-          achievement_card?: Json
+          achievement_card?: NonNullable<Json>
           completed_at?: string
           created_at?: string
           difficulty?: Database["public"]["Enums"]["goal_map_difficulty"]
@@ -241,7 +247,7 @@ export type Database = {
           started_at?: string
           theme?: string
           time_taken_days?: number
-          timeline?: Json
+          timeline?: NonNullable<Json>
           total_levels?: number
           user_id?: string
           xp_earned?: number
@@ -267,6 +273,7 @@ export type Database = {
           user_id: string
           xp_earned: number
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           completed_at?: string | null
@@ -316,6 +323,7 @@ export type Database = {
           update_text: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           goal_id: string
@@ -354,6 +362,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           date: string
@@ -395,6 +404,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color: string
           created_at?: string
@@ -437,6 +447,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           badge_earned?: boolean | null
           completion_percentage?: number | null
@@ -470,23 +481,24 @@ export type Database = {
           color: string
           created_at: string
           description: string | null
-          goals: Json
+          goals: NonNullable<Json>
           icon: string
           id: string
           name: string
-          tasks: Json
+          tasks: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
           description?: string | null
-          goals?: Json
+          goals?: NonNullable<Json>
           icon?: string
           id?: string
           name: string
-          tasks?: Json
+          tasks?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
@@ -494,11 +506,11 @@ export type Database = {
           color?: string
           created_at?: string
           description?: string | null
-          goals?: Json
+          goals?: NonNullable<Json>
           icon?: string
           id?: string
           name?: string
-          tasks?: Json
+          tasks?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -522,6 +534,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           content: string
@@ -560,6 +573,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -589,6 +603,7 @@ export type Database = {
           pinned_date: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           content: string
@@ -618,6 +633,7 @@ export type Database = {
           task_id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -677,6 +693,7 @@ export type Database = {
           voice_gender: string | null
           voice_message: string | null
         }
+        ComputedFields: never
         Insert: {
           alert_at?: string | null
           alert_sent_at?: string | null
@@ -756,7 +773,9 @@ export type Database = {
           theme: string | null
           todays_focus: string | null
           username: string
+          whatsapp_number: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           bio?: string | null
@@ -769,6 +788,7 @@ export type Database = {
           theme?: string | null
           todays_focus?: string | null
           username: string
+          whatsapp_number?: string | null
         }
         Update: {
           avatar?: string | null
@@ -782,6 +802,7 @@ export type Database = {
           theme?: string | null
           todays_focus?: string | null
           username?: string
+          whatsapp_number?: string | null
         }
         Relationships: []
       }
@@ -791,7 +812,7 @@ export type Database = {
     }
     Functions: {
       my_pending_invites: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           invite_id: string
           inviter_name: string
@@ -802,7 +823,7 @@ export type Database = {
         }[]
       }
       my_task_participants: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar: string
           task_id: string

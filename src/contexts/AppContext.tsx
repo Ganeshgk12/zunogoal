@@ -308,6 +308,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         avatar: (userData as any).avatar || undefined,
         bio: (userData as any).bio || '',
         email: (userData as any).email || authUser.email || '',
+        whatsapp: (userData as any).whatsapp_number || undefined,
         clockWidget: {
           enabled: userData.clock_widget_enabled ?? true,
           type: (userData.clock_widget_type as 'digital' | 'analog') || 'digital',

@@ -7,6 +7,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { VISUAL_THEMES, HAPTIC_OPTIONS, VisualTheme, HapticIntensity } from '@/types';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { toast } from 'sonner';
+import { useAvatarUrl } from './Profile/avatarUrl';
 import { buildReportHtml } from '@/lib/exportReport';
 
 export function SettingsView() {
@@ -107,6 +108,7 @@ export function SettingsView() {
     }
   };
 
+  const avatarUrl = useAvatarUrl(user?.avatar);
   const initials = (user?.name || '?').trim().slice(0, 2).toUpperCase();
 
   const Section = ({
@@ -149,8 +151,8 @@ export function SettingsView() {
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-ios-purple/10 blur-3xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-ios-purple text-2xl font-bold text-primary-foreground shadow-lg">
-            {initials || <User className="h-8 w-8" />}
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-ios-purple text-2xl font-bold text-primary-foreground shadow-lg overflow-hidden">
+            {avatarUrl ? <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" /> : initials || <User className="h-8 w-8" />}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Settings</p>
