@@ -17,3 +17,5 @@
 - DialogContent accepts an optional overlay layer class so full-screen experiences can keep dialogs and their backdrops above the scene without changing other dialogs.
 - Quick Capture inbox items are stored per user in localStorage until converted into tasks or notes, keeping capture instant and offline-safe.
 - Smart Day Planner slotting rules live in src/lib/dayPlanner.ts (pure, tested) and only write time fields via the existing updateTask action.
+- Every app notification goes through _shared/push.ts pushToUser, which also mirrors it to the user's saved WhatsApp number (template goalpath_notification, text fallback), so new notification types get WhatsApp automatically.
+- Profile pictures are cropped client-side to a 512px square JPEG before upload, keeping stored avatars small and consistent.
