@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Sora:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -867,3 +865,56 @@
 .adventure-arrival-content { padding: 22px 38px; color: hsl(var(--game-paper)); background: hsl(var(--game-night)/.93); border: 1px solid hsl(var(--game-gold)); border-radius: 8px; box-shadow: 0 20px 70px hsl(var(--game-shadow)/.5); text-align: center; }
 @media(max-width: 640px) { .adventure-banner-content { padding: 24px; } .adventure-banner { min-height: 260px; } .adventure-waypoint { width: 104px; height: 118px; } .adventure-waypoint img { width: 104px; height: 104px; } .adventure-node-title { max-width: 138px; } }
 @media(prefers-reduced-motion: reduce) { .adventure-world *, .adventure-world *:before, .adventure-world *:after { animation: none !important; transition: none !important; } .adventure-cloud, .adventure-balloon { display: none; } }
+/* Golden palette sampled from the supplied reference, shared by all screens. */
+@layer base {
+  .theme-golden, .dark.theme-golden {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 13%;
+    --popover: 44 40% 98%;
+    --popover-foreground: 0 0% 13%;
+    --primary: 0 0% 13%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 43 37% 93%;
+    --secondary-foreground: 0 0% 13%;
+    --muted: 43 30% 94%;
+    --muted-foreground: 36 12% 39%;
+    --accent: 43.5 65.7% 79.4%;
+    --accent-foreground: 0 0% 13%;
+    --border: 42 24% 83%;
+    --input: 42 24% 83%;
+    --ring: 36 39% 40%;
+    --destructive: 0 72% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --wallpaper-start: 42.7 68.2% 74.1%;
+    --wallpaper-mid: 45 66.7% 89.4%;
+    --wallpaper-end: 0 0% 100%;
+    --menubar-bg: 43 58% 88%;
+    --nav-shadow: 36 18% 20%;
+    --notes-canvas: 43 48% 96%;
+    --notes-ink: 0 0% 13%;
+    --notes-lavender: 263 72% 88%;
+    --notes-rose: 344 78% 88%;
+    --notes-peach: 18 90% 86%;
+    --notes-amber: 43 92% 82%;
+    --notes-sky: 198 78% 86%;
+    --notes-blue: 220 76% 86%;
+    --notes-slate: 216 18% 84%;
+    --notes-graphite: 220 13% 28%;
+  }
+  :root {
+    --theme-preview-classic: linear-gradient(135deg, hsl(211 60% 70%), hsl(280 60% 70%), hsl(330 60% 75%));
+    --theme-preview-mono: linear-gradient(135deg, hsl(0 0% 100%), hsl(0 0% 55%), hsl(0 0% 10%));
+    --theme-preview-golden: linear-gradient(180deg, hsl(42.7 68.2% 74.1%), hsl(45 66.7% 89.4%) 55%, hsl(0 0% 100%));
+  }
+}
+.theme-golden .wallpaper {
+  background: linear-gradient(180deg, hsl(var(--wallpaper-start)), hsl(var(--wallpaper-mid)) 44%, hsl(var(--wallpaper-end)) 85%);
+}
+.theme-golden .menubar { backdrop-filter: none; }
+.theme-golden .ios-card { border-color: hsl(var(--border) / .6); }
+.theme-swatch-default { background: var(--theme-preview-classic); }
+.theme-swatch-mono { background: var(--theme-preview-mono); }
+.theme-swatch-golden { background: var(--theme-preview-golden); }

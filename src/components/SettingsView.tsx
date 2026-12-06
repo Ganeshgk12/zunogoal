@@ -9,6 +9,7 @@ import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { toast } from 'sonner';
 import { useAvatarUrl } from './Profile/avatarUrl';
 import { buildReportHtml } from '@/lib/exportReport';
+import { Button } from '@/components/ui/button';
 
 export function SettingsView() {
   const { 
@@ -99,15 +100,6 @@ export function SettingsView() {
     { key: 'D', action: 'Toggle dark/light mode' },
   ];
 
-  const getThemePreviewGradient = (themeId: VisualTheme) => {
-    switch (themeId) {
-      case 'mono':
-        return 'linear-gradient(135deg, hsl(0, 0%, 100%), hsl(0, 0%, 55%), hsl(0, 0%, 10%))';
-      default:
-        return 'linear-gradient(135deg, hsl(211, 60%, 70%), hsl(280, 60%, 70%), hsl(330, 60%, 75%))';
-    }
-  };
-
   const avatarUrl = useAvatarUrl(user?.avatar);
   const initials = (user?.name || '?').trim().slice(0, 2).toUpperCase();
 
@@ -191,22 +183,24 @@ export function SettingsView() {
           </Section>
 
           <Section icon={Sparkles} tone="bg-ios-pink/15 text-ios-pink" title="Visual theme" subtitle="Choose the overall style">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {VISUAL_THEMES.map((t) => (
-                <button
+                <Button
+                  variant="ghost"
+                  aria-pressed={visualTheme === t.id}
                   key={t.id}
                   onClick={() => handleVisualThemeChange(t.id)}
                   className={cn(
-                    'overflow-hidden rounded-2xl border-2 text-left transition-all',
+                    'h-auto min-w-0 flex-col items-stretch gap-0 overflow-hidden whitespace-normal rounded-lg border-2 p-0 text-left transition-all',
                     visualTheme === t.id ? 'border-primary' : 'border-transparent bg-secondary hover:bg-accent'
                   )}
                 >
-                  <div className="h-16" style={{ background: getThemePreviewGradient(t.id) }} />
+                  <div className={cn("h-16 w-full shrink-0", `theme-swatch-${t.id}`)} />
                   <div className="p-3">
                     <span className="block text-sm font-semibold text-foreground">{t.name}</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">{t.description}</span>
                   </div>
-                </button>
+                </Button>
               ))}
             </div>
           </Section>
@@ -300,7 +294,7 @@ export function SettingsView() {
         </div>
       </div>
 
-      <p className="pb-2 text-center text-xs text-muted-foreground">GoalPath · Plan your path, one step at a time</p>
+      <p className="pb-2 text-center text-xs text-muted-foreground">Zuno Goal · Plan your path, one step at a time</p>
 
       {showLogoutConfirm && (
         <ConfirmDialog

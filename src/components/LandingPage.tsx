@@ -10,7 +10,7 @@ import {
   Map,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import appIcon from '@/assets/app-icon.png';
+import appIcon from '@/assets/zuno/icon-192.png.asset.json';
 
 interface LandingPageProps {
   onEnter: () => void;
@@ -83,13 +83,13 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
             <div className="flex items-center gap-3">
               <img
-                src={appIcon}
-                alt="GoalSprint app icon"
+                src={appIcon.url}
+                alt="Zuno Goal app icon"
                 width={40}
                 height={40}
                 className="h-9 w-9 rounded-lg"
               />
-              <span className="font-display text-lg font-semibold tracking-tight">GoalSprint</span>
+              <span className="font-display text-lg font-semibold tracking-tight">Zuno Goal</span>
             </div>
             <button
               onClick={onEnter}
@@ -179,7 +179,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
                   onClick={onEnter}
                   className="flex items-center gap-2 text-left font-display text-lg font-semibold"
                 >
-                  Open GoalSprint
+                  Open Zuno Goal
                   <ArrowUpRight className="h-5 w-5" />
                 </button>
               </article>
@@ -218,7 +218,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
 
         <footer className="border-t border-border">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-8 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground sm:flex-row sm:px-8">
-            <span>GoalSprint</span>
+            <span>Zuno Goal</span>
             <span>Track goals · Build habits · Stay focused</span>
           </div>
         </footer>

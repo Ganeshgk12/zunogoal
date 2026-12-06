@@ -27,3 +27,6 @@
 - [x] Show participant profile stacks on combined tasks across calendar views.
 - [x] Center the invitation flight without a card, start it on save, and bend its profile-to-profile path.
 - [x] Position the invitation flight above the Add Task card, keeping it within the display.
+
+- [x] Replace user-facing branding with Zuno Goal and the supplied logo; verified dashboard name and title, favicon, installation and notification icon references.
+- [x] Add Golden White using sampled reference colors; verified saved selection, Mono switching, and phone/tablet/laptop layouts.

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import appIcon from '@/assets/app-icon.png';
+import appIcon from '@/assets/zuno/icon-192.png.asset.json';
 
 const emailSchema = z.string().email('Please enter a valid email address');
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
@@ -164,8 +164,8 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
         {/* Editorial panel */}
         <aside className="relative hidden flex-col justify-between bg-foreground p-12 text-background lg:flex">
           <div className="flex items-center gap-3">
-            <img src={appIcon} alt="GoalSprint app icon" width={40} height={40} className="h-9 w-9 rounded-lg" />
-            <span className="font-display text-lg font-semibold tracking-tight">GoalSprint</span>
+            <img src={appIcon.url} alt="Zuno Goal app icon" width={40} height={40} className="h-9 w-9 rounded-lg" />
+            <span className="font-display text-lg font-semibold tracking-tight">Zuno Goal</span>
           </div>
 
           <div>
@@ -195,8 +195,8 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
         <main className="rule-grid flex items-center justify-center px-5 py-12 sm:px-10">
           <div className="w-full max-w-md">
             <div className="mb-10 flex items-center gap-3 lg:hidden">
-              <img src={appIcon} alt="GoalSprint app icon" width={40} height={40} className="h-9 w-9 rounded-lg" />
-              <span className="font-display text-lg font-semibold tracking-tight">GoalSprint</span>
+              <img src={appIcon.url} alt="Zuno Goal app icon" width={40} height={40} className="h-9 w-9 rounded-lg" />
+              <span className="font-display text-lg font-semibold tracking-tight">Zuno Goal</span>
             </div>
 
             <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-muted-foreground">

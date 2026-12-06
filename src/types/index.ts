@@ -1,4 +1,4 @@
-export type VisualTheme = 'default' | 'mono';
+export type VisualTheme = 'default' | 'mono' | 'golden';
 export type HapticIntensity = 'off' | 'light' | 'medium' | 'strong';
 
 export interface User {
@@ -160,6 +160,7 @@ export const PRIORITY_COLORS = {
 export const VISUAL_THEMES: { id: VisualTheme; name: string; description: string }[] = [
   { id: 'default', name: 'Classic', description: 'Clean macOS-inspired design' },
   { id: 'mono', name: 'Mono', description: 'Minimal black & white iOS style' },
+  { id: 'golden', name: 'Golden White', description: 'Light gold & white' },
 ];
 
 export const HAPTIC_OPTIONS: { id: HapticIntensity; name: string; duration: number }[] = [

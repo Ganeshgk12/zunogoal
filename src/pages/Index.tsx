@@ -38,8 +38,8 @@ function AppContent() {
     return (
       <>
         <Helmet>
-          <title>Productivity | Beautiful Task Management</title>
-          <meta name="description" content="The most beautiful way to organize your life. Inspired by macOS, designed for humans. Calendar, tasks, focus timer, habit tracking and more." />
+          <title>Zuno Goal | Goals, Tasks & Habits</title>
+          <meta name="description" content="Plan your days with Zuno Goal: tasks, calendars, habits, focus sessions, and goal progress in one place." />
         </Helmet>
         <LandingPage onEnter={handleEnterFromLanding} />
       </>
@@ -49,8 +49,8 @@ function AppContent() {
   return (
     <>
       <Helmet>
-        <title>{user ? `${user.name}'s Dashboard` : 'Productivity'} | Personal Task Manager</title>
-        <meta name="description" content="A beautiful macOS-inspired productivity dashboard with calendar, tasks, focus timer, and more." />
+        <title>Zuno Goal | {isAuthenticated ? 'Dashboard' : 'Sign in'}</title>
+        <meta name="description" content="Plan your days with Zuno Goal: tasks, calendars, habits, focus sessions, and goal progress in one place." />
       </Helmet>
       {isAuthenticated ? <Dashboard /> : <AuthPage onAuthSuccess={handleAuthSuccess} />}
     </>

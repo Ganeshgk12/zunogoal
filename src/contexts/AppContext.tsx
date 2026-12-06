@@ -125,7 +125,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>('light');
   const [visualTheme, setVisualThemeState] = useState<VisualTheme>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.VISUAL_THEME);
-    return saved === 'default' ? 'default' : 'mono';
+    return saved === 'default' || saved === 'golden' ? saved : 'mono';
   });
   const [hapticIntensity, setHapticIntensityState] = useState<HapticIntensity>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.HAPTIC_INTENSITY);
@@ -422,9 +422,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Apply visual theme
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove('theme-liquid-glass', 'theme-aurora', 'theme-neon', 'theme-mono');
+    root.classList.remove('theme-liquid-glass', 'theme-aurora', 'theme-neon', 'theme-mono', 'theme-golden');
     
-    if (visualTheme === 'mono') {
+    if (visualTheme !== 'default') {
       root.classList.add(`theme-${visualTheme}`);
     }
     

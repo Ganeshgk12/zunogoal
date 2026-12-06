@@ -1,69 +1,79 @@
 {
   "id": "goalsprint-app",
-  "name": "GoalSprint - Track Goals & Boost Productivity",
-  "short_name": "GoalSprint",
-  "description": "GoalSprint helps you track goals, manage tasks, and boost productivity with a beautiful dashboard featuring calendar, focus timer, habit tracking, and more.",
+  "name": "Zuno Goal",
+  "short_name": "Zuno Goal",
+  "description": "Zuno Goal helps you track goals, manage tasks, and boost productivity with a beautiful dashboard featuring calendar, focus timer, habit tracking, and more.",
   "theme_color": "#0d0d0d",
   "background_color": "#0d0d0d",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "browser"
+  ],
   "orientation": "portrait-primary",
   "scope": "/",
   "start_url": "/",
   "launch_handler": {
-    "client_mode": ["navigate-existing", "auto"]
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
   },
   "icons": [
     {
-      "src": "/icons/icon-72x72.png",
+      "src": "/__l5e/assets-v1/194c62ac-8e58-4163-b243-b06de22d8c91/icon-72.png",
       "sizes": "72x72",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-96x96.png",
+      "src": "/__l5e/assets-v1/d9c1eb20-8ad8-47ad-b13f-8c4941ab4fcb/icon-96.png",
       "sizes": "96x96",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-128x128.png",
+      "src": "/__l5e/assets-v1/500144de-3d2d-4fef-96da-032dffa59f57/icon-128.png",
       "sizes": "128x128",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-144x144.png",
+      "src": "/__l5e/assets-v1/750546df-25a8-42e3-8c27-db402d3742a2/icon-144.png",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-152x152.png",
+      "src": "/__l5e/assets-v1/17bd6a38-ef64-4867-b039-c34fa1ab6cba/icon-152.png",
       "sizes": "152x152",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-192x192.png",
+      "src": "/__l5e/assets-v1/077df6da-47a7-475b-b464-8cee9e93a965/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-384x384.png",
+      "src": "/__l5e/assets-v1/f63ec198-598c-4b3d-bdce-9c37fc3516ca/icon-384.png",
       "sizes": "384x384",
       "type": "image/png",
       "purpose": "maskable any"
     },
     {
-      "src": "/icons/icon-512x512.png",
+      "src": "/__l5e/assets-v1/60b4bd54-7e0e-4e89-b393-39a610b2ab89/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable any"
     }
   ],
-  "categories": ["productivity", "utilities"],
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "screenshots": [],
   "shortcuts": [
     {
