@@ -30,3 +30,6 @@
 
 - [x] Replace user-facing branding with Zuno Goal and the supplied logo; verified dashboard name and title, favicon, installation and notification icon references.
 - [x] Add Golden White using sampled reference colors; verified saved selection, Mono switching, and phone/tablet/laptop layouts.
+
+- [x] Extend Golden theme across shared surfaces, controls, decorative accents, navigation, and notifications; add a matching dark appearance while preserving meaningful status and note colors.
+- [x] Verify signed-in light/dark switching and saved dark selection after reload; inspect calendar, tasks, habits, notes, stats, focus, and task editor; no horizontal overflow at 436, 820, and 1280px.

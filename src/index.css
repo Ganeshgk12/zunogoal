@@ -867,7 +867,7 @@
 @media(prefers-reduced-motion: reduce) { .adventure-world *, .adventure-world *:before, .adventure-world *:after { animation: none !important; transition: none !important; } .adventure-cloud, .adventure-balloon { display: none; } }
 /* Golden palette sampled from the supplied reference, shared by all screens. */
 @layer base {
-  .theme-golden, .dark.theme-golden {
+  .theme-golden {
     color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 0 0% 13%;
@@ -875,7 +875,7 @@
     --card-foreground: 0 0% 13%;
     --popover: 44 40% 98%;
     --popover-foreground: 0 0% 13%;
-    --primary: 0 0% 13%;
+    --primary: 38 55% 30%;
     --primary-foreground: 0 0% 100%;
     --secondary: 43 37% 93%;
     --secondary-foreground: 0 0% 13%;
@@ -893,6 +893,31 @@
     --wallpaper-end: 0 0% 100%;
     --menubar-bg: 43 58% 88%;
     --nav-shadow: 36 18% 20%;
+    --ios-blue: 38 55% 34%;
+    --ios-purple: 34 36% 40%;
+    --ios-pink: 27 38% 42%;
+    --ios-yellow: 40 62% 36%;
+    --ios-teal: 166 30% 34%;
+    --glass-bg: 44 40% 98% / 0.96;
+    --glass-border: 42 24% 83% / 0.8;
+    --dock-bg: 44 40% 98%;
+    --dock-border: 42 24% 83%;
+    --dock-icon-bg: 43 37% 93%;
+    --dock-icon-border: 42 24% 83%;
+    --dock-icon-fg: 38 55% 30%;
+    --sidebar-background: 44 40% 98%;
+    --sidebar-foreground: 0 0% 13%;
+    --sidebar-primary: 38 55% 30%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 43 37% 93%;
+    --sidebar-accent-foreground: 0 0% 13%;
+    --sidebar-border: 42 24% 83%;
+    --sidebar-ring: 36 39% 40%;
+    --island-surface: 40 10% 9%;
+    --island-edge: 38 28% 30%;
+    --island-foreground: 43 35% 96%;
+    --island-muted: 40 20% 74%;
+    --gold-surface-shadow: 0 3px 14px -8px hsl(38 35% 30% / .18);
     --notes-canvas: 43 48% 96%;
     --notes-ink: 0 0% 13%;
     --notes-lavender: 263 72% 88%;
@@ -904,6 +929,64 @@
     --notes-slate: 216 18% 84%;
     --notes-graphite: 220 13% 28%;
   }
+  .dark.theme-golden {
+    color-scheme: dark;
+    --background: 40 6% 7%;
+    --foreground: 43 30% 94%;
+    --card: 40 7% 11%;
+    --card-foreground: 43 30% 94%;
+    --popover: 40 7% 13%;
+    --popover-foreground: 43 30% 94%;
+    --primary: 43 65% 72%;
+    --primary-foreground: 40 12% 9%;
+    --secondary: 40 9% 17%;
+    --secondary-foreground: 43 30% 92%;
+    --muted: 40 7% 15%;
+    --muted-foreground: 40 17% 68%;
+    --accent: 40 19% 23%;
+    --accent-foreground: 43 45% 90%;
+    --border: 40 13% 25%;
+    --input: 40 13% 28%;
+    --ring: 43 65% 72%;
+    --destructive: 4 75% 65%;
+    --destructive-foreground: 0 0% 10%;
+    --wallpaper-start: 42 19% 17%;
+    --wallpaper-mid: 40 9% 10%;
+    --wallpaper-end: 40 6% 7%;
+    --menubar-bg: 40 9% 11%;
+    --nav-shadow: 0 0% 0%;
+    --ios-blue: 43 65% 72%;
+    --ios-purple: 37 42% 67%;
+    --ios-pink: 29 45% 69%;
+    --ios-yellow: 43 70% 70%;
+    --ios-teal: 166 32% 65%;
+    --glass-bg: 40 7% 11% / 0.96;
+    --glass-border: 40 13% 25% / 0.8;
+    --dock-bg: 40 7% 11%;
+    --dock-border: 40 13% 25%;
+    --dock-icon-bg: 40 9% 17%;
+    --dock-icon-border: 40 13% 28%;
+    --dock-icon-fg: 43 65% 72%;
+    --sidebar-background: 40 7% 11%;
+    --sidebar-foreground: 43 30% 94%;
+    --sidebar-primary: 43 65% 72%;
+    --sidebar-primary-foreground: 40 12% 9%;
+    --sidebar-accent: 40 19% 23%;
+    --sidebar-accent-foreground: 43 45% 90%;
+    --sidebar-border: 40 13% 25%;
+    --sidebar-ring: 43 65% 72%;
+    --notes-canvas: 40 6% 7%;
+    --notes-ink: 43 30% 94%;
+    --notes-lavender: 263 38% 38%;
+    --notes-rose: 344 42% 38%;
+    --notes-peach: 18 44% 39%;
+    --notes-amber: 43 45% 36%;
+    --notes-sky: 198 42% 36%;
+    --notes-blue: 220 42% 39%;
+    --notes-slate: 216 15% 31%;
+    --notes-graphite: 220 12% 20%;
+    --gold-surface-shadow: 0 3px 14px -8px hsl(0 0% 0% / .5);
+  }
   :root {
     --theme-preview-classic: linear-gradient(135deg, hsl(211 60% 70%), hsl(280 60% 70%), hsl(330 60% 75%));
     --theme-preview-mono: linear-gradient(135deg, hsl(0 0% 100%), hsl(0 0% 55%), hsl(0 0% 10%));
@@ -914,7 +997,14 @@
   background: linear-gradient(180deg, hsl(var(--wallpaper-start)), hsl(var(--wallpaper-mid)) 44%, hsl(var(--wallpaper-end)) 85%);
 }
 .theme-golden .menubar { backdrop-filter: none; }
-.theme-golden .ios-card { border-color: hsl(var(--border) / .6); }
+.theme-golden .ios-card { border-color: hsl(var(--border) / .8); box-shadow: var(--gold-surface-shadow); }
+.theme-golden .premium-nav-selected,
+.theme-golden .premium-nav-selected:hover {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.theme-golden .glass-panel { backdrop-filter: none; }
+.theme-golden .calendar-day.today { box-shadow: 0 0 0 1px hsl(var(--primary) / .12); }
 .theme-swatch-default { background: var(--theme-preview-classic); }
 .theme-swatch-mono { background: var(--theme-preview-mono); }
 .theme-swatch-golden { background: var(--theme-preview-golden); }

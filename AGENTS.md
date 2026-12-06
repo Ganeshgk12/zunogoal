@@ -20,5 +20,5 @@
 - Every app notification goes through _shared/push.ts pushToUser, which also mirrors it to the user's saved WhatsApp number (template goalpath_notification, text fallback), so new notification types get WhatsApp automatically.
 - Profile pictures are cropped client-side to a 512px square JPEG before upload, keeping stored avatars small and consistent.
 
-- Visual themes use persisted semantic token overrides; the additional reference-based light palette remains light in either appearance mode to preserve its intended contrast.
+- Visual themes use persisted semantic token overrides with separate light and dark palettes, covering shared surfaces, controls, decorative accents, and notifications while preserving status colors and chosen note colors.
 - Rebrands preserve the installed-app manifest identity and replace icon URLs with immutable asset pointers, avoiding duplicate installations and stale image caches.
