@@ -105,6 +105,40 @@ export type Database = {
         }
         Relationships: []
       }
+      dashboard_stickers: {
+        Row: {
+          created_at: string
+          id: string
+          image_path: string
+          rotation: number
+          size: number
+          user_id: string
+          x: number
+          y: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          image_path: string
+          rotation?: number
+          size?: number
+          user_id: string
+          x?: number
+          y?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_path?: string
+          rotation?: number
+          size?: number
+          user_id?: string
+          x?: number
+          y?: number
+        }
+        Relationships: []
+      }
       focus_sessions: {
         Row: {
           completed_at: string

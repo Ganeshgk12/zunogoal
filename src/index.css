@@ -34,6 +34,8 @@
     --ring: 211 100% 50%;
     
     --radius: 0.75rem;
+    --sticker-paper: 0 0% 100%;
+    --sticker-shadow: 220 20% 10%;
 
     /* Liquid glass navigation and notification island */
     --nav-glass: 0 0% 100%;
@@ -1008,3 +1010,9 @@
 .theme-swatch-default { background: var(--theme-preview-classic); }
 .theme-swatch-mono { background: var(--theme-preview-mono); }
 .theme-swatch-golden { background: var(--theme-preview-golden); }
+.sticker-checker {
+  background-color: hsl(var(--card));
+  background-image: conic-gradient(hsl(var(--muted)) 25%, transparent 0 50%, hsl(var(--muted)) 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+.sticker-cutout { filter: drop-shadow(0 4px 4px hsl(var(--sticker-shadow) / .24)); }

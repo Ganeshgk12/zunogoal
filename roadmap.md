@@ -33,3 +33,7 @@
 
 - [x] Extend Golden theme across shared surfaces, controls, decorative accents, navigation, and notifications; add a matching dark appearance while preserving meaningful status and note colors.
 - [x] Verify signed-in light/dark switching and saved dark selection after reload; inspect calendar, tasks, habits, notes, stats, focus, and task editor; no horizontal overflow at 436, 820, and 1280px.
+
+- [ ] Add a photo face-cut editor with transparent cutouts and a sticker border.
+- [ ] Save private dashboard stickers with free placement, resizing, rotation, and removal.
+- [ ] Verify photo upload, cutout, pinning, moving, and persistence on phone and desktop.

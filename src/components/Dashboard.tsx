@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { MenuBar } from './MenuBar';
 import { SideNav } from './SideNav';
@@ -25,9 +25,11 @@ import { PaperPlaneOverlay } from './PaperPlaneOverlay';
 import { SmartDayPlanner } from './SmartDayPlanner';
 import { WeeklyReview } from './WeeklyReview';
 import { QuickCapture } from './QuickCapture';
+import { DashboardStickers } from './Stickers/DashboardStickers';
 
 export function Dashboard() {
   const { currentView, setCurrentView, setTheme, user } = useApp();
+  const stickerSurface = useRef<HTMLDivElement>(null);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -145,7 +147,12 @@ export function Dashboard() {
       <main className="workspace-main h-full overflow-y-auto px-3 pb-24 pt-[7rem] sm:px-5 md:pt-28 lg:px-8">
         <div className="w-full py-6">
           <TaskInvites />
-          {renderView()}
+          {currentView === 'calendar' && user ? (
+            <div ref={stickerSurface} className="relative min-h-[700px]">
+              <DashboardStickers key={user.id} userId={user.id} surface={stickerSurface} />
+              {renderView()}
+            </div>
+          ) : renderView()}
         </div>
       </main>
 
