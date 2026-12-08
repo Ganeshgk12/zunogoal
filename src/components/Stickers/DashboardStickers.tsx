@@ -84,13 +84,13 @@ export function DashboardStickers({ userId, surface }: Props) {
       {stickers.length > 0 && <Button variant={editing ? 'secondary' : 'ghost'} size="sm" disabled={saving} onClick={() => { setEditing(v => !v); setSelected(null); }}>{editing ? <Check /> : <Move />}{editing ? 'Done' : 'Arrange stickers'}</Button>}
       <Button variant="outline" size="sm" disabled={loading || error || saving} onClick={() => setEditor(true)}><Plus />Face sticker</Button>
     </div>
-    {editing && active && <div className="relative z-30 mb-4 flex flex-wrap items-center gap-3 border-y border-border bg-background/95 py-3">
+    {editing && active && <div className="sticky top-2 z-40 h-0 overflow-visible"><div className="absolute inset-x-0 top-0 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background/95 px-3 py-2 shadow-lg">
       <Pin className="h-4 w-4 text-primary" /><span className="text-xs font-medium">Sticker size</span>
       <Slider className="w-28" aria-label="Sticker size" min={64} max={240} step={4} disabled={saving} value={[active.size]} onValueChange={v => setStickers(prev => prev.map(s => s.id === active.id ? { ...s, size: v[0] } : s))} onValueCommit={v => { const rect = surface.current?.getBoundingClientRect(); const position = rect ? stickerPosition(active.x * rect.width, active.y * rect.height, rect.width, rect.height, v[0]) : { x: active.x, y: active.y }; setStickers(prev => prev.map(s => s.id === active.id ? { ...s, ...position } : s)); void persist(active, { size: v[0], ...position }); }} />
       <Button variant="ghost" size="icon" title="Rotate sticker" aria-label="Rotate sticker" disabled={saving} onClick={() => { const rotation = active.rotation >= 30 ? -30 : active.rotation + 15; setStickers(prev => prev.map(s => s.id === active.id ? { ...s, rotation } : s)); void persist(active, { rotation }); }}><RotateCw /></Button>
       <Button variant="ghost" size="icon" title="Remove sticker" aria-label="Remove sticker" disabled={saving} className="text-destructive" onClick={remove}><Trash2 /></Button>
       {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Saving sticker" />}
-    </div>}
+    </div></div>}
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-label="Dashboard stickers">
       {stickers.map(s => <Button key={s.id} variant="ghost" aria-label="Pinned face sticker" aria-pressed={editing && selected === s.id} disabled={saving} title={editing ? 'Move sticker' : undefined}
         className={`absolute h-auto rounded-none bg-transparent p-0 hover:bg-transparent ${editing ? 'pointer-events-auto touch-none cursor-grab active:cursor-grabbing focus-visible:ring-2' : 'pointer-events-none'} ${editing && selected === s.id ? 'ring-2 ring-primary ring-offset-4 ring-offset-background' : ''}`}
