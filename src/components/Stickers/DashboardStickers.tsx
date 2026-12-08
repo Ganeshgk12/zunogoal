@@ -78,13 +78,13 @@ export function DashboardStickers({ userId, surface }: Props) {
     return next;
   };
   return <>
-    <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+    <div className="relative z-30 mb-3 flex flex-wrap items-center justify-end gap-2">
       {error && <Button variant="ghost" size="sm" onClick={load}><RefreshCw />Retry stickers</Button>}
       {loading && <Loader2 aria-label="Loading stickers" className="h-4 w-4 animate-spin text-muted-foreground" />}
       {stickers.length > 0 && <Button variant={editing ? 'secondary' : 'ghost'} size="sm" disabled={saving} onClick={() => { setEditing(v => !v); setSelected(null); }}>{editing ? <Check /> : <Move />}{editing ? 'Done' : 'Arrange stickers'}</Button>}
       <Button variant="outline" size="sm" disabled={loading || error || saving} onClick={() => setEditor(true)}><Plus />Face sticker</Button>
     </div>
-    {editing && active && <div className="mb-4 flex flex-wrap items-center gap-3 border-y border-border py-3">
+    {editing && active && <div className="relative z-30 mb-4 flex flex-wrap items-center gap-3 border-y border-border bg-background/95 py-3">
       <Pin className="h-4 w-4 text-primary" /><span className="text-xs font-medium">Sticker size</span>
       <Slider className="w-28" aria-label="Sticker size" min={64} max={240} step={4} disabled={saving} value={[active.size]} onValueChange={v => setStickers(prev => prev.map(s => s.id === active.id ? { ...s, size: v[0] } : s))} onValueCommit={v => { const rect = surface.current?.getBoundingClientRect(); const position = rect ? stickerPosition(active.x * rect.width, active.y * rect.height, rect.width, rect.height, v[0]) : { x: active.x, y: active.y }; setStickers(prev => prev.map(s => s.id === active.id ? { ...s, ...position } : s)); void persist(active, { size: v[0], ...position }); }} />
       <Button variant="ghost" size="icon" title="Rotate sticker" aria-label="Rotate sticker" disabled={saving} onClick={() => { const rotation = active.rotation >= 30 ? -30 : active.rotation + 15; setStickers(prev => prev.map(s => s.id === active.id ? { ...s, rotation } : s)); void persist(active, { rotation }); }}><RotateCw /></Button>
