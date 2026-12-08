@@ -30,10 +30,10 @@ export async function renderFaceSticker(image: HTMLImageElement, points: CutPoin
   ctx.closePath(); ctx.clip();
   const scale = Math.min(CUT_VIEW / image.width, CUT_VIEW / image.height) * zoom;
   ctx.drawImage(image, (CUT_VIEW - image.width * scale) / 2 + offset.x, (CUT_VIEW - image.height * scale) / 2 + offset.y, image.width * scale, image.height * scale);
-  const minX = Math.max(0, Math.floor(Math.min(...points.map(p => p.x))));
-  const minY = Math.max(0, Math.floor(Math.min(...points.map(p => p.y))));
-  const w = Math.min(CUT_VIEW, Math.ceil(Math.max(...points.map(p => p.x)))) - minX;
-  const h = Math.min(CUT_VIEW, Math.ceil(Math.max(...points.map(p => p.y)))) - minY;
+  const px = ctx.getImageData(0, 0, CUT_VIEW, CUT_VIEW).data;
+  let minX = CUT_VIEW, minY = CUT_VIEW, maxX = -1, maxY = -1;
+  for (let y = 0; y < CUT_VIEW; y++) for (let x = 0; x < CUT_VIEW; x++) if (px[(y * CUT_VIEW + x) * 4 + 3] > 24) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  const w = maxX - minX + 1, h = maxY - minY + 1;
   if (w <= 0 || h <= 0) throw new Error('Choose a face inside the photo.');
   const padding = 10, k = 512 / (Math.max(w, h) + padding * 2);
   const out = document.createElement('canvas');
@@ -48,4 +48,15 @@ export async function renderFaceSticker(image: HTMLImageElement, points: CutPoin
   c.globalCompositeOperation = 'source-over';
   c.drawImage(source, minX, minY, w, h, padding * k, padding * k, w * k, h * k);
   return new Promise((resolve, reject) => out.toBlob(b => b ? resolve(b) : reject(new Error('Could not create the sticker.')), 'image/png'));
+}
+
+export function fullOutline(): CutPoint[] {
+  return [{ x: 0, y: 0 }, { x: CUT_VIEW, y: 0 }, { x: CUT_VIEW, y: CUT_VIEW }, { x: 0, y: CUT_VIEW }];
+}
+/** Removes the photo background on-device, keeping the person's hair and face shape. */
+export async function removePhotoBackground(file: Blob): Promise<HTMLImageElement> {
+  const { removeBackground } = await import('@imgly/background-removal');
+  const cut = await removeBackground(file, { output: { format: 'image/png' } });
+  const url = URL.createObjectURL(cut);
+  return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('Could not read the cutout.')); img.src = url; });
 }
