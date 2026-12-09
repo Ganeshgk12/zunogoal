@@ -1,5 +1,5 @@
-const CACHE_NAME = 'productivity-zuno-v3';
-const STATIC_CACHE = 'productivity-static-zuno-v3';
+const CACHE_NAME = 'productivity-zuno-v4';
+const STATIC_CACHE = 'productivity-static-zuno-v4';
 
 const urlsToCache = [
   '/',
@@ -81,8 +81,8 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'Task reminder';
   const options = {
     body: payload.body || '',
-    icon: '/__l5e/assets-v1/077df6da-47a7-475b-b464-8cee9e93a965/icon-192.png',
-    badge: '/__l5e/assets-v1/2ac5cc23-0865-4a38-804d-a2dd0f0d9066/badge.png',
+    icon: '/__l5e/assets-v1/bd5b8052-15f6-4f07-851e-66f4054a1846/black-icon-192.png',
+    badge: '/__l5e/assets-v1/fdbf51e2-0d1d-4242-9d3e-8937638f44df/notify-badge.png',
     tag: payload.tag || 'task-reminder',
     renotify: true,
     vibrate: [200, 100, 200, 100, 200],

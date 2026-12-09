@@ -4,7 +4,7 @@ import { Sun, Moon, Monitor, Flame, Pencil, Check } from 'lucide-react';
 import { BatteryIndicator } from './BatteryIndicator';
 import { AvatarBadge } from './Profile/AvatarBadge';
 import { ProfileSheet } from './Profile/ProfileSheet';
-import appIcon from '@/assets/zuno/icon-192.png.asset.json';
+import appIcon from '@/assets/zuno/logo-black.png.asset.json';
 
 export function MenuBar() {
   const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
@@ -45,18 +45,19 @@ export function MenuBar() {
   return (
     <div className="fixed top-0 left-0 right-0 h-9 menubar z-50 flex items-center justify-between gap-2 px-2 sm:px-4 text-sm">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <div className="flex shrink-0 items-center gap-1.5">
-          <img src={appIcon.url} alt="Zuno Goal logo" className="h-6 w-6 rounded-md" />
-          <span className="text-xs font-semibold text-foreground sm:text-sm">Zuno Goal</span>
+        <div className="flex shrink-0 items-center gap-2">
+          <img src={appIcon.url} alt="Zuno Goal logo" width={24} height={24} className="h-6 w-6 rounded-[7px] object-cover ring-1 ring-border shadow-sm" />
+          <span className="text-xs font-semibold tracking-tight text-foreground sm:text-sm">Zuno Goal</span>
         </div>
+        <span aria-hidden="true" className="h-4 w-px bg-border" />
       {/* Left: profile */}
       <button
         onClick={() => setProfileOpen(true)}
-        className="flex items-center gap-2 min-w-0 pl-0.5 pr-2 py-0.5 rounded-full hover:bg-accent/60 transition-colors"
+        className="flex items-center gap-1.5 min-w-0 pl-0.5 pr-2 py-0.5 rounded-full border border-transparent hover:border-border hover:bg-accent/60 transition-colors"
         aria-label="Open profile"
       >
-        <AvatarBadge avatarId={user?.avatar} name={user?.name} size={22} ring={false} />
-        <span className="font-semibold text-foreground truncate hidden sm:block sm:max-w-[160px]">
+        <AvatarBadge avatarId={user?.avatar} name={user?.name} size={24} ring={false} className="ring-1 ring-border" />
+        <span className="text-xs font-medium text-foreground truncate hidden sm:block sm:max-w-[160px]">
           {user?.name || 'Profile'}
         </span>
       </button>

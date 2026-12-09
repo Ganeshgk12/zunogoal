@@ -9,6 +9,7 @@ const empty = (): AchievementInput => ({ userId: 'me', tasks: [], focusSessions:
 function fixture(metric: string, amount: number): AchievementInput {
   const input = empty();
   if (metric === 'tasks') input.tasks = Array.from({ length: amount }, (_, i) => task(i));
+  if (metric === 'priority') input.tasks = Array.from({ length: amount }, (_, i) => ({ ...task(i), priority: 'high' as const }));
   if (metric === 'sessions') input.focusSessions = Array.from({ length: amount }, (_, i) => ({ id: String(i), userId: 'me', duration: 60, completedAt: '2026-10-09' }));
   if (metric === 'minutes') input.focusSessions = [{ id: 's', userId: 'me', duration: amount * 60, completedAt: '2026-10-09' }];
   if (metric === 'notes') input.notes = Array.from({ length: amount }, (_, i) => ({ id: String(i), userId: 'me', content: 'Note', color: 'lavender', pinned: false, createdAt: '', updatedAt: '' }));
@@ -19,9 +20,9 @@ function fixture(metric: string, amount: number): AchievementInput {
   return input;
 }
 
-describe('ten collectible achievement thresholds', () => {
+describe('collectible achievement thresholds', () => {
   // Concrete thresholds ensure a changed rule cannot silently pass its own test.
-  const thresholds = [10, 25, 100, 25, 600, 25, 14, 50, 30, 5];
+  const thresholds = [10, 25, 100, 25, 600, 25, 14, 50, 30, 5, 250, 30, 3000, 50, 200, 25];
   newAchievementRules.forEach((rule, i) => {
     test(rule.type, () => {
       const target = thresholds[i];
@@ -49,4 +50,9 @@ describe('ten collectible achievement thresholds', () => {
     input.tasks[0].participants = [{ userId: 'me', name: 'Me' }];
     assert.equal(getNewAchievementProgress(input).find(r => r.type === 'team_five')?.eligible, false);
   });
+});
+test('priority powerhouse ignores medium-priority tasks', () => {
+  const input = fixture('priority', 49);
+  input.tasks.push(task(99));
+  assert.equal(getNewAchievementProgress(input).find(r => r.type === 'priority_power')?.eligible, false);
 });

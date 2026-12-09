@@ -10,7 +10,7 @@ import {
   Map,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import appIcon from '@/assets/zuno/icon-192.png.asset.json';
+import appIcon from '@/assets/zuno/logo-black.png.asset.json';
 
 interface LandingPageProps {
   onEnter: () => void;

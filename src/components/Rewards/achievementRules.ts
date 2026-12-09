@@ -11,6 +11,12 @@ export const newAchievementRules = [
   { type: 'goal_fifty', label: 'Goal Getter', target: 50, unit: 'daily goals completed', metric: 'goals' },
   { type: 'habit_thirty', label: 'Habit Builder', target: 30, unit: 'habit check-ins', metric: 'habits' },
   { type: 'team_five', label: 'Better Together', target: 5, unit: 'combined tasks completed', metric: 'team' },
+  { type: 'task_legend', label: 'Task Legend', target: 250, unit: 'tasks completed', metric: 'tasks' },
+  { type: 'streak_inferno', label: 'Unbroken Flame', target: 30, unit: 'consecutive days', metric: 'streak' },
+  { type: 'focus_timeless', label: 'Timeless Focus', target: 3000, unit: 'focus minutes', metric: 'minutes' },
+  { type: 'priority_power', label: 'Priority Powerhouse', target: 50, unit: 'high-priority tasks completed', metric: 'priority' },
+  { type: 'habit_evergreen', label: 'Evergreen Habits', target: 200, unit: 'habit check-ins', metric: 'habits' },
+  { type: 'team_alliance', label: 'Grand Alliance', target: 25, unit: 'combined tasks completed', metric: 'team' },
 ] as const;
 
 export type NewAchievementType = typeof newAchievementRules[number]['type'];
@@ -30,6 +36,7 @@ export function getNewAchievementProgress(input: AchievementInput) {
   const sessions = input.focusSessions.filter(s => s.userId === input.userId);
   const metrics = {
     tasks: ownCompleted.length,
+    priority: ownCompleted.filter(t => t.priority === 'high').length,
     sessions: sessions.length,
     minutes: sessions.reduce((sum, s) => sum + Math.max(0, s.duration), 0) / 60,
     notes: input.notes.filter(n => n.userId === input.userId).length,
