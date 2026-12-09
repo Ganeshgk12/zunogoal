@@ -23,3 +23,4 @@
 - Visual themes use persisted semantic token overrides with separate light and dark palettes, covering shared surfaces, controls, decorative accents, and notifications while preserving status colors and chosen note colors.
 - Rebrands preserve the installed-app manifest identity and replace icon URLs with immutable asset pointers, avoiding duplicate installations and stale image caches.
 - Dashboard face stickers use client-side traced PNG cutouts in private user-scoped storage and normalized saved placement; arrange mode alone captures pointer input so stickers do not block normal dashboard actions.
+- Face stickers remove the photo background on-device (@imgly/background-removal, lazy-loaded) so cutouts follow hair and face shape; tracing stays as a manual fallback.
