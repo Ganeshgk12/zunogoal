@@ -25,6 +25,7 @@ import { PaperPlaneOverlay } from './PaperPlaneOverlay';
 import { SmartDayPlanner } from './SmartDayPlanner';
 import { WeeklyReview } from './WeeklyReview';
 import { QuickCapture } from './QuickCapture';
+import { ClaimedBadges } from './Rewards/ClaimedBadges';
 import { DashboardStickers } from './Stickers/DashboardStickers';
 
 export function Dashboard() {
@@ -150,6 +151,7 @@ export function Dashboard() {
           {currentView === 'calendar' && user ? (
             <div ref={stickerSurface} className="relative min-h-[700px]">
               <DashboardStickers key={user.id} userId={user.id} surface={stickerSurface} />
+              <ClaimedBadges />
               {renderView()}
             </div>
           ) : renderView()}

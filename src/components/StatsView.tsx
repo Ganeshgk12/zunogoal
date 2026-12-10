@@ -12,6 +12,7 @@ function ProgressTrack({ value, label }: { value: number; label: string }) {
   return <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} /></div>;
 }
 
+const PAGE = 8;
 export function StatsView() {
   const { tasks, user, streakData, focusSessions, badges, dailyGoals, notes, habitCompletions } = useApp();
   const [filter, setFilter] = useState<'all' | 'earned' | 'locked'>('all');
