@@ -5,6 +5,7 @@ import { BatteryIndicator } from './BatteryIndicator';
 import { AvatarBadge } from './Profile/AvatarBadge';
 import { ProfileSheet } from './Profile/ProfileSheet';
 import appIcon from '@/assets/zuno/logo-black.png.asset.json';
+import { Button } from '@/components/ui/button';
 
 export function MenuBar() {
   const { user, theme, setTheme, todaysFocus, setTodaysFocus, streakData } = useApp();
@@ -44,24 +45,8 @@ export function MenuBar() {
 
   return (
     <div className="fixed top-0 left-0 right-0 h-9 menubar z-50 flex items-center justify-between gap-2 px-2 sm:px-4 text-sm">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center">
           <img src={appIcon.url} alt="Zuno Goal logo" width={24} height={24} className="h-6 w-6 rounded-[7px] object-cover ring-1 ring-border shadow-sm" />
-          <span className="text-xs font-semibold tracking-tight text-foreground sm:text-sm">Zuno Goal</span>
-        </div>
-        <span aria-hidden="true" className="h-4 w-px bg-border" />
-      {/* Left: profile */}
-      <button
-        onClick={() => setProfileOpen(true)}
-        className="flex items-center gap-1.5 min-w-0 pl-0.5 pr-2 py-0.5 rounded-full border border-transparent hover:border-border hover:bg-accent/60 transition-colors"
-        aria-label="Open profile"
-      >
-        <AvatarBadge avatarId={user?.avatar} name={user?.name} size={24} ring={false} className="ring-1 ring-border" />
-        <span className="text-xs font-medium text-foreground truncate hidden sm:block sm:max-w-[160px]">
-          {user?.name || 'Profile'}
-        </span>
-      </button>
-
       </div>
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
         {/* Today's Focus */}
@@ -118,6 +103,16 @@ export function MenuBar() {
         <span className="text-foreground font-medium tabular-nums font-mono text-[11px] sm:text-sm">
           {formatTimeWithSeconds(currentTime)}
         </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setProfileOpen(true)}
+          className="h-8 w-8 shrink-0 rounded-full p-1"
+          aria-label="Open profile"
+          title="Open profile"
+        >
+          <AvatarBadge avatarId={user?.avatar} name={user?.name} size={24} ring={false} className="ring-1 ring-border" />
+        </Button>
       </div>
 
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
