@@ -1016,3 +1016,20 @@
   background-size: 20px 20px;
 }
 .sticker-cutout { filter: drop-shadow(0 4px 4px hsl(var(--sticker-shadow) / .24)); }
+
+/* Claimed badges: elevated, shining, slowly spinning 3D medals */
+.badge-3d { position: relative; display: inline-flex; align-items: center; justify-content: center; perspective: 600px; }
+.badge-3d-spin { position: relative; z-index: 1; transform-style: preserve-3d; animation: badge-spin 9s linear infinite;
+  filter: drop-shadow(0 6px 6px hsl(var(--foreground) / 0.28)) drop-shadow(0 0 8px hsl(var(--ios-yellow) / 0.45)); }
+.badge-3d-splash { position: absolute; inset: -18%; border-radius: 9999px; z-index: 0;
+  background: radial-gradient(circle, hsl(var(--ios-yellow) / 0.55) 0%, hsl(var(--ios-yellow) / 0.15) 45%, transparent 70%);
+  animation: badge-splash 2.8s ease-in-out infinite; }
+.badge-3d-shine { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 9999px; overflow: hidden;
+  -webkit-mask: radial-gradient(circle, #000 62%, transparent 66%); mask: radial-gradient(circle, #000 62%, transparent 66%); }
+.badge-3d-shine::after { content: ''; position: absolute; top: -20%; left: -60%; width: 40%; height: 140%;
+  background: linear-gradient(100deg, transparent, hsl(0 0% 100% / 0.75), transparent); transform: skewX(-20deg);
+  animation: badge-shine 3.6s ease-in-out infinite; }
+@keyframes badge-spin { 0% { transform: rotateY(0deg) translateY(0); } 50% { transform: rotateY(180deg) translateY(-3px); } 100% { transform: rotateY(360deg) translateY(0); } }
+@keyframes badge-splash { 0%,100% { transform: scale(0.85); opacity: 0.5; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes badge-shine { 0%,55% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .badge-3d-spin, .badge-3d-splash, .badge-3d-shine::after { animation: none; } }
