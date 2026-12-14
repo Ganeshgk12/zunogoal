@@ -1,0 +1,62 @@
+# Neon migration (branch `neon-migration`)
+
+The app moves off Lovable Cloud (Supabase) to Neon:
+
+| Concern | Before (Lovable Cloud) | Now (Neon project `zunogoal`, `gentle-union-53603896`) |
+|---|---|---|
+| Database | Supabase Postgres | Neon Postgres 18, `neondb` (schema: `local-db/02_schema.sql`) |
+| Sign-in | Supabase Auth | Neon Auth (Managed Better Auth): email/password, Google |
+| Data API | Supabase PostgREST | Neon Data API (PostgREST-compatible) |
+| Client | `@supabase/supabase-js` | `@neon/neon-js/supabase` (same `supabase.*` call shapes) |
+| File storage | Supabase Storage | **not migrated yet** |
+| Server functions | Supabase Edge Functions | **not migrated yet** |
+
+Only `src/integrations/supabase/client.ts` changed for the switch; the export is still named
+`supabase`, so callers did not change. Configuration is two public URLs in `.env`
+(see `.env.example`): `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL`.
+
+Existing Lovable users and data are not migrated (password hashes cannot move between
+auth systems); everyone signs up again.
+
+## Issues found and fixed
+
+| # | Issue | Cause | Fix |
+|---|---|---|---|
+| 1 | App could stay on "Loading..." forever | Neon's session request is cancelled when the tab loses focus; the app ended loading only after `getSession()` resolved | `AppContext`: loading also ends on `INITIAL_SESSION`, on error, and after 8 s |
+| 2 | Name typed at sign-up was ignored | Neon Auth reads and returns the name as `displayName`, the app used `name` | `AuthPage` sends `displayName` (and `name`); `AppContext` reads `displayName` first |
+| 3 | Profile email stayed empty, so invite-by-email (`search_app_users`) could not find the user | Nothing fills `users.email` on Neon | Profile creation now stores the sign-in email |
+| 4 | Goal maps defaulted to theme `adventure`, which does not exist | Inferred schema default | Default is `fantasy` (Neon and `local-db/02_schema.sql`) |
+| 5 | Neon's Data API refused to start (`authenticated role already exists`) | The Supabase-compatibility roles from `01_supabase_shims.sql` clashed with Neon's own | Dropped the shim roles on Neon, let the Data API create `authenticated`/`anonymous`, re-applied all grants and 37 row-level security policies |
+
+## Verified working on Neon (signed in, Chrome)
+
+Session restore after reload and in a new tab; dashboard; calendar, timeline, tasks,
+habits, plans, goal map, focus, notes, stickies, review, stats, settings screens; creating
+and completing tasks; checking habits; completing daily goals; creating sticky notes;
+saving the profile; completing goal-map quests (level and map updates, XP, `HEAD` count
+queries); RPCs `my_task_participants`; `daily_nudges` upsert. No console errors.
+
+## Backend services (done)
+
+| Area | Now |
+|---|---|
+| Images | The 50 Lovable images are copied into `public/__l5e/assets-v1/...` (same paths), so the existing references work unchanged. |
+| Files | Neon Object Storage buckets `avatars`, `face-stickers`, `reminder-tones` (private, owner-folder rule). Avatar upload, signing and reload were verified in Chrome. |
+| Server functions | One Neon Function `api` (`server/`, see `server/README.md`) replaces the five edge functions; it verifies Neon Auth JWTs. |
+| Scheduled jobs | Neon triggers: `task-reminders` every minute, `daily-task-nudge` every 30 minutes. |
+| Push | New VAPID keys, so devices must turn notifications on again. |
+
+## Still open
+
+| Area | What it needs |
+|---|---|
+| Email (invites, end-of-task alerts, daily nudge) | A Resend API key and a verified sender domain (`RESEND_API_KEY`, `EMAIL_FROM`) |
+| Spoken reminder tones | An OpenAI API key (`OPENAI_API_KEY`) |
+| WhatsApp copies | Meta WhatsApp Cloud API token and phone number id |
+| Google sign-in | Own Google OAuth app for production (Neon shared credentials work for development) |
+| Production hosting | Host the built app on `zozunogoal.zozuno.space` and add it as a Neon Auth trusted domain |
+
+## Mock data
+
+The test account holds mock tasks, goals, notes, habits, a long-term goal, a goal map,
+sticky notes, a template, focus sessions and a badge (inserted with SQL on Neon).

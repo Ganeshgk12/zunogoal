@@ -1,0 +1,26 @@
+{
+  "name": "zunogoal-server",
+  "private": true,
+  "type": "module",
+  "description": "ZunoGoal backend: one Neon Function that replaces the old Supabase edge functions and storage.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs --banner:js=\"import{createRequire as ___cr}from'module';const require=___cr(import.meta.url);\"",
+    "gen:vapid": "web-push generate-vapid-keys --json"
+  },
+  "dependencies": {
+    "@neon/functions": "^0.11.0",
+    "aws4fetch": "^1.0.20",
+    "jose": "^5.9.6",
+    "pg": "^8.13.1",
+    "web-push": "^3.6.7",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "@types/web-push": "^3.6.4",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2"
+  }
+}

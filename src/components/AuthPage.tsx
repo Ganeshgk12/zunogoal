@@ -89,6 +89,8 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
           options: {
             emailRedirectTo: redirectUrl,
             data: {
+              // Neon Auth stores the account name from `displayName`.
+              displayName: name.trim(),
               name: name.trim(),
             },
           },

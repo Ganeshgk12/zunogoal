@@ -320,10 +320,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await loadUserData(authUser.id);
     } else if (!error || error.code === 'PGRST116') {
       // User doesn't exist, create profile
-      const userName = authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'User';
+      // Neon Auth returns the sign-up name as `displayName`; `name` is kept for older sessions.
+      const userName = authUser.user_metadata?.displayName || authUser.user_metadata?.name
+        || authUser.email?.split('@')[0] || 'User';
       const { error: insertError } = await supabase.from('users').insert({
         id: authUser.id,
         username: userName,
+        // Needed so friends can find this user by email when inviting them to a task.
+        email: authUser.email || null,
         theme: 'light',
         todays_focus: '',
         clock_widget_enabled: true,
@@ -335,6 +339,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const newUser: User = {
           id: authUser.id,
           name: userName,
+          email: authUser.email || '',
           createdAt: new Date().toISOString(),
           theme: 'light',
           todaysFocus: '',
@@ -356,7 +361,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       (event, newSession) => {
         console.log('Auth state changed:', event, newSession?.user?.id);
         setSession(newSession);
-        
+        if (event === 'INITIAL_SESSION') setIsLoading(false);
+
         if (newSession?.user) {
           // Defer the profile loading to avoid deadlock
           setTimeout(() => {
@@ -377,16 +383,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
-      console.log('Existing session:', existingSession?.user?.id);
-      setSession(existingSession);
-      
-      if (existingSession?.user) {
-        loadOrCreateUserProfile(existingSession.user);
-      }
-      
-      setIsLoading(false);
-    });
+    // Neon Auth can abort this request when the tab loses focus, so the loading screen
+    // must never wait on it alone: errors and a timeout also end loading.
+    const loadingTimeout = setTimeout(() => setIsLoading(false), 8000);
+    supabase.auth.getSession()
+      .then(({ data: { session: existingSession } }) => {
+        console.log('Existing session:', existingSession?.user?.id);
+        setSession(existingSession);
+
+        if (existingSession?.user) {
+          loadOrCreateUserProfile(existingSession.user);
+        }
+      })
+      .catch((error) => console.error('Session check failed:', error))
+      .finally(() => {
+        clearTimeout(loadingTimeout);
+        setIsLoading(false);
+      });
 
     return () => subscription.unsubscribe();
   }, [loadOrCreateUserProfile]);
