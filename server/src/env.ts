@@ -20,6 +20,8 @@ export const env = {
 
   /** Public address of the web app, used in email links. */
   appUrl: () => (opt('APP_URL') ?? 'https://zozunogoal.zozuno.space').replace(/\/+$/, ''),
+  /** Where browsers fetch stored files: the app's own domain, rewritten to the storage endpoint. */
+  publicFilesUrl: () => (opt('PUBLIC_FILES_URL') ?? `${env.appUrl()}/api/files`).replace(/\/+$/, ''),
   /** Comma-separated browser origins allowed to call the API. */
   allowedOrigins: () =>
     (opt('ALLOWED_ORIGINS') ?? 'http://localhost:8080,https://zozunogoal.zozuno.space')

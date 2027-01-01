@@ -5,10 +5,12 @@
 // - `supabase.storage` and `supabase.functions` go to the ZunoGoal API (a Neon Function in
 //   server/), which stores files in Neon Object Storage and runs the old edge functions.
 import { createClient } from '@neon/neon-js/supabase';
+import { absoluteUrl } from '@/lib/absoluteUrl';
 import type { Database } from './types';
 
-const NEON_AUTH_URL = import.meta.env.VITE_NEON_AUTH_URL;
-const NEON_DATA_API_URL = import.meta.env.VITE_NEON_DATA_API_URL;
+// In production these are paths on the app's own domain (see .env.production and render.yaml).
+const NEON_AUTH_URL = absoluteUrl(import.meta.env.VITE_NEON_AUTH_URL);
+const NEON_DATA_API_URL = absoluteUrl(import.meta.env.VITE_NEON_DATA_API_URL);
 
 if (!NEON_AUTH_URL || !NEON_DATA_API_URL) {
   throw new Error('VITE_NEON_AUTH_URL and VITE_NEON_DATA_API_URL must be set (see .env.example).');

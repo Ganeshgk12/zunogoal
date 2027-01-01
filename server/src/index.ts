@@ -4,6 +4,7 @@
 //   POST /storage/upload     ?bucket=&path=  (raw body)
 //   POST /storage/sign       { bucket, paths, expiresIn }
 //   POST /storage/remove     { bucket, paths }
+//   GET|POST /auth/*         Neon Auth, for browsers that cannot reach it directly
 //   POST /cron/reminders     Function Trigger, every minute
 //   POST /cron/nudge         Function Trigger, every 30 minutes
 import { z } from 'zod';
@@ -11,6 +12,7 @@ import { parseTriggerDelivery } from '@neon/functions/triggers';
 import { env } from './env';
 import { one, q, userEmail } from './db';
 import { userFromRequest } from './auth';
+import { authProxy } from './authProxy';
 import { deleteObject, isBucket, ownsPath, putObject, signedUrl } from './storage';
 import { emailConfigured, pushConfigured, pushToUser, sendHtmlEmail, taskParticipants } from './notify';
 import { buildInviteHtml, buildNudgeHtml, buildTaskAlertHtml } from './emails';
@@ -456,6 +458,7 @@ export default async function handler(req: Request): Promise<Response> {
   const headers = cors(req);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   const url = new URL(req.url);
+  if (url.pathname.startsWith('/auth/')) return authProxy(req, url);
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
   const route = routes[`${req.method} ${url.pathname.replace(/\/+$/, '') || '/'}`];

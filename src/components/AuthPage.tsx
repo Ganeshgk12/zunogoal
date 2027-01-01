@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { getPasswordResetToken, clearPasswordResetParams, resetPasswordWithToken } from '@/lib/passwordReset';
+import { requestPasswordResetCode, resetPasswordWithCode } from '@/lib/passwordReset';
 import appIcon from '@/assets/zuno/logo-black.png.asset.json';
 
 const emailSchema = z.string().email('Please enter a valid email address');
@@ -29,13 +29,13 @@ const COPY: Record<AuthMode, { kicker: string; title: string; intro: string; sub
   forgot: {
     kicker: 'Password',
     title: 'Reset your password.',
-    intro: 'Enter your email address and we will send you a link to choose a new password.',
-    submit: 'Send reset link',
+    intro: 'Enter your email address and we will send you a code to choose a new password.',
+    submit: 'Send code',
   },
   reset: {
     kicker: 'Password',
     title: 'Choose a new password.',
-    intro: 'Use at least 8 characters. You can sign in with it right away.',
+    intro: 'Enter the code from the email we sent you, and a new password of at least 8 characters.',
     submit: 'Save new password',
   },
 };
@@ -45,22 +45,25 @@ interface AuthPageProps {
 }
 
 export function AuthPage({ onAuthSuccess }: AuthPageProps) {
-  const [mode, setMode] = useState<AuthMode>(() => (getPasswordResetToken() ? 'reset' : 'login'));
+  const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; code?: string }>({});
 
   const validateInputs = (): boolean => {
-    const newErrors: { email?: string; password?: string; name?: string } = {};
+    const newErrors: { email?: string; password?: string; name?: string; code?: string } = {};
 
-    if (mode !== 'reset') {
-      const emailResult = emailSchema.safeParse(email);
-      if (!emailResult.success) {
-        newErrors.email = emailResult.error.errors[0].message;
-      }
+    const emailResult = emailSchema.safeParse(email);
+    if (!emailResult.success) {
+      newErrors.email = emailResult.error.errors[0].message;
+    }
+
+    if (mode === 'reset' && !/^\d{4,10}$/.test(code.trim())) {
+      newErrors.code = 'Enter the code from the email';
     }
 
     if (mode !== 'forgot') {
@@ -115,24 +118,24 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
 
     try {
       if (mode === 'forgot') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-          redirectTo: `${window.location.origin}/`,
-        });
+        const error = await requestPasswordResetCode(email);
         if (error) {
-          toast.error('Could not send the reset link', { description: error.message });
+          toast.error('Could not send the code', { description: error });
           return;
         }
         toast.success('Check your email', {
-          description: 'If an account exists for that address, a reset link is on its way.',
+          description: 'If an account exists for that address, a code is on its way.',
         });
-        setMode('login');
+        setCode('');
+        setPassword('');
+        setMode('reset');
       } else if (mode === 'reset') {
-        const error = await resetPasswordWithToken(password);
+        const error = await resetPasswordWithCode(email, code, password);
         if (error) {
           toast.error('Could not change the password', { description: error });
           return;
         }
-        clearPasswordResetParams();
+        setCode('');
         setPassword('');
         setMode('login');
         toast.success('Password changed', { description: 'Sign in with your new password.' });
@@ -207,7 +210,6 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
   };
 
   const switchMode = (next: AuthMode) => {
-    if (mode === 'reset') clearPasswordResetParams();
     setMode(next);
     setPassword('');
     setErrors({});
@@ -319,7 +321,6 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 </div>
               )}
 
-              {mode !== 'reset' && (
               <div>
                 <label htmlFor="email" className={labelClass}>
                   Email address
@@ -336,6 +337,25 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 />
                 {errors.email && <p className="mt-2 text-xs text-destructive">{errors.email}</p>}
               </div>
+
+              {mode === 'reset' && (
+                <div>
+                  <label htmlFor="code" className={labelClass}>
+                    Code from email
+                  </label>
+                  <input
+                    type="text"
+                    id="code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="123456"
+                    className={inputClass}
+                    disabled={isSubmitting}
+                  />
+                  {errors.code && <p className="mt-2 text-xs text-destructive">{errors.code}</p>}
+                </div>
               )}
 
               {mode !== 'forgot' && (

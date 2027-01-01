@@ -35,7 +35,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // Only the app's own files are cached. Sign-in, data and file requests go straight to the
   // network, so private responses are never stored and real errors are not reported as a 503.
-  const isOwnFile = new URL(event.request.url).origin === self.location.origin;
+  const url = new URL(event.request.url);
+  const isOwnFile = url.origin === self.location.origin && !url.pathname.startsWith('/api/');
   if (event.request.method !== 'GET' || !isOwnFile) return;
 
   event.respondWith(

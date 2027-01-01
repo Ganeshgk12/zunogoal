@@ -46,5 +46,6 @@ export async function signedUrl(bucket: Bucket, key: string, expiresIn: number):
   const url = new URL(objectUrl(bucket, key));
   url.searchParams.set('X-Amz-Expires', String(Math.max(1, Math.min(Math.floor(expiresIn), 604800))));
   const signed = await s3().sign(url.toString(), { method: 'GET', aws: { signQuery: true } });
-  return signed.url;
+  // Same signed path and query, served through the app's domain (the rewrite restores the host).
+  return env.publicFilesUrl() + signed.url.slice(env.s3Endpoint().length);
 }

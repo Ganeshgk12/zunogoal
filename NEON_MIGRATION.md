@@ -65,5 +65,18 @@ sticky notes, a template, focus sessions and a badge (inserted with SQL on Neon)
 
 - The five real accounts were recreated in Neon Auth with their original user ids, and all of their rows and files were copied from the Lovable database and storage.
 - Not copied: the `agent-test+…` profiles (no login exists for them) and the old push subscriptions (they only work with Lovable's push key).
-- Lovable passwords cannot be carried over. Those users choose a new one with "Forgot password?" on the sign-in page (`src/lib/passwordReset.ts`).
+- Lovable passwords cannot be carried over. Those users choose a new one with "Forgot password?" on the sign-in page, which emails a code (`src/lib/passwordReset.ts`).
 - Neon branch `backup-before-lovable-import` holds the state from before the import.
+
+## Backend through the app's own domain (2027-01-01)
+
+Some routers and providers (seen on Jio fibre) refuse to look up `*.aws.neon.tech`, so browsers there could not sign in or load data. Production builds (`.env.production`) now use paths on the app's domain, and `render.yaml` rewrites them:
+
+| Path | Goes to |
+|---|---|
+| `/api/auth/*` | `/auth/*` on the ZunoGoal API, which proxies Neon Auth (`server/src/authProxy.ts`) |
+| `/api/rest/*` | Neon Data API |
+| `/api/app/*` | ZunoGoal API |
+| `/api/files/*` | Neon Object Storage (presigned links only) |
+
+Google sign-in still passes through a Neon address on the way back, so it does not work on networks that refuse those lookups; email and password does.
