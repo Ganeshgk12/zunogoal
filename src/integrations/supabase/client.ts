@@ -50,7 +50,7 @@ type SignedUrl = { path: string | null; signedUrl: string; error: string | null 
 
 const storage = {
   from: (bucket: string) => ({
-    upload: (path: string, file: Blob | File, options?: { contentType?: string }): Result<{ path: string }> =>
+    upload: (path: string, file: Blob | File, options?: { contentType?: string; upsert?: boolean }): Result<{ path: string }> =>
       api<{ path: string }>(
         `/storage/upload?bucket=${encodeURIComponent(bucket)}&path=${encodeURIComponent(path)}`,
         {

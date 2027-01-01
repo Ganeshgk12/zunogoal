@@ -2,20 +2,50 @@ import React, { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { getPasswordResetToken, clearPasswordResetParams, resetPasswordWithToken } from '@/lib/passwordReset';
 import appIcon from '@/assets/zuno/logo-black.png.asset.json';
 
 const emailSchema = z.string().email('Please enter a valid email address');
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
+// Neon Auth requires at least 8 characters for a new password.
+const newPasswordSchema = z.string().min(8, 'Password must be at least 8 characters');
 const nameSchema = z.string().min(1, 'Name is required').max(50, 'Name is too long');
 
-type AuthMode = 'login' | 'signup';
+type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
+
+const COPY: Record<AuthMode, { kicker: string; title: string; intro: string; submit: string }> = {
+  login: {
+    kicker: 'Returning',
+    title: 'Welcome back.',
+    intro: 'Sign in to pick up where you left off.',
+    submit: 'Sign in',
+  },
+  signup: {
+    kicker: 'New here',
+    title: 'Create your account.',
+    intro: 'A few details and your first page is ready.',
+    submit: 'Create account',
+  },
+  forgot: {
+    kicker: 'Password',
+    title: 'Reset your password.',
+    intro: 'Enter your email address and we will send you a link to choose a new password.',
+    submit: 'Send reset link',
+  },
+  reset: {
+    kicker: 'Password',
+    title: 'Choose a new password.',
+    intro: 'Use at least 8 characters. You can sign in with it right away.',
+    submit: 'Save new password',
+  },
+};
 
 interface AuthPageProps {
   onAuthSuccess: () => void;
 }
 
 export function AuthPage({ onAuthSuccess }: AuthPageProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(() => (getPasswordResetToken() ? 'reset' : 'login'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -26,14 +56,18 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
   const validateInputs = (): boolean => {
     const newErrors: { email?: string; password?: string; name?: string } = {};
 
-    const emailResult = emailSchema.safeParse(email);
-    if (!emailResult.success) {
-      newErrors.email = emailResult.error.errors[0].message;
+    if (mode !== 'reset') {
+      const emailResult = emailSchema.safeParse(email);
+      if (!emailResult.success) {
+        newErrors.email = emailResult.error.errors[0].message;
+      }
     }
 
-    const passwordResult = passwordSchema.safeParse(password);
-    if (!passwordResult.success) {
-      newErrors.password = passwordResult.error.errors[0].message;
+    if (mode !== 'forgot') {
+      const passwordResult = (mode === 'reset' ? newPasswordSchema : passwordSchema).safeParse(password);
+      if (!passwordResult.success) {
+        newErrors.password = passwordResult.error.errors[0].message;
+      }
     }
 
     if (mode === 'signup') {
@@ -80,7 +114,29 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
     setIsSubmitting(true);
 
     try {
-      if (mode === 'signup') {
+      if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+          redirectTo: `${window.location.origin}/`,
+        });
+        if (error) {
+          toast.error('Could not send the reset link', { description: error.message });
+          return;
+        }
+        toast.success('Check your email', {
+          description: 'If an account exists for that address, a reset link is on its way.',
+        });
+        setMode('login');
+      } else if (mode === 'reset') {
+        const error = await resetPasswordWithToken(password);
+        if (error) {
+          toast.error('Could not change the password', { description: error });
+          return;
+        }
+        clearPasswordResetParams();
+        setPassword('');
+        setMode('login');
+        toast.success('Password changed', { description: 'Sign in with your new password.' });
+      } else if (mode === 'signup') {
         const redirectUrl = `${window.location.origin}/`;
 
         const { data, error } = await supabase.auth.signUp({
@@ -150,10 +206,14 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
     }
   };
 
-  const toggleMode = () => {
-    setMode(mode === 'login' ? 'signup' : 'login');
+  const switchMode = (next: AuthMode) => {
+    if (mode === 'reset') clearPasswordResetParams();
+    setMode(next);
+    setPassword('');
     setErrors({});
   };
+
+  const showGoogle = mode === 'login' || mode === 'signup';
 
   const inputClass =
     'w-full border-b border-border bg-transparent px-0 py-3 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground disabled:opacity-50';
@@ -202,17 +262,17 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
             </div>
 
             <p className="font-mono text-[11px] uppercase tracking-[0.32em] text-muted-foreground">
-              {mode === 'login' ? 'Returning' : 'New here'}
+              {COPY[mode].kicker}
             </p>
             <h1 className="mt-3 font-display text-4xl font-semibold leading-tight sm:text-5xl">
-              {mode === 'login' ? 'Welcome back.' : 'Create your account.'}
+              {COPY[mode].title}
             </h1>
             <p className="mt-3 text-sm text-muted-foreground">
-              {mode === 'login'
-                ? 'Sign in to pick up where you left off.'
-                : 'A few details and your first page is ready.'}
+              {COPY[mode].intro}
             </p>
 
+            {showGoogle ? (
+            <>
             <button
               type="button"
               onClick={handleGoogleSignIn}
@@ -235,6 +295,10 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
               </span>
               <div className="h-px flex-1 bg-border" />
             </div>
+            </>
+            ) : (
+              <div className="mt-8" />
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {mode === 'signup' && (
@@ -255,6 +319,7 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 </div>
               )}
 
+              {mode !== 'reset' && (
               <div>
                 <label htmlFor="email" className={labelClass}>
                   Email address
@@ -271,43 +336,57 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 />
                 {errors.email && <p className="mt-2 text-xs text-destructive">{errors.email}</p>}
               </div>
+              )}
 
+              {mode !== 'forgot' && (
               <div>
                 <label htmlFor="password" className={labelClass}>
-                  Password
+                  {mode === 'reset' ? 'New password' : 'Password'}
                 </label>
                 <input
                   type="password"
                   id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'signup' ? 'At least 6 characters' : 'Enter your password'}
+                  placeholder={mode === 'reset' ? 'At least 8 characters' : mode === 'signup' ? 'At least 6 characters' : 'Enter your password'}
                   className={inputClass}
                   disabled={isSubmitting}
                 />
                 {errors.password && (
                   <p className="mt-2 text-xs text-destructive">{errors.password}</p>
                 )}
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="mt-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Forgot password?
+                  </button>
+                )}
               </div>
+              )}
 
               <button
                 type="submit"
                 disabled={isSubmitting || isGoogleLoading}
                 className="w-full rounded-full bg-foreground px-6 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-background transition-transform active:scale-[0.98] disabled:opacity-50"
               >
-                {isSubmitting ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+                {isSubmitting ? 'Please wait…' : COPY[mode].submit}
               </button>
             </form>
 
             <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6">
               <button
                 type="button"
-                onClick={toggleMode}
+                onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
                 className="text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
               >
                 {mode === 'login'
                   ? "Don't have an account? Sign up →"
-                  : 'Already have an account? Sign in →'}
+                  : mode === 'signup'
+                    ? 'Already have an account? Sign in →'
+                    : 'Back to sign in →'}
               </button>
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 Your data is stored securely and encrypted

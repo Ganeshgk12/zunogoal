@@ -60,3 +60,10 @@ queries); RPCs `my_task_participants`; `daily_nudges` upsert. No console errors.
 
 The test account holds mock tasks, goals, notes, habits, a long-term goal, a goal map,
 sticky notes, a template, focus sessions and a badge (inserted with SQL on Neon).
+
+## Lovable data import (2027-01-01)
+
+- The five real accounts were recreated in Neon Auth with their original user ids, and all of their rows and files were copied from the Lovable database and storage.
+- Not copied: the `agent-test+…` profiles (no login exists for them) and the old push subscriptions (they only work with Lovable's push key).
+- Lovable passwords cannot be carried over. Those users choose a new one with "Forgot password?" on the sign-in page (`src/lib/passwordReset.ts`).
+- Neon branch `backup-before-lovable-import` holds the state from before the import.

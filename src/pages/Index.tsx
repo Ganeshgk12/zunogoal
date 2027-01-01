@@ -3,6 +3,7 @@ import { useApp } from '@/contexts/AppContext';
 import { AuthPage } from '@/components/AuthPage';
 import { Dashboard } from '@/components/Dashboard';
 import { LandingPage } from '@/components/LandingPage';
+import { getPasswordResetToken } from '@/lib/passwordReset';
 import { Helmet } from 'react-helmet';
 
 function AppContent() {
@@ -12,7 +13,7 @@ function AppContent() {
   useEffect(() => {
     // Check if user has visited before
     const hasVisited = localStorage.getItem('has_visited');
-    if (!hasVisited && !isAuthenticated) {
+    if (!hasVisited && !isAuthenticated && !getPasswordResetToken()) {
       setShowLanding(true);
     }
   }, [isAuthenticated]);
