@@ -1,0 +1,30 @@
+# The ZunoGoal web app on Render (static site).
+# The /api/* rewrites send backend traffic through the app's own domain. Some home routers
+# and providers refuse to look up *.aws.neon.tech, which breaks sign-in and data there.
+services:
+  - type: web
+    runtime: static
+    name: zunogoal
+    repo: https://github.com/Ganeshgk12/zunogoal
+    branch: neon-migration
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    domains:
+      - zozunogoal.zozuno.space
+    routes:
+      # Neon Auth
+      - type: rewrite
+        source: /api/auth/*
+        destination: https://ep-nameless-bonus-bisj5wyq.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth/*
+      # Neon Data API
+      - type: rewrite
+        source: /api/rest/*
+        destination: https://ep-nameless-bonus-bisj5wyq.apirest.c-5.ap-southeast-1.aws.neon.tech/neondb/rest/v1/*
+      # ZunoGoal API (Neon Function in server/)
+      - type: rewrite
+        source: /api/app/*
+        destination: https://br-calm-dust-bikj2ty7-api.compute.c-5.ap-southeast-1.aws.neon.tech/*
+      # Neon Object Storage, reached only through presigned links
+      - type: rewrite
+        source: /api/files/*
+        destination: https://br-calm-dust-bikj2ty7.storage.c-5.ap-southeast-1.aws.neon.tech/*
