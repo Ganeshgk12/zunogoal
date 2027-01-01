@@ -1,5 +1,5 @@
-const CACHE_NAME = 'productivity-zuno-v4';
-const STATIC_CACHE = 'productivity-static-zuno-v4';
+const CACHE_NAME = 'productivity-zuno-v5';
+const STATIC_CACHE = 'productivity-static-zuno-v5';
 
 const urlsToCache = [
   '/',
@@ -33,6 +33,11 @@ self.addEventListener('activate', (event) => {
 
 // Fetch event - Network first, fallback to cache
 self.addEventListener('fetch', (event) => {
+  // Only the app's own files are cached. Sign-in, data and file requests go straight to the
+  // network, so private responses are never stored and real errors are not reported as a 503.
+  const isOwnFile = new URL(event.request.url).origin === self.location.origin;
+  if (event.request.method !== 'GET' || !isOwnFile) return;
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
