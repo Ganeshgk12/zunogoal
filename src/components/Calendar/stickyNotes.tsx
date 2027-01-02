@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import pushPin from '@/assets/push-pin.png';
+import pushPin from '@/assets/push-pin.webp';
 
 export const STICKY_DRAG_TYPE = 'application/x-sticky-id';
 
@@ -29,10 +29,10 @@ export interface StickyNoteItem {
 
 interface StickyValue {
   notes: StickyNoteItem[];
-  addNote: (content: string, color: string) => Promise<void>;
+  addNote: (content: string, color: string) => Promise<boolean>;
   pinNote: (id: string, date: Date | null) => Promise<void>;
   removeNote: (id: string) => Promise<void>;
-  updateNote: (id: string, content: string, color: string) => Promise<void>;
+  updateNote: (id: string, content: string, color: string) => Promise<boolean>;
   notesForDate: (date: Date) => StickyNoteItem[];
 }
 
@@ -46,19 +46,29 @@ export function StickyNotesProvider({ children }: { children: React.ReactNode })
       .from('sticky_notes')
       .select('id, content, color, pinned_date, created_at')
       .order('created_at', { ascending: false })
-      .then(({ data }) => setNotes((data as StickyNoteItem[]) || []));
+      .then(({ data, error }) => {
+        if (error) toast.error('Could not load sticky notes');
+        setNotes((data as StickyNoteItem[]) || []);
+      });
   }, []);
 
   const addNote = useCallback(async (content: string, color: string) => {
     const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return;
+    if (!auth.user) {
+      toast.error('Could not save sticky note');
+      return false;
+    }
     const { data, error } = await supabase
       .from('sticky_notes')
       .insert({ content, color, user_id: auth.user.id })
       .select('id, content, color, pinned_date, created_at')
       .single();
-    if (error || !data) return void toast.error('Could not save sticky note');
+    if (error || !data) {
+      toast.error('Could not save sticky note');
+      return false;
+    }
     setNotes((prev) => [data as StickyNoteItem, ...prev]);
+    return true;
   }, []);
 
   const pinNote = useCallback(async (id: string, date: Date | null) => {
@@ -70,15 +80,20 @@ export function StickyNotesProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const removeNote = useCallback(async (id: string) => {
+    const { error } = await supabase.from('sticky_notes').delete().eq('id', id);
+    if (error) return void toast.error('Could not delete sticky note');
     setNotes((prev) => prev.filter((n) => n.id !== id));
-    await supabase.from('sticky_notes').delete().eq('id', id);
   }, []);
 
   const updateNote = useCallback(async (id: string, content: string, color: string) => {
-    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content, color } : n)));
     const { error } = await supabase.from('sticky_notes').update({ content, color }).eq('id', id);
-    if (error) toast.error('Could not update sticky note');
-    else toast.success('Sticky note updated');
+    if (error) {
+      toast.error('Could not update sticky note');
+      return false;
+    }
+    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, content, color } : n)));
+    toast.success('Sticky note updated');
+    return true;
   }, []);
 
   const notesForDate = useCallback(
@@ -159,7 +174,7 @@ export function StickyNoteCard({ note, draggable }: { note: StickyNoteItem; drag
             </PopoverTrigger>
             <PopoverContent className="w-56 space-y-2 p-3">
               <p className="text-xs font-medium">Pin to day</p>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input aria-label="Date for this note" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               <Button size="sm" className="w-full" onClick={() => date && pinNote(note.id, new Date(`${date}T00:00:00`))}>
                 Pin note
               </Button>
@@ -192,6 +207,7 @@ export function StickyEditorDialog({
   const { addNote, updateNote } = useStickyNotes();
   const [text, setText] = useState('');
   const [color, setColor] = useState('yellow');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -202,10 +218,15 @@ export function StickyEditorDialog({
 
   const save = async () => {
     const value = text.trim();
-    if (!value) return;
-    if (note) await updateNote(note.id, value, color);
-    else await addNote(value, color);
-    onOpenChange(false);
+    if (!value || saving) return;
+    setSaving(true);
+    try {
+      // Stay open when saving fails, so the text is not lost.
+      const saved = note ? await updateNote(note.id, value, color) : await addNote(value, color);
+      if (saved) onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -250,7 +271,7 @@ export function StickyEditorDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={save} disabled={!text.trim()}>Save</Button>
+          <Button onClick={save} disabled={!text.trim() || saving}>Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

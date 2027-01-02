@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 import { computeAlertAt, computeReminderAt } from '@/lib/reminders';
+import { removePushSubscription } from '@/lib/pushSubscription';
 import { getNewAchievementProgress } from '@/components/Rewards/achievementRules';
 
 interface AppContextType {
@@ -14,35 +15,45 @@ interface AppContextType {
   session: Session | null;
   isAuthenticated: boolean;
   logout: () => Promise<void>;
+  /** Opens the app after a successful sign-in. Resolves to false when there is no session yet. */
+  completeSignIn: () => Promise<boolean>;
   isLoading: boolean;
+  /** True when some of the user's data could not be loaded. */
+  loadError: boolean;
+  retryLoad: () => Promise<void>;
   
   currentView: ViewType;
   setCurrentView: (view: ViewType) => void;
   
   tasks: Task[];
   addTask: (task: Omit<Task, 'id' | 'userId' | 'createdAt'>) => Promise<string | null>;
-  updateTask: (id: string, updates: Partial<Task>) => void;
+  /** Saves all the tasks and returns their ids, or saves none and returns null. */
+  addTasks: (tasks: Omit<Task, 'id' | 'userId' | 'createdAt'>[]) => Promise<string[] | null>;
+  /** Resolves to false when the change could not be saved. */
+  updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>;
   deleteTask: (id: string) => void;
   getTasksForDate: (date: string) => Task[];
   refreshTasks: () => Promise<void>;
   
   dailyGoals: DailyGoal[];
-  addDailyGoal: (text: string) => void;
+  addDailyGoal: (text: string) => Promise<boolean>;
+  /** Saves all the goals or none of them. */
+  addDailyGoals: (texts: string[]) => Promise<boolean>;
   toggleDailyGoal: (id: string) => void;
   deleteDailyGoal: (id: string) => void;
   
   notes: Note[];
-  addNote: (content: string, color?: NoteColor) => void;
+  addNote: (content: string, color?: NoteColor) => Promise<boolean>;
   updateNote: (id: string, updates: { content?: string; color?: NoteColor }) => void;
   deleteNote: (id: string) => void;
   toggleNotePin: (id: string) => void;
   
   focusSessions: FocusSession[];
-  addFocusSession: (session: Omit<FocusSession, 'id' | 'userId'>) => void;
+  addFocusSession: (session: Omit<FocusSession, 'id' | 'userId'>) => Promise<boolean>;
   
   habits: Habit[];
   habitCompletions: HabitCompletion[];
-  addHabit: (name: string, icon: string, color: string) => void;
+  addHabit: (name: string, icon: string, color: string) => Promise<boolean>;
   deleteHabit: (id: string) => void;
   toggleHabitCompletion: (habitId: string, date: string) => void;
   getHabitStreak: (habitId: string) => number;
@@ -89,6 +100,36 @@ function groupTaskParticipants(rows: Array<{ task_id: string; user_id: string; u
   return grouped;
 }
 
+/** Turns a database row into a task; `userId` is the signed-in user. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const toTask = (t: any, userId: string, participantsByTask: Map<string, TaskParticipant[]>): Task => ({
+  id: t.id,
+  userId: t.user_id,
+  title: t.title,
+  description: t.description || undefined,
+  date: t.date,
+  time: t.time || undefined,
+  endTime: t.end_time || undefined,
+  endDate: t.end_date || undefined,
+  allDay: t.all_day ?? false,
+  autoComplete: t.auto_complete ?? false,
+  reminderType: (t.reminder_type as 'start' | 'end' | null) ?? null,
+  reminderMinutes: t.reminder_minutes ?? null,
+  reminderAt: t.reminder_at ?? null,
+  toneType: ((t.tone_type as 'default' | 'voice') ?? 'default'),
+  voiceMessage: t.voice_message ?? null,
+  voiceGender: (t.voice_gender as 'male' | 'female' | null) ?? null,
+  toneAudioUrl: t.tone_audio_url ?? null,
+  completed: t.completed || false,
+  completedAt: t.completed_at || undefined,
+  priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
+  color: t.color || undefined,
+  tag: t.tag || undefined,
+  createdAt: t.created_at,
+  isShared: t.user_id !== userId,
+  participants: participantsByTask.get(t.id),
+});
+
 async function saveSucceeded(
   operation: PromiseLike<{ error: { message: string } | null }>,
   failureMessage: string,
@@ -105,10 +146,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const profileLoad = useRef<{ userId: string; promise: Promise<void> } | null>(null);
   const [currentView, setCurrentView] = useState<ViewType>('calendar');
   const [tasks, setTasks] = useState<Task[]>([]);
   const tasksRef = useRef<Task[]>([]);
-  const manualUncheckedRef = useRef<Set<string>>(new Set());
   const autoInFlightRef = useRef<Set<string>>(new Set());
   useEffect(() => { tasksRef.current = tasks; }, [tasks]);
   const [dailyGoals, setDailyGoals] = useState<DailyGoal[]>([]);
@@ -137,57 +179,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Load all user data from Supabase
   const loadUserData = useCallback(async (userId: string) => {
     rewardsLoadedFor.current = null;
-    console.log('Loading user data for:', userId);
     // Remember the user's time zone so the 11 AM "no tasks yet" reminder fires on their local clock.
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
       void supabase.from('daily_nudges').upsert({ user_id: userId, timezone: tz }, { onConflict: 'user_id' }).then(() => {});
     } catch { /* ignore */ }
+    const failures: unknown[] = [];
     try {
       // Load tasks
       const { data: tasksData, error: tasksError } = await supabase
         .from('tasks')
         .select('*');
-      const { data: participantRows } = await supabase.rpc('my_task_participants');
+      const { data: participantRows, error: participantsError } = await supabase.rpc('my_task_participants');
+      if (tasksError) failures.push(tasksError);
+      if (participantsError) failures.push(participantsError);
       const participantsByTask = groupTaskParticipants(participantRows);
       
-      console.log('Tasks loaded:', tasksData?.length, tasksError);
-      
       if (tasksData) {
-        setTasks(tasksData.map(t => ({
-          id: t.id,
-          userId: t.user_id,
-          title: t.title,
-          description: t.description || undefined,
-          date: t.date,
-          time: (t as any).time || undefined,
-          endTime: (t as any).end_time || undefined,
-          endDate: (t as any).end_date || undefined,
-          allDay: (t as any).all_day ?? false,
-          autoComplete: (t as any).auto_complete ?? false,
-          reminderType: ((t as any).reminder_type as 'start' | 'end' | null) ?? null,
-          reminderMinutes: (t as any).reminder_minutes ?? null,
-          reminderAt: (t as any).reminder_at ?? null,
-          toneType: (((t as any).tone_type as 'default' | 'voice') ?? 'default'),
-          voiceMessage: (t as any).voice_message ?? null,
-          voiceGender: ((t as any).voice_gender as 'male' | 'female' | null) ?? null,
-          toneAudioUrl: (t as any).tone_audio_url ?? null,
-          completed: t.completed || false,
-          completedAt: t.completed_at || undefined,
-          priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
-          color: t.color || undefined,
-          tag: t.tag || undefined,
-          createdAt: t.created_at,
-          isShared: t.user_id !== userId,
-          participants: participantsByTask.get(t.id),
-        })));
+        setTasks(tasksData.map(t => toTask(t, userId, participantsByTask)));
       }
 
       // Load daily goals
-      const { data: goalsData } = await supabase
+      const { data: goalsData, error: goalsError } = await supabase
         .from('daily_goals')
         .select('*')
         .eq('user_id', userId);
+      if (goalsError) failures.push(goalsError);
       
       if (goalsData) {
         setDailyGoals(goalsData.map(g => ({
@@ -200,10 +217,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Load notes
-      const { data: notesData } = await supabase
+      const { data: notesData, error: notesError } = await supabase
         .from('notes')
         .select('*')
         .eq('user_id', userId);
+      if (notesError) failures.push(notesError);
       
       if (notesData) {
         setNotes(notesData.map(n => ({
@@ -218,10 +236,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Load focus sessions
-      const { data: sessionsData } = await supabase
+      const { data: sessionsData, error: sessionsError } = await supabase
         .from('focus_sessions')
         .select('*')
         .eq('user_id', userId);
+      if (sessionsError) failures.push(sessionsError);
       
       if (sessionsData) {
         setFocusSessions(sessionsData.map(s => ({
@@ -234,10 +253,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Load habits
-      const { data: habitsData } = await supabase
+      const { data: habitsData, error: habitsError } = await supabase
         .from('habits')
         .select('*')
         .eq('user_id', userId);
+      if (habitsError) failures.push(habitsError);
       
       if (habitsData) {
         setHabits(habitsData.map(h => ({
@@ -252,10 +272,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Load habit completions
-      const { data: completionsData } = await supabase
+      const { data: completionsData, error: completionsError } = await supabase
         .from('habit_completions')
         .select('*')
         .eq('user_id', userId);
+      if (completionsError) failures.push(completionsError);
       
       if (completionsData) {
         setHabitCompletions(completionsData.map(c => ({
@@ -273,6 +294,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .select('*')
         .eq('user_id', userId);
       
+      if (badgesError) failures.push(badgesError);
       if (badgesData && !badgesError) {
         rewardsLoadedFor.current = userId;
         setBadges(badgesData.map(b => ({
@@ -284,10 +306,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         })));
       }
       
-      console.log('All data loaded successfully');
     } catch (error) {
-      console.error('Error loading user data:', error);
+      failures.push(error);
     }
+    if (failures.length) console.error('Some data could not be loaded:', failures);
+    setLoadError(failures.length > 0);
   }, []);
 
   // Load or create user profile
@@ -307,7 +330,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         todaysFocus: userData.todays_focus || '',
         avatar: (userData as any).avatar || undefined,
         bio: (userData as any).bio || '',
-        email: (userData as any).email || authUser.email || '',
+        email: authUser.email || (userData as any).email || '',
         whatsapp: (userData as any).whatsapp_number || undefined,
         clockWidget: {
           enabled: userData.clock_widget_enabled ?? true,
@@ -350,34 +373,58 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           },
         };
         setUser(newUser);
+        setLoadError(false);
+      } else {
+        throw new Error(insertError.message);
       }
+    } else {
+      throw new Error(error.message);
     }
   }, [loadUserData]);
+
+  // Sign-in, the auth listener and the first session check can all ask for the profile at the
+  // same moment; they share one load.
+  const loadProfile = useCallback((authUser: SupabaseUser): Promise<void> => {
+    if (profileLoad.current?.userId === authUser.id) return profileLoad.current.promise;
+    const promise = loadOrCreateUserProfile(authUser)
+      .catch((error) => {
+        console.error('Profile could not be loaded:', error);
+        setLoadError(true);
+      })
+      .finally(() => {
+        if (profileLoad.current?.promise === promise) profileLoad.current = null;
+      });
+    profileLoad.current = { userId: authUser.id, promise };
+    return promise;
+  }, [loadOrCreateUserProfile]);
+
+  const clearUserData = useCallback(() => {
+    setLoadError(false);
+    setUser(null);
+    setTasks([]);
+    setDailyGoals([]);
+    setNotes([]);
+    setFocusSessions([]);
+    setBadges([]);
+    setHabits([]);
+    setHabitCompletions([]);
+  }, []);
 
   // Set up auth state listener
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, newSession) => {
-        console.log('Auth state changed:', event, newSession?.user?.id);
         setSession(newSession);
         if (event === 'INITIAL_SESSION') setIsLoading(false);
 
         if (newSession?.user) {
           // Defer the profile loading to avoid deadlock
           setTimeout(() => {
-            loadOrCreateUserProfile(newSession.user);
+            void loadProfile(newSession.user);
           }, 0);
         } else {
-          // Clear user data on logout
-          setUser(null);
-          setTasks([]);
-          setDailyGoals([]);
-          setNotes([]);
-          setFocusSessions([]);
-          setBadges([]);
-          setHabits([]);
-          setHabitCompletions([]);
+          clearUserData();
         }
       }
     );
@@ -388,11 +435,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const loadingTimeout = setTimeout(() => setIsLoading(false), 8000);
     supabase.auth.getSession()
       .then(({ data: { session: existingSession } }) => {
-        console.log('Existing session:', existingSession?.user?.id);
         setSession(existingSession);
 
         if (existingSession?.user) {
-          loadOrCreateUserProfile(existingSession.user);
+          void loadProfile(existingSession.user);
         }
       })
       .catch((error) => console.error('Session check failed:', error))
@@ -402,7 +448,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
 
     return () => subscription.unsubscribe();
-  }, [loadOrCreateUserProfile]);
+  }, [loadProfile, clearUserData]);
 
   // Apply theme
   useEffect(() => {
@@ -513,7 +559,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Check for monthly badge
   const checkMonthlyBadge = useCallback(async () => {
-    if (!user) return;
+    // Wait for the saved badges, or the same badge could be awarded twice.
+    if (!user || rewardsLoadedFor.current !== user.id) return;
 
     const now = new Date();
     const monthStart = startOfMonth(now);
@@ -536,22 +583,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const monthKey = format(now, 'yyyy-MM');
       const existingBadge = badges.find(b => b.type === 'monthly_streak' && b.month === monthKey);
       
-      if (!existingBadge) {
+      const flightKey = `${user.id}:monthly:${monthKey}`;
+      if (!existingBadge && !rewardInFlight.current.has(flightKey)) {
+        rewardInFlight.current.add(flightKey);
         const newBadge: Badge = {
-          id: uuidv4(),
+          id: uuidv5(`goalpath:monthly:${user.id}:${monthKey}`, uuidv5.URL),
           userId: user.id,
           type: 'monthly_streak',
           earnedAt: new Date().toISOString(),
           month: monthKey,
         };
         
-        await supabase.from('badges').insert({
+        const { error } = await supabase.from('badges').upsert({
           id: newBadge.id,
           user_id: newBadge.userId,
           type: newBadge.type,
           earned_at: newBadge.earnedAt,
           month: newBadge.month,
-        });
+        }, { onConflict: 'id', ignoreDuplicates: true });
+        rewardInFlight.current.delete(flightKey);
+        if (error) {
+          console.error('Monthly badge could not be saved:', error);
+          return;
+        }
         
         setBadges(prev => [...prev, newBadge]);
         setCelebrationBadge(newBadge);
@@ -596,9 +650,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [user, tasks, focusSessions, notes, dailyGoals, habitCompletions, streakData.longestStreak, badges]);
 
+  // Neon Auth does not announce email sign-ins: its reply has a token and a user but no session,
+  // so the listener above stays silent. Read the new session here instead.
+  const completeSignIn = async (): Promise<boolean> => {
+    const { data: { session: newSession } } = await supabase.auth.getSession();
+    if (!newSession?.user) return false;
+    setSession(newSession);
+    void loadProfile(newSession.user);
+    return true;
+  };
+
+  const retryLoad = async () => {
+    if (session?.user) await loadProfile(session.user);
+  };
+
   const logout = async () => {
-    console.log('Logging out');
-    await supabase.auth.signOut();
+    // Otherwise this device would keep showing the old account's reminders.
+    await removePushSubscription();
+    // Neon Auth returns some errors and throws others, such as a lost connection.
+    const { error } = await supabase.auth.signOut().catch((reason: unknown) => ({ error: reason }));
+    if (error) {
+      console.error('Sign-out failed:', error);
+      toast.error('Could not sign out', { description: 'Check your connection and try again.' });
+      return;
+    }
+    // Neon Auth does not always announce the change, so the sign-in page is opened here.
+    setSession(null);
+    clearUserData();
+    setCurrentView('calendar');
   };
 
   /**
@@ -626,22 +705,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>): Promise<string | null> => {
-    if (!user) return null;
-
+  /** Builds a new task; `existing` is every task before it, used to pick its color. */
+  const buildTask = (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>, userId: string, existing: Task[]): Task => {
     // Colors are assigned automatically by code using a rotating palette so
     // that consecutive tasks never repeat the same hue.
-    const sameDay = tasks.filter(t => t.date === taskData.date);
+    const sameDay = existing.filter(t => t.date === taskData.date);
     const lastColor = sameDay.length
       ? sameDay[sameDay.length - 1].color
-      : tasks[tasks.length - 1]?.color;
-    const autoColor = pickTaskColor(tasks.length + sameDay.length, lastColor);
+      : existing[existing.length - 1]?.color;
+    const autoColor = pickTaskColor(existing.length + sameDay.length, lastColor);
 
     const newTask: Task = {
       ...taskData,
       color: autoColor,
       id: uuidv4(),
-      userId: user.id,
+      userId,
       createdAt: new Date().toISOString(),
     };
     newTask.reminderAt = computeReminderAt({
@@ -652,9 +730,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reminderType: newTask.reminderType,
       reminderMinutes: newTask.reminderMinutes,
     });
+    return newTask;
+  };
 
-    
-    const saved = await saveSucceeded(supabase.from('tasks').insert({
+  const taskRow = (newTask: Task) => ({
       id: newTask.id,
       user_id: newTask.userId,
       title: newTask.title,
@@ -683,7 +762,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       priority: newTask.priority,
       color: newTask.color,
       tag: newTask.tag,
-    }), 'Task could not be saved');
+  });
+
+  const addTask = async (taskData: Omit<Task, 'id' | 'userId' | 'createdAt'>): Promise<string | null> => {
+    if (!user) return null;
+    const newTask = buildTask(taskData, user.id, tasks);
+    const saved = await saveSucceeded(supabase.from('tasks').insert(taskRow(newTask)), 'Task could not be saved');
     if (!saved) return null;
     
     setTasks(prev => [...prev, newTask]);
@@ -694,13 +778,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return newTask.id;
   };
 
-  const updateTask = async (id: string, updates: Partial<Task>, fromAuto = false) => {
+  const addTasks = async (list: Omit<Task, 'id' | 'userId' | 'createdAt'>[]): Promise<string[] | null> => {
+    if (!user) return null;
+    if (!list.length) return [];
+    const newTasks: Task[] = [];
+    for (const taskData of list) newTasks.push(buildTask(taskData, user.id, [...tasks, ...newTasks]));
+    // One insert, so the database keeps all of them or none.
+    const saved = await saveSucceeded(supabase.from('tasks').insert(newTasks.map(taskRow)), newTasks.length > 1 ? 'Tasks could not be saved' : 'Task could not be saved');
+    if (!saved) return null;
+    setTasks(prev => [...prev, ...newTasks]);
+    newTasks.filter(t => t.toneType === 'voice').forEach(t => {
+      void ensureToneAudio(t.id, t.voiceMessage || t.title, t.voiceGender ?? 'female');
+    });
+    return newTasks.map(t => t.id);
+  };
+
+  const updateTask = async (id: string, updates: Partial<Task>, fromAuto = false): Promise<boolean> => {
     const task = tasksRef.current.find(t => t.id === id);
-    if (!task) return;
+    if (!task) return false;
 
     // Shared with me: I can only tick it complete; the owner controls everything else.
     if (task.isShared) {
-      if (updates.completed === undefined) return;
+      if (updates.completed === undefined) return false;
       const done = updates.completed;
       const next = { ...task, completed: done, completedAt: done ? new Date().toISOString() : undefined };
       tasksRef.current = tasksRef.current.map(t => t.id === id ? next : t);
@@ -711,17 +810,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setTasks(prev => prev.map(t => t.id === id ? task : t));
         toast.error('Could not update the shared task');
       }
-      return;
+      return !error;
     }
 
-    // User manually un-completed an auto-complete task: never re-complete it automatically.
-    if (!fromAuto && updates.completed === false && task.completed) {
-      manualUncheckedRef.current.add(id);
-    }
-    if (!fromAuto && updates.completed === true) {
-      manualUncheckedRef.current.delete(id);
-    }
-    
+    // Reopening an auto-complete task by hand turns auto-complete off, or it would be
+    // completed again right away here or by the server.
+    const reopened = !fromAuto && updates.completed === false && task.completed && task.autoComplete;
+    if (reopened && updates.autoComplete === undefined) updates = { ...updates, autoComplete: false };
+
     const updated = { ...task, ...updates };
     if (updates.completed === true && !task.completed) {
       updated.completedAt = new Date().toISOString();
@@ -770,7 +866,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reminder_minutes: updated.reminderMinutes ?? null,
       reminder_at: updated.reminderAt,
       alert_at: nextAlertAt,
-      ...(nextAlertAt !== prevAlertAt ? { alert_sent_at: null } : {}),
+      ...(nextAlertAt !== prevAlertAt
+        // An alert time that has already passed must not be sent late.
+        ? { alert_sent_at: nextAlertAt && new Date(nextAlertAt) <= new Date() ? new Date().toISOString() : null }
+        : {}),
       tone_type: updated.toneType ?? 'default',
       voice_message: updated.toneType === 'voice' ? (updated.voiceMessage || updated.title) : null,
       voice_gender: updated.toneType === 'voice' ? (updated.voiceGender ?? 'female') : null,
@@ -788,8 +887,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         tasksRef.current = tasksRef.current.map(t => t.id === id ? task : t);
         setTasks(prev => prev.map(t => t.id === id ? task : t));
       }
-      return;
+      return false;
     }
+    if (reopened && !updated.autoComplete) toast.info('Auto-complete is now off for this task');
 
     const voiceChanged =
       updated.toneType === 'voice' &&
@@ -800,6 +900,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (voiceChanged) {
       void ensureToneAudio(id, updated.voiceMessage || updated.title, updated.voiceGender ?? 'female');
     }
+    return true;
   };
 
   // Auto-complete engine: tasks flagged with autoComplete are marked done
@@ -810,7 +911,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const now = new Date();
       tasksRef.current.forEach((t) => {
         if (!t.autoComplete || t.completed) return;
-        if (manualUncheckedRef.current.has(t.id)) return;
         if (autoInFlightRef.current.has(t.id)) return;
         const endDay = t.endDate && t.endDate > t.date ? t.endDate : t.date;
         const [y, mo, d] = endDay.split('-').map(Number);
@@ -863,65 +963,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const refreshTasks = async () => {
     if (!user) return;
-    const { data: tasksData } = await supabase
+    const { data: tasksData, error } = await supabase
       .from('tasks')
       .select('*');
+    if (error) {
+      console.error('Tasks could not be refreshed:', error);
+      toast.error('Tasks could not be refreshed');
+      return;
+    }
     const { data: participantRows } = await supabase.rpc('my_task_participants');
     const participantsByTask = groupTaskParticipants(participantRows);
     
     if (tasksData) {
-      setTasks(tasksData.map(t => ({
-        id: t.id,
-        userId: t.user_id,
-        title: t.title,
-        description: t.description || undefined,
-        date: t.date,
-        time: (t as any).time || undefined,
-        endTime: (t as any).end_time || undefined,
-        endDate: (t as any).end_date || undefined,
-        allDay: (t as any).all_day ?? false,
-        autoComplete: (t as any).auto_complete ?? false,
-        reminderType: ((t as any).reminder_type as 'start' | 'end' | null) ?? null,
-        reminderMinutes: (t as any).reminder_minutes ?? null,
-        reminderAt: (t as any).reminder_at ?? null,
-        toneType: (((t as any).tone_type as 'default' | 'voice') ?? 'default'),
-        voiceMessage: (t as any).voice_message ?? null,
-        voiceGender: ((t as any).voice_gender as 'male' | 'female' | null) ?? null,
-        toneAudioUrl: (t as any).tone_audio_url ?? null,
-        completed: t.completed || false,
-        completedAt: t.completed_at || undefined,
-        priority: (t.priority as 'low' | 'medium' | 'high') || 'medium',
-        color: t.color || undefined,
-        tag: t.tag || undefined,
-        createdAt: t.created_at,
-          isShared: t.user_id !== user.id,
-          participants: participantsByTask.get(t.id),
-      })));
+      setTasks(tasksData.map(t => toTask(t, user.id, participantsByTask)));
     }
   };
 
-  const addDailyGoal = async (text: string) => {
-    if (!user) return;
+  const addDailyGoals = async (texts: string[]): Promise<boolean> => {
+    if (!user) return false;
+    if (!texts.length) return true;
     const today = format(new Date(), 'yyyy-MM-dd');
-    const newGoal: DailyGoal = {
+    const newGoals: DailyGoal[] = texts.map(text => ({
       id: uuidv4(),
       userId: user.id,
       text,
       completed: false,
       date: today,
-    };
+    }));
     
-    const saved = await saveSucceeded(supabase.from('daily_goals').insert({
-      id: newGoal.id,
-      user_id: newGoal.userId,
-      text: newGoal.text,
-      completed: newGoal.completed,
-      date: newGoal.date,
-    }), 'Goal could not be saved');
-    if (!saved) return;
+    const saved = await saveSucceeded(supabase.from('daily_goals').insert(newGoals.map(goal => ({
+      id: goal.id,
+      user_id: goal.userId,
+      text: goal.text,
+      completed: goal.completed,
+      date: goal.date,
+    }))), newGoals.length > 1 ? 'Goals could not be saved' : 'Goal could not be saved');
+    if (!saved) return false;
     
-    setDailyGoals(prev => [...prev, newGoal]);
+    setDailyGoals(prev => [...prev, ...newGoals]);
+    return true;
   };
+
+  const addDailyGoal = (text: string) => addDailyGoals([text]);
 
   const toggleDailyGoal = async (id: string) => {
     const goal = dailyGoals.find(g => g.id === id);
@@ -948,8 +1031,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDailyGoals(prev => prev.filter(goal => goal.id !== id));
   };
 
-  const addNote = async (content: string, color: NoteColor = 'lavender') => {
-    if (!user) return;
+  const addNote = async (content: string, color: NoteColor = 'lavender'): Promise<boolean> => {
+    if (!user) return false;
     const newNote: Note = {
       id: uuidv4(),
       userId: user.id,
@@ -967,9 +1050,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pinned: newNote.pinned,
       color: newNote.color,
     }), 'Note could not be saved');
-    if (!saved) return;
+    if (!saved) return false;
     
     setNotes(prev => [...prev, newNote]);
+    return true;
   };
 
   const updateNote = async (id: string, updates: { content?: string; color?: NoteColor }) => {
@@ -1015,8 +1099,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ));
   };
 
-  const addFocusSession = async (sessionData: Omit<FocusSession, 'id' | 'userId'>) => {
-    if (!user) return;
+  const addFocusSession = async (sessionData: Omit<FocusSession, 'id' | 'userId'>): Promise<boolean> => {
+    if (!user) return false;
     const newSession: FocusSession = {
       ...sessionData,
       id: uuidv4(),
@@ -1030,13 +1114,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       duration: newSession.duration,
       completed_at: newSession.completedAt,
     }), 'Focus session could not be saved');
-    if (!saved) return;
+    if (!saved) return false;
     
     setFocusSessions(prev => [...prev, newSession]);
+    return true;
   };
 
-  const addHabit = async (name: string, icon: string, color: string) => {
-    if (!user) return;
+  const addHabit = async (name: string, icon: string, color: string): Promise<boolean> => {
+    if (!user) return false;
     const newHabit: Habit = {
       id: uuidv4(),
       userId: user.id,
@@ -1055,9 +1140,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       color: newHabit.color,
       frequency: newHabit.frequency,
     }), 'Habit could not be saved');
-    if (!saved) return;
+    if (!saved) return false;
     
     setHabits(prev => [...prev, newHabit]);
+    return true;
   };
 
   const deleteHabit = async (id: string) => {
@@ -1180,17 +1266,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       session,
       isAuthenticated,
       logout,
+      completeSignIn,
       isLoading,
+      loadError,
+      retryLoad,
       currentView,
       setCurrentView,
       tasks,
       addTask,
+      addTasks,
       updateTask,
       deleteTask,
       getTasksForDate,
       refreshTasks,
       dailyGoals,
       addDailyGoal,
+      addDailyGoals,
       toggleDailyGoal,
       deleteDailyGoal,
       notes,

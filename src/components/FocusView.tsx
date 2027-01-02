@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { format } from 'date-fns';
-import { Play, Pause, RotateCcw, Check, Clock, Zap } from 'lucide-react';
+import { useFocusTimer } from '@/contexts/FocusTimerContext';
+import { format, parseISO } from 'date-fns';
+import { Play, Pause, RotateCcw, Clock, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const PRESETS = [
@@ -11,39 +12,16 @@ const PRESETS = [
 ];
 
 export function FocusView() {
-  const { tasks, user, addFocusSession, focusSessions } = useApp();
-  const [duration, setDuration] = useState(25 * 60);
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
-  const [isRunning, setIsRunning] = useState(false);
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const { tasks, user, focusSessions } = useApp();
+  const {
+    duration, timeLeft, isRunning, taskId: selectedTaskId,
+    start, pause, reset, setDuration, setTaskId: setSelectedTaskId,
+  } = useFocusTimer();
   const [customMinutes, setCustomMinutes] = useState('');
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const today = format(new Date(), 'yyyy-MM-dd');
   const todaysTasks = tasks.filter(t => t.date === today && t.userId === user?.id && !t.completed);
-  const todaysSessions = focusSessions.filter(s => s.completedAt.startsWith(today) && s.userId === user?.id);
-
-  useEffect(() => {
-    if (isRunning && timeLeft > 0) {
-      intervalRef.current = setInterval(() => {
-        setTimeLeft(prev => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isRunning) {
-      // Timer completed
-      setIsRunning(false);
-      addFocusSession({
-        taskId: selectedTaskId || undefined,
-        duration,
-        completedAt: new Date().toISOString(),
-      });
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, [isRunning, timeLeft, duration, selectedTaskId, today, addFocusSession]);
+  const todaysSessions = focusSessions.filter(s => format(parseISO(s.completedAt), 'yyyy-MM-dd') === today && s.userId === user?.id);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -53,25 +31,10 @@ export function FocusView() {
 
   const progress = ((duration - timeLeft) / duration) * 100;
 
-  const handleStart = () => setIsRunning(true);
-  const handlePause = () => setIsRunning(false);
-  const handleReset = () => {
-    setIsRunning(false);
-    setTimeLeft(duration);
-  };
-
-  const handlePresetSelect = (seconds: number) => {
-    setDuration(seconds);
-    setTimeLeft(seconds);
-    setIsRunning(false);
-  };
-
   const handleCustomSet = () => {
     const mins = parseInt(customMinutes);
     if (mins > 0 && mins <= 180) {
-      const seconds = mins * 60;
-      setDuration(seconds);
-      setTimeLeft(seconds);
+      setDuration(mins * 60);
       setCustomMinutes('');
     }
   };
@@ -123,14 +86,16 @@ export function FocusView() {
       {/* Controls */}
       <div className="flex items-center justify-center gap-4 mb-8">
         <button
-          onClick={handleReset}
+          onClick={reset}
+          aria-label="Reset the timer"
           className="p-4 rounded-full bg-secondary hover:bg-accent transition-all"
         >
           <RotateCcw className="w-6 h-6" />
         </button>
         
         <button
-          onClick={isRunning ? handlePause : handleStart}
+          onClick={isRunning ? pause : start}
+          aria-label={isRunning ? 'Pause' : 'Start'}
           className="p-6 rounded-full bg-ios-purple text-primary-foreground hover:opacity-90 transition-all shadow-glow"
         >
           {isRunning ? (
@@ -140,12 +105,8 @@ export function FocusView() {
           )}
         </button>
         
-        <button
-          onClick={() => {}}
-          className="p-4 rounded-full bg-secondary hover:bg-accent transition-all opacity-0 pointer-events-none"
-        >
-          <Check className="w-6 h-6" />
-        </button>
+        {/* Same width as the reset button, so the play button stays centered */}
+        <div className="h-14 w-14" aria-hidden="true" />
       </div>
 
       {/* Duration presets */}
@@ -153,7 +114,7 @@ export function FocusView() {
         {PRESETS.map((preset) => (
           <button
             key={preset.seconds}
-            onClick={() => handlePresetSelect(preset.seconds)}
+            onClick={() => setDuration(preset.seconds)}
             className={cn(
               'px-4 py-2 rounded-xl text-sm font-medium transition-all',
               duration === preset.seconds
@@ -173,6 +134,7 @@ export function FocusView() {
           value={customMinutes}
           onChange={(e) => setCustomMinutes(e.target.value)}
           placeholder="Custom (min)"
+          aria-label="Custom length in minutes"
           min="1"
           max="180"
           className="flex-1 px-4 py-2 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground placeholder:text-muted-foreground"
@@ -189,10 +151,11 @@ export function FocusView() {
       {/* Task selection */}
       {todaysTasks.length > 0 && (
         <div className="mb-6">
-          <label className="block text-sm font-medium text-foreground mb-2">
+          <label htmlFor="focus-task" className="block text-sm font-medium text-foreground mb-2">
             Focus on task (optional)
           </label>
           <select
+            id="focus-task"
             value={selectedTaskId || ''}
             onChange={(e) => setSelectedTaskId(e.target.value || null)}
             className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"

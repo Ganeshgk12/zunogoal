@@ -156,8 +156,171 @@ type Screen =
   | { name: 'create' }
   | { name: 'progress'; template: MonthlyTemplate };
 
+// These live outside TemplatesView on purpose: a component defined inside it is a new component on
+// every render, so React would rebuild its inputs and drop the keyboard focus after each letter.
+const TaskEditor = ({
+  items, onChange, emptyText,
+}: { items: TemplateTask[]; onChange: (next: TemplateTask[]) => void; emptyText: string }) => {
+  const update = (i: number, patch: Partial<TemplateTask>) =>
+    onChange(items.map((t, idx) => (idx === i ? { ...t, ...patch } : t)));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <Label className="text-sm">Tasks ({items.length})</Label>
+        <Button
+          size="sm" variant="ghost" className="rounded-xl text-primary"
+          onClick={() => onChange([...items, {
+            title: '', week: 1, priority: 'medium',
+            color: TASK_COLORS[items.length % TASK_COLORS.length],
+          }])}
+        >
+          <Plus className="mr-1 size-4" /> Add task
+        </Button>
+      </div>
+
+      {items.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-border/70 py-6 text-center text-xs text-muted-foreground">
+          {emptyText}
+        </p>
+      )}
+
+      {items.map((task, i) => (
+        <div key={i} className="space-y-3 rounded-2xl border border-border/60 bg-secondary/40 p-3">
+          <div className="flex items-center gap-2">
+            <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: task.color }} />
+            <Input
+              value={task.title}
+              placeholder="Task title"
+              onChange={(e) => update(i, { title: e.target.value })}
+              className="h-9 rounded-xl border-transparent bg-background"
+            />
+            <Button
+              size="sm" variant="ghost" aria-label="Remove task"
+              className="shrink-0 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => onChange(items.filter((_, idx) => idx !== i))}
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Select
+              value={String(task.week)}
+              onValueChange={(v) => update(i, { week: v === 'all' ? 'all' : (Number(v) as 1 | 2 | 3 | 4) })}
+            >
+              <SelectTrigger aria-label="Week" className="h-9 rounded-xl bg-background text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent className="z-50">
+                <SelectItem value="all">Every week</SelectItem>
+                <SelectItem value="1">Week 1</SelectItem>
+                <SelectItem value="2">Week 2</SelectItem>
+                <SelectItem value="3">Week 3</SelectItem>
+                <SelectItem value="4">Week 4</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={task.dayOfWeek === undefined ? 'any' : String(task.dayOfWeek)}
+              onValueChange={(v) => update(i, {
+                dayOfWeek: v === 'any' ? undefined : v === 'all_week' ? 'all_week' : Number(v),
+              })}
+            >
+              <SelectTrigger aria-label="Day of the week" className="h-9 rounded-xl bg-background text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent className="z-50">
+                <SelectItem value="any">Any day</SelectItem>
+                <SelectItem value="all_week">All days</SelectItem>
+                {DAY_NAMES.map((d, idx) => (
+                  <SelectItem key={d} value={String(idx)}>{d}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={task.priority}
+              onValueChange={(v) => update(i, { priority: v as TemplateTask['priority'] })}
+            >
+              <SelectTrigger aria-label="Priority" className="h-9 rounded-xl bg-background text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent className="z-50">
+                <SelectItem value="low">Low priority</SelectItem>
+                <SelectItem value="medium">Medium priority</SelectItem>
+                <SelectItem value="high">High priority</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {TASK_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`Colour ${c}`}
+                onClick={() => update(i, { color: c })}
+                style={{ backgroundColor: c }}
+                className={cn(
+                  'size-5 rounded-full transition-all',
+                  task.color === c && 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
+                )}
+              />
+            ))}
+            <span className="ml-auto text-[11px] text-muted-foreground">
+              {weekLabel(task.week)} · {dayLabel(task.dayOfWeek)}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const GoalEditor = ({
+  items, onChange,
+}: { items: string[]; onChange: (next: string[]) => void }) => (
+  <div className="space-y-3">
+    <div className="flex items-center justify-between">
+      <Label className="text-sm">Goals ({items.length})</Label>
+      <Button size="sm" variant="ghost" className="rounded-xl text-primary" onClick={() => onChange([...items, ''])}>
+        <Plus className="mr-1 size-4" /> Add goal
+      </Button>
+    </div>
+    {items.length === 0 && (
+      <p className="rounded-2xl border border-dashed border-border/70 py-6 text-center text-xs text-muted-foreground">
+        No goals yet.
+      </p>
+    )}
+    {items.map((goal, i) => (
+      <div key={i} className="flex items-center gap-2 rounded-2xl border border-border/60 bg-secondary/40 p-2">
+        <Target className="size-4 shrink-0 text-primary" />
+        <Input
+          value={goal}
+          placeholder="Goal description"
+          onChange={(e) => onChange(items.map((g, idx) => (idx === i ? e.target.value : g)))}
+          className="h-9 rounded-xl border-transparent bg-background"
+        />
+        <Button
+          size="sm" variant="ghost" aria-label="Remove goal"
+          className="shrink-0 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => onChange(items.filter((_, idx) => idx !== i))}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
+    ))}
+  </div>
+);
+
+const MonthField = ({ value, onChange }: { value: string; onChange: (month: string) => void }) => (
+  <div className="space-y-1.5">
+    <Label htmlFor="template-month" className="text-sm">Month</Label>
+    <Input
+      id="template-month" type="month" value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-11 rounded-xl"
+    />
+  </div>
+);
+
 export function TemplatesView() {
-  const { addTask, addDailyGoal, user, tasks } = useApp();
+  const { addTasks, addDailyGoals, user, tasks } = useApp();
   const [screen, setScreen] = useState<Screen>({ name: 'browse' });
   const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
@@ -228,6 +391,7 @@ export function TemplatesView() {
     const days = eachDayOfInterval({ start: monthStart, end: endOfMonth(monthStart) });
     const calendarWeek = (d: Date) => Math.ceil(d.getDate() / 7);
 
+    const newTasks: Parameters<typeof addTasks>[0] = [];
     for (const task of draftTasks) {
       const dates: string[] = [];
       const pool = task.week === 'all' ? days : days.filter((d) => calendarWeek(d) === task.week);
@@ -242,17 +406,26 @@ export function TemplatesView() {
       }
 
       for (const date of dates) {
-        addTask({
+        newTasks.push({
           title: task.title, description: task.description, date,
           priority: task.priority, color: task.color, completed: false, tag: template.name,
         });
       }
     }
 
-    for (const goal of draftGoals) addDailyGoal(`[${template.name}] ${goal}`);
-
+    // On failure nothing was saved, so the plan stays open and can be added again.
+    if (!(await addTasks(newTasks))) {
+      setBusy(false);
+      return;
+    }
+    const goalsSaved = await addDailyGoals(draftGoals.map((goal) => `[${template.name}] ${goal}`));
     setBusy(false);
-    toast({ title: 'Plan added', description: `${template.name} is now on your calendar.` });
+    toast({
+      title: 'Plan added',
+      description: goalsSaved
+        ? `${template.name} is now on your calendar.`
+        : 'The tasks are on your calendar, but the goals could not be saved.',
+    });
     setScreen({ name: 'progress', template });
   };
 
@@ -281,7 +454,11 @@ export function TemplatesView() {
   };
 
   const deleteTemplate = async (id: string) => {
-    await supabase.from('monthly_templates').delete().eq('id', id);
+    const { error } = await supabase.from('monthly_templates').delete().eq('id', id);
+    if (error) {
+      toast({ title: 'Could not delete the template', description: 'Please try again.', variant: 'destructive' });
+      return;
+    }
     await loadSaved();
   };
 
@@ -341,167 +518,6 @@ export function TemplatesView() {
       </div>
     );
   };
-
-  const TaskEditor = ({
-    items, onChange, emptyText,
-  }: { items: TemplateTask[]; onChange: (next: TemplateTask[]) => void; emptyText: string }) => {
-    const update = (i: number, patch: Partial<TemplateTask>) =>
-      onChange(items.map((t, idx) => (idx === i ? { ...t, ...patch } : t)));
-
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <Label className="text-sm">Tasks ({items.length})</Label>
-          <Button
-            size="sm" variant="ghost" className="rounded-xl text-primary"
-            onClick={() => onChange([...items, {
-              title: '', week: 1, priority: 'medium',
-              color: TASK_COLORS[items.length % TASK_COLORS.length],
-            }])}
-          >
-            <Plus className="mr-1 size-4" /> Add task
-          </Button>
-        </div>
-
-        {items.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-border/70 py-6 text-center text-xs text-muted-foreground">
-            {emptyText}
-          </p>
-        )}
-
-        {items.map((task, i) => (
-          <div key={i} className="space-y-3 rounded-2xl border border-border/60 bg-secondary/40 p-3">
-            <div className="flex items-center gap-2">
-              <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: task.color }} />
-              <Input
-                value={task.title}
-                placeholder="Task title"
-                onChange={(e) => update(i, { title: e.target.value })}
-                className="h-9 rounded-xl border-transparent bg-background"
-              />
-              <Button
-                size="sm" variant="ghost" aria-label="Remove task"
-                className="shrink-0 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Select
-                value={String(task.week)}
-                onValueChange={(v) => update(i, { week: v === 'all' ? 'all' : (Number(v) as 1 | 2 | 3 | 4) })}
-              >
-                <SelectTrigger className="h-9 rounded-xl bg-background text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent className="z-50">
-                  <SelectItem value="all">Every week</SelectItem>
-                  <SelectItem value="1">Week 1</SelectItem>
-                  <SelectItem value="2">Week 2</SelectItem>
-                  <SelectItem value="3">Week 3</SelectItem>
-                  <SelectItem value="4">Week 4</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={task.dayOfWeek === undefined ? 'any' : String(task.dayOfWeek)}
-                onValueChange={(v) => update(i, {
-                  dayOfWeek: v === 'any' ? undefined : v === 'all_week' ? 'all_week' : Number(v),
-                })}
-              >
-                <SelectTrigger className="h-9 rounded-xl bg-background text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent className="z-50">
-                  <SelectItem value="any">Any day</SelectItem>
-                  <SelectItem value="all_week">All days</SelectItem>
-                  {DAY_NAMES.map((d, idx) => (
-                    <SelectItem key={d} value={String(idx)}>{d}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={task.priority}
-                onValueChange={(v) => update(i, { priority: v as TemplateTask['priority'] })}
-              >
-                <SelectTrigger className="h-9 rounded-xl bg-background text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent className="z-50">
-                  <SelectItem value="low">Low priority</SelectItem>
-                  <SelectItem value="medium">Medium priority</SelectItem>
-                  <SelectItem value="high">High priority</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {TASK_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={`Colour ${c}`}
-                  onClick={() => update(i, { color: c })}
-                  style={{ backgroundColor: c }}
-                  className={cn(
-                    'size-5 rounded-full transition-all',
-                    task.color === c && 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
-                  )}
-                />
-              ))}
-              <span className="ml-auto text-[11px] text-muted-foreground">
-                {weekLabel(task.week)} · {dayLabel(task.dayOfWeek)}
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  const GoalEditor = ({
-    items, onChange,
-  }: { items: string[]; onChange: (next: string[]) => void }) => (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-sm">Goals ({items.length})</Label>
-        <Button size="sm" variant="ghost" className="rounded-xl text-primary" onClick={() => onChange([...items, ''])}>
-          <Plus className="mr-1 size-4" /> Add goal
-        </Button>
-      </div>
-      {items.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-border/70 py-6 text-center text-xs text-muted-foreground">
-          No goals yet.
-        </p>
-      )}
-      {items.map((goal, i) => (
-        <div key={i} className="flex items-center gap-2 rounded-2xl border border-border/60 bg-secondary/40 p-2">
-          <Target className="size-4 shrink-0 text-primary" />
-          <Input
-            value={goal}
-            placeholder="Goal description"
-            onChange={(e) => onChange(items.map((g, idx) => (idx === i ? e.target.value : g)))}
-            className="h-9 rounded-xl border-transparent bg-background"
-          />
-          <Button
-            size="sm" variant="ghost" aria-label="Remove goal"
-            className="shrink-0 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      ))}
-    </div>
-  );
-
-  const MonthField = () => (
-    <div className="space-y-1.5">
-      <Label htmlFor="template-month" className="text-sm">Month</Label>
-      <Input
-        id="template-month" type="month" value={selectedMonth}
-        onChange={(e) => setSelectedMonth(e.target.value)}
-        className="h-11 rounded-xl"
-      />
-    </div>
-  );
 
   const Header = ({ title, subtitle, onBack }: { title: string; subtitle: string; onBack?: () => void }) => (
     <div className="mb-6 flex items-start gap-3">
@@ -593,7 +609,7 @@ export function TemplatesView() {
         <Header title={template.name} subtitle="Review the plan, then add it to your month" onBack={() => setScreen({ name: 'browse' })} />
 
         <div className="space-y-6 rounded-3xl border border-border/70 bg-card/80 p-4 backdrop-blur-sm sm:p-6">
-          <MonthField />
+          <MonthField value={selectedMonth} onChange={setSelectedMonth} />
           <TaskEditor items={draftTasks} onChange={setDraftTasks} emptyText="This plan has no tasks yet." />
           <GoalEditor items={draftGoals} onChange={setDraftGoals} />
 
@@ -617,7 +633,7 @@ export function TemplatesView() {
         <Header title={template.name} subtitle="Progress for the selected month" onBack={() => setScreen({ name: 'browse' })} />
 
         <div className="space-y-6 rounded-3xl border border-border/70 bg-card/80 p-4 backdrop-blur-sm sm:p-6">
-          <MonthField />
+          <MonthField value={selectedMonth} onChange={setSelectedMonth} />
 
           <div className="rounded-2xl border border-border/60 bg-secondary/40 p-4">
             <div className="mb-3 flex items-center justify-between">

@@ -2,16 +2,17 @@ import React, { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { requestPasswordResetCode, resetPasswordWithCode } from '@/lib/passwordReset';
+import { requestPasswordResetCode, resetPasswordWithCode, sendVerificationCode, verifyEmailWithCode } from '@/lib/emailCodes';
 import appIcon from '@/assets/zuno/logo-black.png.asset.json';
 
 const emailSchema = z.string().email('Please enter a valid email address');
-const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
+// Sign-in only needs a password; the length rule is for choosing a new one.
+const passwordSchema = z.string().min(1, 'Enter your password');
 // Neon Auth requires at least 8 characters for a new password.
 const newPasswordSchema = z.string().min(8, 'Password must be at least 8 characters');
 const nameSchema = z.string().min(1, 'Name is required').max(50, 'Name is too long');
 
-type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
+type AuthMode = 'login' | 'signup' | 'forgot' | 'reset' | 'verify';
 
 const COPY: Record<AuthMode, { kicker: string; title: string; intro: string; submit: string }> = {
   login: {
@@ -38,10 +39,17 @@ const COPY: Record<AuthMode, { kicker: string; title: string; intro: string; sub
     intro: 'Enter the code from the email we sent you, and a new password of at least 8 characters.',
     submit: 'Save new password',
   },
+  verify: {
+    kicker: 'One last step',
+    title: 'Confirm your email.',
+    intro: 'Enter the code we sent to your email address. If nothing arrives, check your spam folder, or sign in if you already have an account.',
+    submit: 'Confirm email',
+  },
 };
 
 interface AuthPageProps {
-  onAuthSuccess: () => void;
+  /** Opens the app. Resolves to false when the account has no session yet. */
+  onAuthSuccess: () => Promise<boolean>;
 }
 
 export function AuthPage({ onAuthSuccess }: AuthPageProps) {
@@ -51,7 +59,6 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; code?: string }>({});
 
   const validateInputs = (): boolean => {
@@ -62,12 +69,12 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
       newErrors.email = emailResult.error.errors[0].message;
     }
 
-    if (mode === 'reset' && !/^\d{4,10}$/.test(code.trim())) {
+    if ((mode === 'reset' || mode === 'verify') && !/^\d{4,10}$/.test(code.trim())) {
       newErrors.code = 'Enter the code from the email';
     }
 
-    if (mode !== 'forgot') {
-      const passwordResult = (mode === 'reset' ? newPasswordSchema : passwordSchema).safeParse(password);
+    if (mode !== 'forgot' && mode !== 'verify') {
+      const passwordResult = (mode === 'login' ? passwordSchema : newPasswordSchema).safeParse(password);
       if (!passwordResult.success) {
         newErrors.password = passwordResult.error.errors[0].message;
       }
@@ -82,31 +89,6 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  };
-
-  const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/`,
-        },
-      });
-
-      if (error) {
-        toast.error('Google sign-in failed', {
-          description: error.message,
-        });
-      }
-    } catch (error) {
-      console.error('Google auth error:', error);
-      toast.error('Something went wrong', {
-        description: 'Please try again.',
-      });
-    } finally {
-      setIsGoogleLoading(false);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -138,7 +120,18 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
         setCode('');
         setPassword('');
         setMode('login');
-        toast.success('Password changed', { description: 'Sign in with your new password.' });
+        toast.success('Password changed', {
+          description: 'You have been signed out on all devices. Sign in with your new password.',
+        });
+      } else if (mode === 'verify') {
+        const error = await verifyEmailWithCode(email, code);
+        if (error) {
+          toast.error('Could not confirm your email', { description: error });
+          return;
+        }
+        toast.success('Email confirmed');
+        // Neon Auth signs the user in after confirming; otherwise they sign in themselves.
+        if (!(await onAuthSuccess())) switchMode('login');
       } else if (mode === 'signup') {
         const redirectUrl = `${window.location.origin}/`;
 
@@ -155,8 +148,14 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
           },
         });
 
+        // The account exists but has no session yet: the email address must be confirmed first.
+        if (error?.code === 'session_not_found') {
+          switchMode('verify');
+          return;
+        }
+
         if (error) {
-          if (error.message.includes('already registered')) {
+          if (/already/i.test(error.message)) {
             toast.error('Account already exists', {
               description: 'Please login instead or use a different email.',
             });
@@ -170,10 +169,16 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
         }
 
         if (data.user) {
-          toast.success('Account created!', {
-            description: 'You are now logged in.',
-          });
-          onAuthSuccess();
+          if (await onAuthSuccess()) {
+            toast.success('Account created!', {
+              description: 'You are now logged in.',
+            });
+          } else {
+            toast.success('Account created!', {
+              description: 'Confirm your email address if we sent you a message, then sign in.',
+            });
+            switchMode('login');
+          }
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -182,7 +187,11 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
         });
 
         if (error) {
-          if (error.message.includes('Invalid login credentials')) {
+          if (error.code === 'email_not_confirmed') {
+            const sendError = await sendVerificationCode(email);
+            switchMode('verify');
+            if (sendError) toast.error('Could not send the code', { description: sendError });
+          } else if (error.message.includes('Invalid login credentials')) {
             toast.error('Invalid credentials', {
               description: 'Please check your email and password.',
             });
@@ -195,8 +204,13 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
         }
 
         if (data.user) {
-          toast.success('Welcome back!');
-          onAuthSuccess();
+          if (await onAuthSuccess()) {
+            toast.success('Welcome back!');
+          } else {
+            toast.error('Could not open your account', {
+              description: 'You were signed in, but the session did not start. Please try again.',
+            });
+          }
         }
       }
     } catch (error) {
@@ -212,10 +226,22 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setPassword('');
+    setCode('');
     setErrors({});
   };
 
-  const showGoogle = mode === 'login' || mode === 'signup';
+  const resendCode = async () => {
+    setIsSubmitting(true);
+    try {
+      const error = await sendVerificationCode(email);
+      if (error) toast.error('Could not send the code', { description: error });
+      else toast.success('A new code is on its way');
+    } catch {
+      toast.error('Could not send the code', { description: 'Check your connection and try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const inputClass =
     'w-full border-b border-border bg-transparent px-0 py-3 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground disabled:opacity-50';
@@ -249,9 +275,9 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
           </div>
 
           <div className="grid grid-cols-3 gap-6 border-t border-background/20 pt-6 font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
-            <span>10K+ plans</span>
-            <span>1M+ tasks</span>
-            <span>99% return</span>
+            <span>Plan days</span>
+            <span>Build habits</span>
+            <span>Stay focused</span>
           </div>
         </aside>
 
@@ -273,36 +299,7 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
               {COPY[mode].intro}
             </p>
 
-            {showGoogle ? (
-            <>
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={isGoogleLoading || isSubmitting}
-              className="mt-8 flex w-full items-center justify-center gap-3 rounded-full border border-foreground px-6 py-3.5 text-sm font-semibold transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-              </svg>
-              {isGoogleLoading ? 'Connecting…' : 'Continue with Google'}
-            </button>
-
-            <div className="my-8 flex items-center gap-4">
-              <div className="h-px flex-1 bg-border" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                or with email
-              </span>
-              <div className="h-px flex-1 bg-border" />
-            </div>
-            </>
-            ) : (
-              <div className="mt-8" />
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="mt-8 space-y-6">
               {mode === 'signup' && (
                 <div>
                   <label htmlFor="name" className={labelClass}>
@@ -338,7 +335,7 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                 {errors.email && <p className="mt-2 text-xs text-destructive">{errors.email}</p>}
               </div>
 
-              {mode === 'reset' && (
+              {(mode === 'reset' || mode === 'verify') && (
                 <div>
                   <label htmlFor="code" className={labelClass}>
                     Code from email
@@ -355,10 +352,20 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                     disabled={isSubmitting}
                   />
                   {errors.code && <p className="mt-2 text-xs text-destructive">{errors.code}</p>}
+                  {mode === 'verify' && (
+                    <button
+                      type="button"
+                      onClick={resendCode}
+                      disabled={isSubmitting}
+                      className="mt-3 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                    >
+                      Send a new code
+                    </button>
+                  )}
                 </div>
               )}
 
-              {mode !== 'forgot' && (
+              {mode !== 'forgot' && mode !== 'verify' && (
               <div>
                 <label htmlFor="password" className={labelClass}>
                   {mode === 'reset' ? 'New password' : 'Password'}
@@ -368,7 +375,7 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
                   id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'reset' ? 'At least 8 characters' : mode === 'signup' ? 'At least 6 characters' : 'Enter your password'}
+                  placeholder={mode === 'reset' || mode === 'signup' ? 'At least 8 characters' : 'Enter your password'}
                   className={inputClass}
                   disabled={isSubmitting}
                 />
@@ -389,7 +396,7 @@ export function AuthPage({ onAuthSuccess }: AuthPageProps) {
 
               <button
                 type="submit"
-                disabled={isSubmitting || isGoogleLoading}
+                disabled={isSubmitting}
                 className="w-full rounded-full bg-foreground px-6 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-background transition-transform active:scale-[0.98] disabled:opacity-50"
               >
                 {isSubmitting ? 'Please wait…' : COPY[mode].submit}

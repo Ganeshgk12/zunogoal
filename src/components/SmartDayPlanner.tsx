@@ -19,9 +19,12 @@ export function SmartDayPlanner() {
 
   const apply = async () => {
     setBusy(true);
-    for (const p of planned) await updateTask(p.task.id, { time: p.time, endTime: p.endTime, allDay: false });
+    let saved = 0;
+    for (const p of planned) {
+      if (await updateTask(p.task.id, { time: p.time, endTime: p.endTime, allDay: false })) saved++;
+    }
     setBusy(false);
-    toast.success(`Planned ${planned.length} task${planned.length === 1 ? '' : 's'} into your day`);
+    if (saved) toast.success(`Planned ${saved} task${saved === 1 ? '' : 's'} into your day`);
   };
 
   return (

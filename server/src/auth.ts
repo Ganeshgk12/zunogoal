@@ -10,7 +10,10 @@ export async function userFromRequest(req: Request): Promise<string | null> {
   const token = header.replace(/^bearer\s+/i, '');
   try {
     jwks ??= createRemoteJWKSet(new URL(env.authJwksUrl()));
-    const { payload } = await jwtVerify(token, jwks, { issuer: new URL(env.authBaseUrl()).origin });
+    const { payload } = await jwtVerify(token, jwks, {
+      issuer: new URL(env.authBaseUrl()).origin,
+      algorithms: ['EdDSA'],
+    });
     return typeof payload.sub === 'string' && payload.sub ? payload.sub : null;
   } catch {
     return null;

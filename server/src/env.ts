@@ -33,7 +33,7 @@ export const env = {
 
   /** Optional: Resend for email. Without it emails are skipped and logged. */
   resendKey: () => opt('RESEND_API_KEY'),
-  emailFrom: () => opt('EMAIL_FROM') ?? 'GoalPath <noreply@zozuno.space>',
+  emailFrom: () => opt('EMAIL_FROM') ?? 'Zuno Goal <noreply@zozuno.space>',
 
   /** Optional: OpenAI key for spoken reminder tones. */
   openaiKey: () => opt('OPENAI_API_KEY'),

@@ -33,6 +33,8 @@ export async function authProxy(req: Request, url: URL): Promise<Response> {
   const cookies = (req.headers.get('cookie') ?? '').split(';').map((c) => c.trim()).filter((c) => c.startsWith(COOKIE_PREFIX));
   if (cookies.length) headers.set('cookie', cookies.join('; '));
 
+  // Refuse an oversized request before reading it into memory.
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return plain(413, 'PAYLOAD_TOO_LARGE', 'Request is too large');
   const body = req.method === 'POST' ? await req.arrayBuffer() : undefined;
   if (body && body.byteLength > MAX_BODY_BYTES) return plain(413, 'PAYLOAD_TOO_LARGE', 'Request is too large');
 

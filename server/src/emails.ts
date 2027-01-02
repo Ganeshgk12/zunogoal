@@ -46,7 +46,7 @@ export function buildTaskAlertHtml(task: TaskAlert): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:20px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,.08);">
     <tr>
       <td style="background:#0A84FF;padding:26px 28px;">
-        <div style="color:rgba(255,255,255,.82);font-size:12px;letter-spacing:.14em;text-transform:uppercase;">GoalPath reminder</div>
+        <div style="color:rgba(255,255,255,.82);font-size:12px;letter-spacing:.14em;text-transform:uppercase;">Zuno Goal reminder</div>
         <div style="color:#FFFFFF;font-size:24px;font-weight:700;margin-top:6px;">Ending in 5 minutes</div>
       </td>
     </tr>
@@ -64,14 +64,14 @@ export function buildTaskAlertHtml(task: TaskAlert): string {
           </table>
         </div>
         <div style="text-align:center;margin:26px 0 6px;">
-          <a href="${esc(task.appUrl)}" style="display:inline-block;background:#0A84FF;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:600;padding:13px 30px;border-radius:12px;">Open GoalPath</a>
+          <a href="${esc(task.appUrl)}" style="display:inline-block;background:#0A84FF;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:600;padding:13px 30px;border-radius:12px;">Open Zuno Goal</a>
         </div>
         <p style="margin:18px 0 0;color:#86868B;font-size:12.5px;line-height:1.6;text-align:center;">
           You get this email because this task is not set to complete automatically.
         </p>
       </td>
     </tr>
-    <tr><td style="background:#F7F8FA;padding:16px 28px;color:#9A9AA0;font-size:11.5px;text-align:center;">Sent by GoalPath · Please do not reply to this message.</td></tr>
+    <tr><td style="background:#F7F8FA;padding:16px 28px;color:#9A9AA0;font-size:11.5px;text-align:center;">Sent by Zuno Goal · Please do not reply to this message.</td></tr>
   </table>
 </body></html>`;
 }
@@ -95,7 +95,7 @@ export function buildInviteHtml(i: InviteEmail): string {
 <body style="margin:0;padding:24px 12px;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:20px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,.08);">
     <tr><td style="background:#0A84FF;padding:26px 28px;">
-      <div style="color:rgba(255,255,255,.82);font-size:12px;letter-spacing:.14em;text-transform:uppercase;">GoalPath invitation</div>
+      <div style="color:rgba(255,255,255,.82);font-size:12px;letter-spacing:.14em;text-transform:uppercase;">Zuno Goal invitation</div>
       <div style="color:#FFFFFF;font-size:24px;font-weight:700;margin-top:6px;">${esc(i.inviterName)} invited you to a task</div>
     </td></tr>
     <tr><td style="padding:28px;">
@@ -108,9 +108,9 @@ export function buildInviteHtml(i: InviteEmail): string {
         <a href="${esc(i.acceptUrl)}" style="display:inline-block;background:#0A84FF;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:600;padding:13px 30px;border-radius:12px;margin:4px;">Accept</a>
         <a href="${esc(i.declineUrl)}" style="display:inline-block;background:#F2F2F5;color:#1D1D1F;text-decoration:none;font-size:15px;font-weight:600;padding:13px 30px;border-radius:12px;margin:4px;">Decline</a>
       </div>
-      <p style="margin:18px 0 0;color:#86868B;font-size:12.5px;text-align:center;">Once you accept, the task appears in your GoalPath and you both get its reminders.</p>
+      <p style="margin:18px 0 0;color:#86868B;font-size:12.5px;text-align:center;">Once you accept, the task appears in your Zuno Goal and you both get its reminders.</p>
     </td></tr>
-    <tr><td style="background:#F7F8FA;padding:16px 28px;color:#9A9AA0;font-size:11.5px;text-align:center;">Sent by GoalPath · Please do not reply to this message.</td></tr>
+    <tr><td style="background:#F7F8FA;padding:16px 28px;color:#9A9AA0;font-size:11.5px;text-align:center;">Sent by Zuno Goal · Please do not reply to this message.</td></tr>
   </table>
 </body></html>`;
 }
@@ -123,7 +123,7 @@ export function buildNudgeHtml(name: string, APP_URL: string): string {
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;border:1px solid #E5E7EB;border-radius:20px;overflow:hidden">
 <tr><td style="background:#0A84FF;padding:28px 28px;color:#ffffff">
-<div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85">GoalPath</div>
+<div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.85">Zuno Goal</div>
 <div style="font-size:24px;font-weight:700;margin-top:6px">Your day is still empty</div></td></tr>
 <tr><td style="padding:28px">
 <p style="font-size:16px;margin:0 0 12px">Hi ${escapeHtml(name)},</p>

@@ -13,11 +13,15 @@ import { env } from './env';
 import { one, q, userEmail } from './db';
 import { userFromRequest } from './auth';
 import { authProxy } from './authProxy';
+import { isOver, type AutoTask } from './autoComplete';
+import { takeSlot, type LIMITS } from './rateLimit';
 import { deleteObject, isBucket, ownsPath, putObject, signedUrl } from './storage';
 import { emailConfigured, pushConfigured, pushToUser, sendHtmlEmail, taskParticipants } from './notify';
 import { buildInviteHtml, buildNudgeHtml, buildTaskAlertHtml } from './emails';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/** Accept/decline links in invitation emails stop working after this many days. */
+const INVITE_LINK_DAYS = 14;
 
 // ---------- HTTP helpers ----------
 
@@ -48,6 +52,11 @@ async function requireUser(req: Request): Promise<string> {
   return userId;
 }
 
+function limit(action: keyof typeof LIMITS, userId: string) {
+  const wait = takeSlot(action, userId);
+  if (wait) throw new HttpError(429, `Too many requests. Please try again in ${Math.ceil(wait / 60)} min.`);
+}
+
 async function body<S extends z.ZodTypeAny>(req: Request, schema: S): Promise<z.output<S>> {
   const raw = await req.json().catch(() => null);
   const parsed = schema.safeParse(raw ?? {});
@@ -75,7 +84,7 @@ type Invite = { id: string; task_id: string; inviter_id: string; invitee_id: str
 
 async function nameOf(userId: string): Promise<string> {
   const row = await one<{ username: string | null }>('select username from public.users where id = $1', [userId]);
-  return row?.username || 'A GoalPath user';
+  return row?.username || 'A Zuno Goal user';
 }
 
 async function respondToInvite(ctx: Ctx, invite: Invite, accept: boolean) {
@@ -103,8 +112,14 @@ async function taskInvite(ctx: Ctx) {
 
   // Email links carry a private token, so no sign-in is required.
   if (b.action === 'respond-token') {
-    const invite = await one<Invite>(`select ${inviteCols} from public.task_invites where token = $1`, [b.token]);
+    const invite = await one<Invite & { expired: boolean }>(
+      `select ${inviteCols}, created_at < now() - make_interval(days => $2) as expired from public.task_invites where token = $1`,
+      [b.token, INVITE_LINK_DAYS],
+    );
     if (!invite) return ctx.json({ error: 'Invitation not found' }, 404);
+    if (invite.expired && invite.status === 'pending') {
+      return ctx.json({ error: 'This invitation link has expired. Sign in to respond.' }, 410);
+    }
     return respondToInvite(ctx, invite, b.accept);
   }
 
@@ -125,10 +140,13 @@ async function taskInvite(ctx: Ctx) {
   const invitee = await one('select id from public.users where id = $1', [b.inviteeId]);
   if (!invitee) return ctx.json({ error: 'User not found' }, 404);
 
+  limit('invite', me);
+  // Inviting again issues a fresh link, so older emails stop working.
   const invite = await one<{ id: string; token: string }>(
     `insert into public.task_invites (task_id, inviter_id, invitee_id, status, responded_at)
      values ($1, $2, $3, 'pending', null)
-     on conflict (task_id, invitee_id) do update set status = 'pending', responded_at = null, inviter_id = excluded.inviter_id
+     on conflict (task_id, invitee_id) do update set status = 'pending', responded_at = null, inviter_id = excluded.inviter_id,
+       token = gen_random_uuid(), created_at = now()
      returning id, token`,
     [task.id, me, b.inviteeId],
   );
@@ -187,6 +205,8 @@ async function generateReminderTone(ctx: Ctx) {
   const key = env.openaiKey();
   if (!key) return ctx.json({ error: 'Voice reminders are not configured' }, 503);
 
+  limit('tone', userId);
+
   const tts = await fetch('https://api.openai.com/v1/audio/speech', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
@@ -218,6 +238,7 @@ async function storageUpload(ctx: Ctx) {
   if (!ownsPath(userId, path)) return ctx.json({ error: 'Forbidden path' }, 403);
   const declared = Number(ctx.req.headers.get('content-length') ?? 0);
   if (declared > MAX_UPLOAD_BYTES) return ctx.json({ error: 'File too large' }, 413);
+  limit('upload', userId);
   const bytes = new Uint8Array(await ctx.req.arrayBuffer());
   if (!bytes.length) return ctx.json({ error: 'Empty file' }, 400);
   if (bytes.length > MAX_UPLOAD_BYTES) return ctx.json({ error: 'File too large' }, 413);
@@ -259,6 +280,38 @@ async function storageRemove(ctx: Ctx) {
   return ctx.json(b.paths.map((name) => ({ name })));
 }
 
+// ---------- cron: auto-complete ----------
+
+/** Completes finished auto-complete tasks, so they no longer wait for the owner to open the app. */
+async function runAutoComplete(): Promise<number> {
+  const open = await q<AutoTask & { id: string; timezone: string | null }>(
+    `select t.id, t.date, t.end_date, t.time, t.end_time, t.all_day, n.timezone
+       from public.tasks t
+       left join public.daily_nudges n on n.user_id = t.user_id
+      where t.auto_complete and t.completed is not true
+        and t.date <= to_char(now() + interval '1 day', 'YYYY-MM-DD')
+      order by t.date limit 500`,
+  );
+  const nowIn = new Map<string, string>();
+  let completed = 0;
+  for (const task of open) {
+    const tz = task.timezone || 'Asia/Kolkata';
+    if (!nowIn.has(tz)) nowIn.set(tz, localNow(tz));
+    if (!isOver(task, nowIn.get(tz)!)) continue;
+    // The schedule is checked again, in case the task was changed or reopened in the meantime.
+    const done = await q(
+      `update public.tasks set completed = true, completed_at = now()
+        where id = $1 and auto_complete and completed is not true and date = $2
+          and end_date is not distinct from $3 and time is not distinct from $4
+          and end_time is not distinct from $5 and all_day = $6
+        returning id`,
+      [task.id, task.date, task.end_date, task.time, task.end_time, task.all_day],
+    );
+    completed += done.length;
+  }
+  return completed;
+}
+
 // ---------- cron: task reminders (was send-task-reminders) ----------
 
 function reminderBody(task: Record<string, any>): string {
@@ -288,7 +341,8 @@ async function runReminders() {
   let sent = 0;
   for (const task of due) {
     let audioUrl: string | null = null;
-    if (task.tone_type === 'voice' && task.tone_audio_url) {
+    // The owner can write this column directly, so never sign a file outside their own folder.
+    if (task.tone_type === 'voice' && ownsPath(task.user_id, task.tone_audio_url)) {
       try {
         audioUrl = await signedUrl('reminder-tones', task.tone_audio_url, 2 * 60 * 60);
       } catch (err) {
@@ -354,7 +408,14 @@ async function runReminders() {
       }
     }
   }
-  return { due: due.length, sent, alerts: alerts.length, alertPushes, emailed };
+  // Runs last and on its own, so a problem here never holds up reminders.
+  let autoCompleted = 0;
+  try {
+    autoCompleted = await runAutoComplete();
+  } catch (err) {
+    console.error('Auto-complete failed:', (err as Error).message);
+  }
+  return { autoCompleted, due: due.length, sent, alerts: alerts.length, alertPushes, emailed };
 }
 
 // ---------- cron: daily nudge (was daily-task-nudge) ----------
@@ -375,6 +436,11 @@ function localParts(tz: string) {
     }).formatToParts(new Date()).map((p) => [p.type, p.value]),
   );
   return { zone, date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour), minute: Number(parts.minute) };
+}
+
+function localNow(tz: string): string {
+  const { date, hour, minute } = localParts(tz);
+  return `${date}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
 async function runNudge() {

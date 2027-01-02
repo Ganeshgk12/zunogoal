@@ -1,4 +1,4 @@
-// Password reset with Neon Auth by emailed code. A code is used instead of a link because the
+// Password reset and email confirmation with Neon Auth by emailed code. A code is used instead of a link because the
 // link opens a Neon address, which some networks cannot look up.
 import { absoluteUrl } from './absoluteUrl';
 
@@ -31,3 +31,9 @@ export const requestPasswordResetCode = (email: string) =>
 
 export const resetPasswordWithCode = (email: string, otp: string, password: string) =>
   post('email-otp/reset-password', { email: email.trim().toLowerCase(), otp: otp.trim(), password });
+
+export const sendVerificationCode = (email: string) =>
+  post('email-otp/send-verification-otp', { email: email.trim().toLowerCase(), type: 'email-verification' });
+
+export const verifyEmailWithCode = (email: string, otp: string) =>
+  post('email-otp/verify-email', { email: email.trim().toLowerCase(), otp: otp.trim() });

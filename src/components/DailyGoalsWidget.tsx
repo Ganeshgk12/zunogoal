@@ -40,10 +40,10 @@ export function DailyGoalsWidget() {
     prevCompletedCount.current = completedCount;
   }, [completedCount, allCompleted, playCelebration]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newGoal.trim() && todaysGoals.length < 3) {
-      addDailyGoal(newGoal.trim());
+      if (!(await addDailyGoal(newGoal.trim()))) return;
       setNewGoal('');
       setIsAdding(false);
     }
@@ -89,7 +89,7 @@ export function DailyGoalsWidget() {
             )}
             style={{ animationDelay: `${index * 100}ms` }}
           >
-            <button
+            <button aria-label={goal.completed ? `Mark ${goal.text} as not done` : `Mark ${goal.text} as done`}
               onClick={() => toggleDailyGoal(goal.id)}
               className={cn(
                 'flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all',
@@ -114,7 +114,7 @@ export function DailyGoalsWidget() {
               <Sparkles className="w-4 h-4 text-ios-yellow animate-bounce-in" />
             )}
 
-            <button
+            <button aria-label={`Delete ${goal.text}`}
               onClick={() => deleteDailyGoal(goal.id)}
               className="p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-all"
             >

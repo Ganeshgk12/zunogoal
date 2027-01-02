@@ -134,9 +134,9 @@ export function NotesView() {
     window.setTimeout(() => composerRef.current?.focus(), 50);
   };
 
-  const handleAddNote = () => {
+  const handleAddNote = async () => {
     if (!newNote.trim()) return;
-    addNote(newNote.trim(), newNoteColor);
+    if (!(await addNote(newNote.trim(), newNoteColor))) return;
     setNewNote('');
     setComposerOpen(false);
   };
@@ -294,7 +294,7 @@ export function NotesView() {
 
                   {editingId === note.id ? (
                     <div className="flex flex-1 flex-col">
-                      <textarea
+                      <textarea aria-label="Note text"
                         value={editContent}
                         onChange={(event) => setEditContent(event.target.value)}
                         rows={7}

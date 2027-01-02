@@ -58,11 +58,12 @@ export function MenuBar() {
                 value={focusInput}
                 onChange={(e) => setFocusInput(e.target.value)}
                 placeholder="Today's focus..."
+                aria-label="Today's focus"
                 className="px-2 py-0.5 text-xs rounded-md bg-secondary/50 border border-border focus:outline-none focus:border-primary w-40"
                 autoFocus
                 onKeyDown={(e) => e.key === 'Enter' && handleFocusSubmit()}
               />
-              <button onClick={handleFocusSubmit} className="p-1 rounded-md hover:bg-accent transition-colors">
+              <button onClick={handleFocusSubmit} aria-label="Save today's focus" className="p-1 rounded-md hover:bg-accent transition-colors">
                 <Check className="w-3 h-3" />
               </button>
             </div>
@@ -95,6 +96,7 @@ export function MenuBar() {
           onClick={cycleTheme}
           className="p-1.5 rounded-lg hover:bg-accent transition-colors"
           title={`Theme: ${theme}`}
+          aria-label={`Change theme, now ${theme}`}
         >
           <ThemeIcon className="w-4 h-4" />
         </button>

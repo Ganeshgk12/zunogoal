@@ -41,7 +41,7 @@ export function QuotesWidget() {
           <Quote className="w-5 h-5 text-ios-purple" />
           <h3 className="font-semibold text-foreground">Daily Inspiration</h3>
         </div>
-        <button
+        <button aria-label="Show another quote"
           onClick={getNewQuote}
           className="p-1.5 rounded-lg hover:bg-accent transition-colors"
         >

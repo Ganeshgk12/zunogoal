@@ -186,24 +186,8 @@ export function LandingPage({ onEnter }: LandingPageProps) {
             </div>
           </section>
 
-          {/* Numbers */}
-          <section className="grid grid-cols-1 gap-8 border-y border-border py-12 sm:grid-cols-3">
-            {[
-              { value: '10K+', label: 'Plans written' },
-              { value: '1M+', label: 'Tasks completed' },
-              { value: '99%', label: 'Would plan again' },
-            ].map((stat) => (
-              <div key={stat.label}>
-                <div className="font-display text-4xl font-semibold sm:text-5xl">{stat.value}</div>
-                <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </section>
-
           {/* Closing */}
-          <section className="py-16 text-center">
+          <section className="border-t border-border py-16 text-center">
             <h2 className="mx-auto max-w-2xl font-display text-3xl font-semibold leading-tight sm:text-4xl">
               Your next chapter is a blank page. Start writing it today.
             </h2>

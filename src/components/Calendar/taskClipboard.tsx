@@ -40,8 +40,8 @@ export function TaskClipboardProvider({ children }: { children: React.ReactNode 
 
   // Creates an exact copy on the target day, keeping the original time.
   const duplicateTo = useCallback(
-    (source: Task, date: Date) => {
-      addTask({
+    async (source: Task, date: Date) => {
+      const id = await addTask({
         title: source.title,
         description: source.description,
         date: format(date, 'yyyy-MM-dd'),
@@ -59,6 +59,7 @@ export function TaskClipboardProvider({ children }: { children: React.ReactNode 
         color: source.color,
         tag: source.tag,
       });
+      if (!id) return;
       toast.success(`Copied to ${format(date, 'MMM d')}${source.time ? ` · ${source.time}` : ''}`);
     },
     [addTask]

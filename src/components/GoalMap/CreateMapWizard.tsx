@@ -139,7 +139,7 @@ export function CreateMapWizard({ open, onClose, onCreated }: Props) {
               {step === 0 ? 'Basic Info' : step === 1 ? 'Choose Your World' : 'Build Your Levels'}
             </h2>
           </div>
-          <button onClick={close} className="p-2 rounded-full hover:bg-accent">
+          <button aria-label="Close" onClick={close} className="p-2 rounded-full hover:bg-accent">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -181,7 +181,7 @@ export function CreateMapWizard({ open, onClose, onCreated }: Props) {
                 </Field>
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="Due Date">
-                    <input
+                    <input aria-label="Due date"
                       type="date"
                       value={dueDate}
                       onChange={(e) => setDueDate(e.target.value)}
@@ -361,7 +361,7 @@ function SortableLevelRow({
       className="rounded-2xl border border-border/40 bg-card/60 backdrop-blur p-3"
     >
       <div className="flex items-start gap-2">
-        <button
+        <button aria-label={`Move level ${index + 1}`}
           {...attributes}
           {...listeners}
           className="p-2 rounded-lg hover:bg-accent cursor-grab active:cursor-grabbing"
@@ -402,7 +402,7 @@ function SortableLevelRow({
           </div>
         </div>
         {canRemove && (
-          <button onClick={onRemove} className="p-2 rounded-lg hover:bg-destructive/10 text-destructive">
+          <button aria-label={`Remove level ${index + 1}`} onClick={onRemove} className="p-2 rounded-lg hover:bg-destructive/10 text-destructive">
             <Trash2 className="w-4 h-4" />
           </button>
         )}

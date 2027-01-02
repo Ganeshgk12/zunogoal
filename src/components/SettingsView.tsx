@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
-import { Sun, Moon, Monitor, Download, Upload, LogOut, User, Palette, Keyboard, Vibrate, Sparkles, Bell, BellRing } from 'lucide-react';
+import { Sun, Moon, Monitor, Download, LogOut, User, Palette, Keyboard, Vibrate, Sparkles, Bell, BellRing } from 'lucide-react';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { cn } from '@/lib/utils';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -11,6 +11,33 @@ import { useAvatarUrl } from './Profile/avatarUrl';
 import { buildReportHtml } from '@/lib/exportReport';
 import { Button } from '@/components/ui/button';
 
+const Section = ({
+  icon: Icon,
+  tone,
+  title,
+  subtitle,
+  children,
+}: {
+  icon: React.ElementType;
+  tone: string;
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) => (
+  <section className="ios-card p-5 sm:p-6">
+    <header className="mb-4 flex items-start gap-3">
+      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tone)}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <h3 className="font-semibold text-foreground">{title}</h3>
+        {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+      </div>
+    </header>
+    {children}
+  </section>
+);
+
 export function SettingsView() {
   const { 
     user, theme, setTheme, logout, tasks, notes, focusSessions, badges, dailyGoals, streakData,
@@ -19,7 +46,6 @@ export function SettingsView() {
   } = useApp();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
   const { triggerHaptic } = useHapticFeedback(hapticIntensity);
   const push = usePushNotifications();
 
@@ -60,27 +86,6 @@ export function SettingsView() {
     }
   };
 
-  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target?.result as string);
-        if (data.version !== 1) {
-          setImportError('Unsupported backup version');
-          return;
-        }
-        setImportError('Import feature coming soon! For now, your data is stored locally.');
-      } catch {
-        setImportError('Invalid backup file');
-      }
-    };
-    reader.readAsText(file);
-    event.target.value = '';
-  };
-
   const handleVisualThemeChange = (newTheme: VisualTheme) => {
     setVisualTheme(newTheme);
     triggerHaptic();
@@ -97,38 +102,12 @@ export function SettingsView() {
   const shortcuts = [
     { key: 'N', action: 'Add new task for today' },
     { key: 'F', action: 'Open Focus mode' },
+    { key: 'H', action: 'Open Habits' },
     { key: 'D', action: 'Toggle dark/light mode' },
   ];
 
   const avatarUrl = useAvatarUrl(user?.avatar);
   const initials = (user?.name || '?').trim().slice(0, 2).toUpperCase();
-
-  const Section = ({
-    icon: Icon,
-    tone,
-    title,
-    subtitle,
-    children,
-  }: {
-    icon: React.ElementType;
-    tone: string;
-    title: string;
-    subtitle?: string;
-    children: React.ReactNode;
-  }) => (
-    <section className="ios-card p-5 sm:p-6">
-      <header className="mb-4 flex items-start gap-3">
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tone)}>
-          <Icon className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <h3 className="font-semibold text-foreground">{title}</h3>
-          {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
-        </div>
-      </header>
-      {children}
-    </section>
-  );
 
   const segment = (active: boolean) =>
     cn(
@@ -253,7 +232,7 @@ export function SettingsView() {
           </Section>
 
           <Section icon={Download} tone="bg-ios-blue/15 text-ios-blue" title="Your data" subtitle="Download a report of your progress">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2">
               <button
                 onClick={handleExport}
                 disabled={exporting}
@@ -262,13 +241,7 @@ export function SettingsView() {
                 <Download className="h-5 w-5" />
                 {exporting ? 'Preparing…' : 'Export report'}
               </button>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-secondary py-3 font-medium text-foreground transition-all hover:bg-accent">
-                <Upload className="h-5 w-5" />
-                Import data
-                <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-              </label>
             </div>
-            {importError && <p className="mt-3 text-center text-sm text-destructive">{importError}</p>}
           </Section>
 
           <Section icon={Keyboard} tone="bg-ios-green/15 text-ios-green" title="Keyboard shortcuts" subtitle="On laptop and tablet keyboards">

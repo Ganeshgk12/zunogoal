@@ -15,16 +15,18 @@ interface TaskPopupProps {
   date: Date;
   initialTime?: string;
   initialTask?: Task | null;
+  /** Opens straight on the form for a new task. */
+  startAdding?: boolean;
   onClose: () => void;
 }
 
-export function TaskPopup({ date, initialTime, initialTask = null, onClose }: TaskPopupProps) {
+export function TaskPopup({ date, initialTime, initialTask = null, startAdding = false, onClose }: TaskPopupProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const { user, getTasksForDate, addTask, updateTask, deleteTask } = useApp();
+  const { user, getTasksForDate, addTasks, updateTask, deleteTask } = useApp();
   const dateStr = format(date, 'yyyy-MM-dd');
   const tasks = getTasksForDate(dateStr);
   
-  const [showAddForm, setShowAddForm] = useState(Boolean(initialTime || initialTask));
+  const [showAddForm, setShowAddForm] = useState(Boolean(initialTime || initialTask || startAdding));
   const [editingTask, setEditingTask] = useState<Task | null>(initialTask);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
@@ -49,6 +51,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
   const [invitee, setInvitee] = useState<InviteCandidate | null>(null);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringDays, setRecurringDays] = useState(2);
+  const [saving, setSaving] = useState(false);
 
   const resetForm = () => {
     setTitle('');
@@ -71,84 +74,65 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
     setEditingTask(null);
   };
 
+  const launchInvitePlane = () => {
+    if (!invitee || !user) return;
+    const cardBounds = cardRef.current?.getBoundingClientRect();
+    launchPaperPlane({
+      message: `Inviting ${invitee.username}`,
+      sender: { name: user.name, avatar: user.avatar },
+      recipient: { name: invitee.username, avatar: invitee.avatar },
+      anchor: cardBounds ? { top: cardBounds.top, center: cardBounds.left + cardBounds.width / 2 } : undefined,
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
-    if (invitee && user) {
-      const cardBounds = cardRef.current?.getBoundingClientRect();
-      launchPaperPlane({
-        message: `Inviting ${invitee.username}`,
-        sender: { name: user.name, avatar: user.avatar },
-        recipient: { name: invitee.username, avatar: invitee.avatar },
-        anchor: cardBounds ? { top: cardBounds.top, center: cardBounds.left + cardBounds.width / 2 } : undefined,
-      });
-    }
+    if (!title.trim() || saving) return;
+    const withReminder = Boolean(reminderType);
+    const withVoice = withReminder && toneType === 'voice';
+    const details = {
+      title: title.trim(),
+      description: description.trim(),
+      priority,
+      tag: tag.trim(),
+      time: allDay ? undefined : time || undefined,
+      endTime: allDay ? undefined : endTime || undefined,
+      allDay,
+      autoComplete,
+      reminderType,
+      reminderMinutes: withReminder ? reminderMinutes : null,
+      toneType: withReminder ? toneType : ('default' as const),
+      voiceMessage: withVoice ? (voiceMessage.trim() || title.trim()) : null,
+      voiceGender: withVoice ? voiceGender : null,
+    };
 
-    if (editingTask) {
-      updateTask(editingTask.id, {
-        title: title.trim(),
-        description: description.trim(),
-        priority,
-        tag: tag.trim(),
-        time: allDay ? undefined : time || undefined,
-        endTime: allDay ? undefined : endTime || undefined,
-        allDay,
-        autoComplete,
-        reminderType,
-        reminderMinutes: reminderType ? reminderMinutes : null,
-        toneType: reminderType ? toneType : 'default',
-        voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
-        voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
-      });
-      if (invitee && user) void sendTaskInvite(editingTask.id, invitee);
-    } else {
-      // Add task for the selected date
-      const newId = await addTask({
-        title: title.trim(),
-        description: description.trim(),
-        date: dateStr,
-        completed: false,
-        priority,
-        tag: tag.trim(),
-        time: allDay ? undefined : time || undefined,
-        endTime: allDay ? undefined : endTime || undefined,
-        allDay,
-        autoComplete,
-        reminderType,
-        reminderMinutes: reminderType ? reminderMinutes : null,
-        toneType: reminderType ? toneType : 'default',
-        voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
-        voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
-      });
-      if (!newId) return;
-      toast.success('Task created', { description: title.trim() });
-      if (newId && invitee && user) void sendTaskInvite(newId, invitee);
-
-      // If recurring, add tasks for the next X days
-      if (isRecurring && recurringDays > 1) {
-        for (let i = 1; i < recurringDays; i++) {
-          const nextDate = format(addDays(date, i), 'yyyy-MM-dd');
-          addTask({
-            title: title.trim(),
-            description: description.trim(),
-            date: nextDate,
-            completed: false,
-            priority,
-                tag: tag.trim(),
-            time: allDay ? undefined : time || undefined,
-            endTime: allDay ? undefined : endTime || undefined,
-            allDay,
-            autoComplete,
-            reminderType,
-            reminderMinutes: reminderType ? reminderMinutes : null,
-            toneType: reminderType ? toneType : 'default',
-            voiceMessage: reminderType && toneType === 'voice' ? (voiceMessage.trim() || title.trim()) : null,
-            voiceGender: reminderType && toneType === 'voice' ? voiceGender : null,
-          });
-        }
+    setSaving(true);
+    try {
+      // When saving fails the form stays open with everything that was typed.
+      let taskId: string;
+      if (editingTask) {
+        if (!(await updateTask(editingTask.id, details))) return;
+        taskId = editingTask.id;
+      } else {
+        // A repeating task is saved together with its copies: all of them or none.
+        const days = isRecurring ? Math.max(1, recurringDays) : 1;
+        const ids = await addTasks(Array.from({ length: days }, (_, i) => ({
+          ...details,
+          date: format(addDays(date, i), 'yyyy-MM-dd'),
+          completed: false,
+        })));
+        if (!ids) return;
+        taskId = ids[0];
+        toast.success(ids.length > 1 ? `${ids.length} tasks created` : 'Task created', { description: title.trim() });
       }
+      if (invitee && user) {
+        launchInvitePlane();
+        void sendTaskInvite(taskId, invitee);
+      }
+      resetForm();
+    } finally {
+      setSaving(false);
     }
-    resetForm();
   };
 
   const handleEdit = (task: Task) => {
@@ -176,9 +160,9 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
     setDeleteConfirm(null);
   };
 
-  const handleReschedule = () => {
+  const handleReschedule = async () => {
     if (rescheduleTask && newDate) {
-      updateTask(rescheduleTask.id, { date: newDate });
+      if (!(await updateTask(rescheduleTask.id, { date: newDate }))) return;
       setRescheduleTask(null);
       setNewDate(format(new Date(), 'yyyy-MM-dd'));
     }
@@ -202,7 +186,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                 {format(date, 'MMMM d, yyyy')}
               </p>
             </div>
-            <button
+            <button aria-label="Close"
               onClick={onClose}
               className="p-2 rounded-full hover:bg-accent transition-colors"
             >
@@ -245,7 +229,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                       }
                       
                       return (
-                        <button
+                        <button aria-label={task.completed ? `Mark ${task.title} as not done` : `Mark ${task.title} as done`}
                           onClick={() => canComplete && updateTask(task.id, { completed: !task.completed })}
                           disabled={!canComplete}
                           className={cn(
@@ -304,13 +288,13 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
 
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {!task.isShared && (<>
-                      <button
+                      <button aria-label={`Edit ${task.title}`}
                         onClick={() => handleEdit(task)}
                         className="p-1.5 rounded-lg hover:bg-accent transition-colors"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
-                      <button
+                      <button aria-label={`Delete ${task.title}`}
                         onClick={() => setDeleteConfirm(task.id)}
                         className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive transition-colors"
                       >
@@ -374,7 +358,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Start</label>
-                      <input
+                      <input aria-label="Start time"
                         type="time"
                         value={time}
                         onChange={(e) => setTime(e.target.value)}
@@ -383,7 +367,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">End</label>
-                      <input
+                      <input aria-label="End time"
                         type="time"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
@@ -427,7 +411,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
                           Repeat for how many days?
                         </label>
                         <div className="flex items-center gap-3">
-                          <input
+                          <input aria-label="Number of days to repeat"
                             type="range"
                             min="2"
                             max="30"
@@ -687,7 +671,7 @@ export function TaskPopup({ date, initialTime, initialTask = null, onClose }: Ta
               <p className="text-sm text-muted-foreground">Originally due: {format(new Date(rescheduleTask.date), 'MMM d, yyyy')}</p>
             </div>
             
-            <input
+            <input aria-label="New date"
               type="date"
               value={newDate}
               min={format(new Date(), 'yyyy-MM-dd')}

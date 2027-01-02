@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { CheckSquare, Inbox, NotebookPen, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -15,24 +15,36 @@ export function QuickCapture() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [items, setItems] = useState<Capture[]>([]);
+  const itemsRef = useRef<Capture[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    try { setItems(JSON.parse(localStorage.getItem(key) || '[]')); } catch { setItems([]); }
+    try { itemsRef.current = JSON.parse(localStorage.getItem(key) || '[]'); } catch { itemsRef.current = []; }
+    setItems(itemsRef.current);
   }, [key]);
-  const save = (next: Capture[]) => { setItems(next); localStorage.setItem(key, JSON.stringify(next)); };
+  const save = (next: Capture[]) => { itemsRef.current = next; setItems(next); localStorage.setItem(key, JSON.stringify(next)); };
 
   const capture = () => {
     const v = text.trim();
     if (!v) return;
-    save([{ id: crypto.randomUUID(), text: v, at: new Date().toISOString() }, ...items]);
+    save([{ id: crypto.randomUUID(), text: v, at: new Date().toISOString() }, ...itemsRef.current]);
     setText('');
   };
-  const remove = (id: string) => save(items.filter((i) => i.id !== id));
-  const toTask = async (i: Capture) => {
-    await addTask({ title: i.text.slice(0, 120), description: i.text.length > 120 ? i.text : undefined, date: format(new Date(), 'yyyy-MM-dd'), completed: false, priority: 'medium' });
-    remove(i.id);
+  const remove = (id: string) => save(itemsRef.current.filter((i) => i.id !== id));
+  // An idea leaves the inbox only once it is safely saved somewhere else.
+  const move = async (i: Capture, saveElsewhere: () => Promise<boolean>, message: string) => {
+    if (busyId) return;
+    setBusyId(i.id);
+    try {
+      if (!(await saveElsewhere())) return;
+      remove(i.id);
+      toast.success(message);
+    } finally {
+      setBusyId(null);
+    }
   };
-  const toNote = (i: Capture) => { addNote(i.text); remove(i.id); toast.success('Saved to Notes'); };
+  const toTask = (i: Capture) => move(i, async () => Boolean(await addTask({ title: i.text.slice(0, 120), description: i.text.length > 120 ? i.text : undefined, date: format(new Date(), 'yyyy-MM-dd'), completed: false, priority: 'medium' })), "Added to today's tasks");
+  const toNote = (i: Capture) => move(i, () => addNote(i.text), 'Saved to Notes');
 
   return (
     <>
@@ -67,9 +79,9 @@ export function QuickCapture() {
                 <p className="whitespace-pre-wrap break-words text-sm text-foreground">{i.text}</p>
                 <div className="mt-2 flex items-center gap-1">
                   <span className="mr-auto text-[11px] text-muted-foreground">{format(new Date(i.at), 'MMM d, h:mm a')}</span>
-                  <Button variant="ghost" size="sm" className="h-7 rounded-lg text-xs" onClick={() => toTask(i)}><CheckSquare className="mr-1 h-3.5 w-3.5" />Task today</Button>
-                  <Button variant="ghost" size="sm" className="h-7 rounded-lg text-xs" onClick={() => toNote(i)}><NotebookPen className="mr-1 h-3.5 w-3.5" />Note</Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => remove(i.id)} aria-label="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
+                  <Button variant="ghost" size="sm" className="h-7 rounded-lg text-xs" disabled={busyId !== null} onClick={() => toTask(i)}><CheckSquare className="mr-1 h-3.5 w-3.5" />Task today</Button>
+                  <Button variant="ghost" size="sm" className="h-7 rounded-lg text-xs" disabled={busyId !== null} onClick={() => toNote(i)}><NotebookPen className="mr-1 h-3.5 w-3.5" />Note</Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" disabled={busyId !== null} onClick={() => remove(i.id)} aria-label="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>
               </div>
             ))}

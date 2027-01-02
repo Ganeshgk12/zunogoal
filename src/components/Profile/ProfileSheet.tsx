@@ -15,10 +15,9 @@ interface Props {
 }
 
 export function ProfileSheet({ open, onClose }: Props) {
-  const { user, setUser } = useApp();
+  const { user, setUser, logout } = useApp();
   const [name, setName] = useState(user?.name ?? '');
   const [bio, setBio] = useState((user as any)?.bio ?? '');
-  const [email, setEmail] = useState((user as any)?.email ?? '');
   const [avatar, setAvatar] = useState<string | null>((user as any)?.avatar ?? null);
   const [whatsapp, setWhatsapp] = useState((user as any)?.whatsapp ?? '');
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -30,7 +29,6 @@ export function ProfileSheet({ open, onClose }: Props) {
     if (user) {
       setName(user.name ?? '');
       setBio((user as any).bio ?? '');
-      setEmail((user as any).email ?? '');
       setAvatar((user as any).avatar ?? null);
       setWhatsapp((user as any).whatsapp ?? '');
     }
@@ -80,7 +78,6 @@ export function ProfileSheet({ open, onClose }: Props) {
       .update({
         username: name.trim() || 'User',
         bio: bio.trim() || null,
-        email: email.trim() || null,
         avatar,
         whatsapp_number: phone || null,
       } as any)
@@ -90,13 +87,13 @@ export function ProfileSheet({ open, onClose }: Props) {
       toast.error('Could not save profile');
       return;
     }
-    setUser({ ...(user as any), name: name.trim() || 'User', bio, email, avatar, whatsapp: phone || undefined });
+    setUser({ ...(user as any), name: name.trim() || 'User', bio, avatar, whatsapp: phone || undefined });
     toast.success('Profile updated');
     onClose();
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    await logout();
     onClose();
   };
 
@@ -120,7 +117,7 @@ export function ProfileSheet({ open, onClose }: Props) {
           >
             {/* Header banner */}
             <div className="relative h-28 bg-gradient-to-br from-muted to-accent">
-              <button
+              <button aria-label="Close"
                 onClick={onClose}
                 className="absolute top-3 right-3 p-1.5 rounded-full bg-foreground/20 hover:bg-foreground/30 text-background backdrop-blur"
               >
@@ -180,13 +177,9 @@ export function ProfileSheet({ open, onClose }: Props) {
                   />
                 </Field>
                 <Field icon={Mail} label="Email">
-                  <input
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    type="email"
-                    className="w-full bg-transparent outline-none text-sm"
-                  />
+                  <p className="w-full truncate text-sm text-muted-foreground" title="This is the address you sign in with">
+                    {user.email}
+                  </p>
                 </Field>
                 <Field icon={MessageCircle} label="WhatsApp number">
                   <input

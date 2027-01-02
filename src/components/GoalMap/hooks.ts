@@ -178,7 +178,11 @@ export async function createGoalMap(
   }));
   if (rows.length) {
     const { error: lErr } = await supabase.from('goal_map_levels').insert(rows);
-    if (lErr) return { mapId: map.id, error: lErr.message };
+    if (lErr) {
+      // A map without levels cannot be played, so take it back.
+      await supabase.from('goal_maps').delete().eq('id', map.id);
+      return { mapId: null, error: lErr.message };
+    }
   }
   return { mapId: map.id, error: null };
 }
@@ -195,15 +199,22 @@ export async function completeLevel(
     .eq('id', level.id);
   if (e1) return { mapCompleted: false, error: e1.message };
 
+  // When a later step fails, reopen the level so it can be completed again.
+  const undo = async (message: string) => {
+    await supabase.from('goal_map_levels').update({ status: 'available', completed_at: null }).eq('id', level.id);
+    return { mapCompleted: false, error: message };
+  };
+
   const xpGain = DIFFICULTY_XP[map.difficulty];
 
   // 2. Unlock next level if any
   const next = allLevels.find((l) => l.level_number === level.level_number + 1);
   if (next) {
-    await supabase
+    const { error: unlockError } = await supabase
       .from('goal_map_levels')
       .update({ status: 'available' })
       .eq('id', next.id);
+    if (unlockError) return undo(unlockError.message);
   }
 
   const newXp = map.xp_earned + xpGain;
@@ -211,11 +222,6 @@ export async function completeLevel(
 
   if (isFinal) {
     const completedAt = new Date().toISOString();
-    await supabase
-      .from('goal_maps')
-      .update({ status: 'completed', completed_at: completedAt, xp_earned: newXp })
-      .eq('id', map.id);
-
     // Build timeline + memory
     const completedLevels = allLevels.map((l) =>
       l.id === level.id
@@ -231,7 +237,9 @@ export async function completeLevel(
     const finished = new Date(completedAt).getTime();
     const days = Math.max(1, Math.round((finished - started) / 86400000));
 
-    await supabase.from('goal_map_memories').insert({
+    const memoryId = crypto.randomUUID();
+    const { error: memoryError } = await supabase.from('goal_map_memories').insert({
+      id: memoryId,
       user_id: map.user_id,
       map_id: map.id,
       name: map.name,
@@ -248,13 +256,25 @@ export async function completeLevel(
       },
       timeline,
     });
+    if (memoryError) return undo(memoryError.message);
+
+    const { error: mapError } = await supabase
+      .from('goal_maps')
+      .update({ status: 'completed', completed_at: completedAt, xp_earned: newXp })
+      .eq('id', map.id);
+    if (mapError) {
+      await supabase.from('goal_map_memories').delete().eq('id', memoryId);
+      return undo(mapError.message);
+    }
     return { mapCompleted: true, error: null };
   } else {
-    await supabase.from('goal_maps').update({ xp_earned: newXp }).eq('id', map.id);
+    const { error: xpError } = await supabase.from('goal_maps').update({ xp_earned: newXp }).eq('id', map.id);
+    if (xpError) return undo(xpError.message);
     return { mapCompleted: false, error: null };
   }
 }
 
 export async function deleteGoalMap(mapId: string) {
-  await supabase.from('goal_maps').delete().eq('id', mapId);
+  const { error } = await supabase.from('goal_maps').delete().eq('id', mapId);
+  if (error) throw new Error(error.message);
 }

@@ -1,48 +1,95 @@
-import React, { useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/contexts/AppContext';
+import { FocusTimerProvider } from '@/contexts/FocusTimerContext';
+import { LoadErrorBanner } from './LoadErrorBanner';
 import { MenuBar } from './MenuBar';
 import { SideNav } from './SideNav';
 import { CalendarView } from './Calendar/CalendarView';
-import { TimelineView } from './TimelineView';
-import { TasksView } from './TasksView';
-import { TemplatesView } from './TemplatesView';
-import { FocusView } from './FocusView';
-import { NotesView } from './NotesView';
-import { StatsView } from './StatsView';
-import { SettingsView } from './SettingsView';
+import { TaskPopup } from './Calendar/TaskPopup';
+import { ScreenBoundary, ScreenLoading } from './ScreenBoundary';
 import { CelebrationPopup } from './CelebrationPopup';
 import { HabitTracker } from './HabitTracker';
 import { HabitMomentum } from './HabitMomentum';
-import { QuotesWidget } from './QuotesWidget';
 
 import { AnimatedBackground } from './AnimatedBackground';
-import { LongTermGoals } from './LongTermGoals';
 import { DailyGoalsWidget } from './DailyGoalsWidget';
-import { GoalMapView } from './GoalMap/GoalMapView';
-import { StickyBoardView } from './StickyBoardView';
 import { TaskInvites } from './TaskInvites';
 import { PaperPlaneOverlay } from './PaperPlaneOverlay';
 import { SmartDayPlanner } from './SmartDayPlanner';
-import { WeeklyReview } from './WeeklyReview';
 import { QuickCapture } from './QuickCapture';
 import { ClaimedBadges } from './Rewards/ClaimedBadges';
 import { DashboardStickers } from './Stickers/DashboardStickers';
 
+// The calendar opens first; every other screen is its own small download.
+const screens = {
+  TimelineView: () => import('./TimelineView').then((m) => ({ default: m.TimelineView })),
+  TasksView: () => import('./TasksView').then((m) => ({ default: m.TasksView })),
+  TemplatesView: () => import('./TemplatesView').then((m) => ({ default: m.TemplatesView })),
+  FocusView: () => import('./FocusView').then((m) => ({ default: m.FocusView })),
+  NotesView: () => import('./NotesView').then((m) => ({ default: m.NotesView })),
+  StatsView: () => import('./StatsView').then((m) => ({ default: m.StatsView })),
+  SettingsView: () => import('./SettingsView').then((m) => ({ default: m.SettingsView })),
+  QuotesWidget: () => import('./QuotesWidget').then((m) => ({ default: m.QuotesWidget })),
+  LongTermGoals: () => import('./LongTermGoals').then((m) => ({ default: m.LongTermGoals })),
+  GoalMapView: () => import('./GoalMap/GoalMapView').then((m) => ({ default: m.GoalMapView })),
+  StickyBoardView: () => import('./StickyBoardView').then((m) => ({ default: m.StickyBoardView })),
+  WeeklyReview: () => import('./WeeklyReview').then((m) => ({ default: m.WeeklyReview })),
+};
+const TimelineView = React.lazy(screens.TimelineView);
+const TasksView = React.lazy(screens.TasksView);
+const TemplatesView = React.lazy(screens.TemplatesView);
+const FocusView = React.lazy(screens.FocusView);
+const NotesView = React.lazy(screens.NotesView);
+const StatsView = React.lazy(screens.StatsView);
+const SettingsView = React.lazy(screens.SettingsView);
+const QuotesWidget = React.lazy(screens.QuotesWidget);
+const LongTermGoals = React.lazy(screens.LongTermGoals);
+const GoalMapView = React.lazy(screens.GoalMapView);
+const StickyBoardView = React.lazy(screens.StickyBoardView);
+const WeeklyReview = React.lazy(screens.WeeklyReview);
+
 export function Dashboard() {
-  const { currentView, setCurrentView, setTheme, user } = useApp();
+  const { currentView, setCurrentView, setTheme, user, loadError, retryLoad } = useApp();
+  // Changing the key rebuilds the open screen, so parts that load their own data retry as well.
+  const [reloadKey, setReloadKey] = useState(0);
+  const [addingTask, setAddingTask] = useState(false);
   const stickerSurface = useRef<HTMLDivElement>(null);
+
+  // Shortcuts on the installed app's icon (see public/manifest.json).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get('action');
+    if (!action) return;
+    if (action === 'add-task') setAddingTask(true);
+    if (action === 'focus') setCurrentView('focus');
+    params.delete('action');
+    const rest = params.toString();
+    window.history.replaceState({}, '', window.location.pathname + (rest ? `?${rest}` : ''));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch the other screens once the first one is ready, so they open at once and keep
+  // working after a new version replaces the files on the server.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      Object.values(screens).forEach((load) => void load().catch(() => {}));
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
+      // Leave browser shortcuts such as Ctrl+F alone.
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      // Ignore while the user is typing or a dialog is open.
+      const target = e.target as HTMLElement;
+      if (target.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
 
       switch (e.key.toLowerCase()) {
         case 'n':
-          setCurrentView('calendar');
+          e.preventDefault(); // or the letter would be typed into the form
+          setAddingTask(true);
           break;
         case 'f':
           setCurrentView('focus');
@@ -51,9 +98,7 @@ export function Dashboard() {
           setCurrentView('habits');
           break;
         case 'd':
-          const root = document.documentElement;
-          const isDark = root.classList.contains('dark');
-          setTheme(isDark ? 'light' : 'dark');
+          setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
           break;
       }
     };
@@ -139,7 +184,13 @@ export function Dashboard() {
     }
   };
 
+  const handleRetry = async () => {
+    await retryLoad();
+    setReloadKey((k) => k + 1);
+  };
+
   return (
+    <FocusTimerProvider>
     <div className="fixed inset-0 wallpaper overflow-hidden">
       <AnimatedBackground />
       <MenuBar />
@@ -147,7 +198,10 @@ export function Dashboard() {
       {/* Main content area — top space keeps content clear of the navigation */}
       <main className="workspace-main h-full overflow-y-auto px-3 pb-24 pt-[7rem] sm:px-5 md:pt-28 lg:px-8">
         <div className="w-full py-6">
-          <TaskInvites />
+          {loadError && <LoadErrorBanner onRetry={handleRetry} />}
+          <TaskInvites key={`invites-${reloadKey}`} />
+          <ScreenBoundary key={`view-${reloadKey}-${currentView}`}>
+          <Suspense fallback={<ScreenLoading />}>
           {currentView === 'calendar' && user ? (
             <div ref={stickerSurface} className="relative min-h-[700px]">
               <DashboardStickers key={user.id} userId={user.id} surface={stickerSurface} />
@@ -155,6 +209,8 @@ export function Dashboard() {
               {renderView()}
             </div>
           ) : renderView()}
+          </Suspense>
+          </ScreenBoundary>
         </div>
       </main>
 
@@ -162,6 +218,8 @@ export function Dashboard() {
       <CelebrationPopup />
       <PaperPlaneOverlay />
       <QuickCapture />
+      {addingTask && <TaskPopup date={new Date()} startAdding onClose={() => setAddingTask(false)} />}
     </div>
+    </FocusTimerProvider>
   );
 }

@@ -7,11 +7,13 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import { AppProvider } from "@/contexts/AppContext";
 import { useReminderTonePlayer } from "@/hooks/useReminderTonePlayer";
+import { useUpdateNotice } from "@/hooks/useUpdateNotice";
 
 const queryClient = new QueryClient();
 
 const App = () => {
   useReminderTonePlayer();
+  useUpdateNotice();
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -17,9 +17,10 @@ export async function one<T = Record<string, any>>(text: string, values: unknown
   return rows[0] ?? null;
 }
 
+/** The sign-in address, never the one in public.users: that row can be edited by its owner. */
 export async function userEmail(userId: string): Promise<{ email: string | null; name: string | null }> {
   const row = await one<{ email: string | null; name: string | null }>(
-    `select coalesce(u.email, a.email) as email, coalesce(u.username, a.name) as name
+    `select a.email, coalesce(u.username, a.name) as name
        from neon_auth."user" a left join public.users u on u.id = a.id
       where a.id = $1`,
     [userId],

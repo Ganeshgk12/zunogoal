@@ -248,14 +248,14 @@ export function ClockWidget({ onClose, showSettings = false }: ClockWidgetProps)
     <div className="relative ios-card p-4 animate-fade-in">
       {(showSettings || onClose) && (
         <div className="absolute top-2 right-2 flex gap-1">
-          <button
+          <button aria-label="Clock settings"
             onClick={() => setIsSettingsOpen(!isSettingsOpen)}
             className="p-1.5 rounded-lg hover:bg-accent transition-colors"
           >
             <Settings className="w-4 h-4 text-muted-foreground" />
           </button>
           {onClose && (
-            <button
+            <button aria-label="Close the clock"
               onClick={onClose}
               className="p-1.5 rounded-lg hover:bg-accent transition-colors"
             >

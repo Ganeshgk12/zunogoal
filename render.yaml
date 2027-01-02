@@ -11,6 +11,28 @@ services:
     staticPublishPath: dist
     domains:
       - zozunogoal.zozuno.space
+    headers:
+      # Only scripts from the app itself load. The face sticker background remover needs 'unsafe-eval'
+      # and downloads its model from staticimgly.com.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: data: https://staticimgly.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      # Invitation and reminder links carry private tokens, so other sites get only the domain.
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
     routes:
       # Neon Auth, through the ZunoGoal API (it refuses Render's forwarding headers)
       - type: rewrite

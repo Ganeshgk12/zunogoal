@@ -19,6 +19,9 @@ import { CalendarDayStatusMarker, getCalendarDayStatus } from './CalendarDayStat
 import { STICKY_DRAG_TYPE, StickyPinMarker, useStickyNotes } from './stickyNotes';
 import { SharedTaskAvatars } from './SharedTaskAvatars';
 
+/** Narrow enough for all seven days to fit on a tablet held upright. */
+const WEEK_DAY_MIN_WIDTH = 80;
+
 interface Props {
   days: Date[];
   onSelectDay?: (d: Date) => void;
@@ -60,12 +63,12 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
     return (mins / 60) * SLOT_HEIGHT;
   }, [now]);
 
-  const gridCols = `56px repeat(${days.length}, minmax(${days.length > 1 ? '110px' : '160px'},1fr))`;
+  const gridCols = `56px repeat(${days.length}, minmax(${days.length > 1 ? `${WEEK_DAY_MIN_WIDTH}px` : '160px'},1fr))`;
 
   return (
     <div className="rounded-2xl border border-border bg-card overflow-hidden">
       <div className="overflow-x-auto">
-        <div style={{ minWidth: days.length > 1 ? 56 + days.length * 110 : undefined }}>
+        <div style={{ minWidth: days.length > 1 ? 56 + days.length * WEEK_DAY_MIN_WIDTH : undefined }}>
           {/* Day headers */}
           <div className="grid border-b border-border bg-muted/60" style={{ gridTemplateColumns: gridCols }}>
             <div className="py-3" />
@@ -158,6 +161,7 @@ export function TimeGrid({ days, onSelectDay, onSlotClick, onSelectTask }: Props
                   {list.length === 0 && (
                     <button
                       onClick={() => onSlotClick?.(d, '')}
+                      aria-label={`Add an all-day task on ${format(d, 'EEEE, MMMM d')}`}
                       className="w-full h-7 rounded-lg text-[10px] text-muted-foreground/60 hover:bg-accent/60 transition-colors"
                     >
                       +

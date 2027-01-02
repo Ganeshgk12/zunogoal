@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import { ArrowRight, CalendarCheck2, ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
+import type { Task } from '@/types';
 import { useApp } from '@/contexts/AppContext';
 import { Button } from '@/components/ui/button';
 
@@ -25,9 +26,12 @@ export function WeeklyReview() {
 
   const max = Math.max(1, ...data.perDay.map((p) => p.total));
 
+  const moveToNextWeek = (t: Task) => updateTask(t.id, { date: format(addDays(parseISO(t.date), 7), 'yyyy-MM-dd') });
+
   const moveAll = async () => {
-    for (const t of data.open) await updateTask(t.id, { date: format(addDays(parseISO(t.date), 7), 'yyyy-MM-dd') });
-    toast.success(`Moved ${data.open.length} task${data.open.length === 1 ? '' : 's'} to next week`);
+    let moved = 0;
+    for (const t of data.open) if (await moveToNextWeek(t)) moved++;
+    if (moved) toast.success(`Moved ${moved} task${moved === 1 ? '' : 's'} to next week`);
   };
 
   return (
@@ -95,7 +99,7 @@ export function WeeklyReview() {
             <li key={t.id} className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2">
               <span className="w-12 shrink-0 text-xs text-muted-foreground">{format(parseISO(t.date), 'EEE')}</span>
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">{t.title}</span>
-              <Button variant="ghost" size="sm" className="h-7 rounded-lg text-xs" onClick={() => { updateTask(t.id, { date: format(addDays(parseISO(t.date), 7), 'yyyy-MM-dd') }); toast.success('Moved to next week'); }}>Next week</Button>
+              <Button variant="ghost" size="sm" className="h-7 rounded-lg text-xs" onClick={async () => { if (await moveToNextWeek(t)) toast.success('Moved to next week'); }}>Next week</Button>
             </li>))}</ul>
         ) : <p className="text-sm text-muted-foreground">Nothing left behind. Great week!</p>}
       </section>

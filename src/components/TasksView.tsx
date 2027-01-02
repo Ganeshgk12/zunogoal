@@ -165,7 +165,7 @@ export function TasksView() {
 
   const handleReschedule = () => {
     if (rescheduleTask && newDate) {
-      updateTask(rescheduleTask.id, { date: newDate });
+      void updateTask(rescheduleTask.id, { date: newDate });
       setRescheduleTask(null);
       setNewDate(format(new Date(), 'yyyy-MM-dd'));
     }
@@ -275,7 +275,7 @@ export function TasksView() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <button
+              <button aria-label="Add a task"
                 onClick={() => setShowAddForm(true)}
                 className="p-2 rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all"
               >
@@ -325,14 +325,14 @@ export function TasksView() {
           />
 
           <div className="flex gap-3">
-            <input
+            <input aria-label="Task date"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className="flex-1 px-4 py-3 rounded-xl bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
             />
 
-            <select
+            <select aria-label="Priority"
               value={priority}
               onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')}
               className="px-4 py-3 rounded-xl bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-foreground"
@@ -395,7 +395,7 @@ export function TasksView() {
               )}
             >
               {isSelectionMode ? (
-                <button
+                <button aria-label={`Select ${task.title}`}
                   onClick={() => toggleTaskSelection(task.id)}
                   className="flex-shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center mt-0.5 border-muted-foreground hover:border-primary transition-colors"
                 >
@@ -424,7 +424,7 @@ export function TasksView() {
                   }
                   
                   return (
-                    <button
+                    <button aria-label={task.completed ? `Mark ${task.title} as not done` : `Mark ${task.title} as done`}
                       onClick={() => canComplete && updateTask(task.id, { completed: !task.completed })}
                       disabled={!canComplete}
                       className={cn(
@@ -480,7 +480,7 @@ export function TasksView() {
                 </div>
               </div>
 
-              <button
+              <button aria-label={`Delete ${task.title}`}
                 onClick={() => !isSelectionMode && setDeleteConfirm(task.id)}
                 className={cn(
                   "p-2 rounded-lg hover:bg-destructive/10 text-destructive transition-all",
@@ -585,7 +585,7 @@ export function TasksView() {
               <p className="text-sm text-muted-foreground">Originally due: {format(parseISO(rescheduleTask.date), 'MMM d, yyyy')}</p>
             </div>
             
-            <input
+            <input aria-label="New date"
               type="date"
               value={newDate}
               min={format(new Date(), 'yyyy-MM-dd')}

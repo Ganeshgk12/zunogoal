@@ -3,7 +3,7 @@ import { addWeeks, endOfWeek, format, isWithinInterval, startOfWeek } from 'date
 import { ChevronLeft, ChevronRight, Pencil, StickyNote, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StickyNotesProvider, useStickyNotes, STICKY_COLORS, StickyEditorDialog, type StickyNoteItem } from '@/components/Calendar/stickyNotes';
-import pushPin from '@/assets/push-pin.png';
+import pushPin from '@/assets/push-pin.webp';
 
 const TILTS = [-3, 2, -1.5, 3, -2.5, 1.5];
 

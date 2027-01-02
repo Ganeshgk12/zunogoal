@@ -17,10 +17,10 @@ export function HabitTracker() {
   const weekStart = startOfWeek(today, { weekStartsOn: 0 });
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newHabit.trim()) {
-      addHabit(newHabit.trim(), selectedIcon, selectedColor);
+      if (!(await addHabit(newHabit.trim(), selectedIcon, selectedColor))) return;
       setNewHabit('');
       setIsAdding(false);
     }
@@ -38,7 +38,7 @@ export function HabitTracker() {
           <Flame className="w-5 h-5 text-ios-orange" />
           <h3 className="font-semibold text-foreground">Habit Tracker</h3>
         </div>
-        <button
+        <button aria-label="Add a habit"
           onClick={() => setIsAdding(true)}
           className="p-1.5 rounded-lg hover:bg-accent transition-colors"
         >
@@ -81,7 +81,7 @@ export function HabitTracker() {
                     <span className="text-[9px] sm:text-[10px] text-ios-orange font-medium">{streak}🔥</span>
                   )}
                 </div>
-                <button
+                <button aria-label={`Delete ${habit.name}`}
                   onClick={() => deleteHabit(habit.id)}
                   className="opacity-0 group-hover:opacity-100 p-0.5 rounded-lg hover:bg-destructive/10 text-destructive transition-all flex-shrink-0"
                 >
@@ -154,7 +154,7 @@ export function HabitTracker() {
 
             <div className="flex flex-wrap gap-2">
               {TASK_COLORS.slice(0, 6).map((color) => (
-                <button
+                <button aria-label={`Use color ${color}`}
                   key={color}
                   type="button"
                   onClick={() => setSelectedColor(color)}

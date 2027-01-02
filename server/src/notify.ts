@@ -2,6 +2,7 @@
 import webpush from 'web-push';
 import { env } from './env';
 import { one, q } from './db';
+import { isPushServiceUrl } from './pushServices';
 
 let vapidReady = false;
 function vapid(): boolean {
@@ -32,11 +33,16 @@ export async function pushToUser(userId: string, payload: Record<string, unknown
   );
   let sent = 0;
   for (const sub of subs) {
+    // The browser supplies this address, so only real push services are contacted.
+    if (!isPushServiceUrl(sub.endpoint)) {
+      console.warn(`Push skipped for subscription ${sub.id}: not a known push service`);
+      continue;
+    }
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify(payload),
-        { TTL: ttl, urgency: 'high' },
+        { TTL: ttl, urgency: 'high', timeout: 10_000 },
       );
       sent++;
     } catch (err) {
@@ -89,8 +95,8 @@ export async function whatsappToUser(userId: string, title: string, message: str
   );
   const to = row?.whatsapp_number?.replace(/\D/g, '');
   if (!to) return false;
-  const t = (title || 'GoalPath').slice(0, 200);
-  const m = (message || '').replace(/\s+/g, ' ').slice(0, 800) || 'Open GoalPath for details.';
+  const t = (title || 'Zuno Goal').slice(0, 200);
+  const m = (message || '').replace(/\s+/g, ' ').slice(0, 800) || 'Open Zuno Goal for details.';
   try {
     // Business-started messages need an approved template; fall back to plain text.
     await whatsappSend({

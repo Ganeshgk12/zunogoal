@@ -29,7 +29,7 @@ Secrets live in `server/.env.local`, which git ignores, and on the function depl
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | set (newly generated) | Web push |
 | `CRON_SECRET` | set | Lets you run the cron routes by hand: `Authorization: Bearer <secret>` |
 | `APP_URL`, `ALLOWED_ORIGINS` | set | Email links and CORS |
-| `RESEND_API_KEY`, `EMAIL_FROM` | **missing** | Invite, end-of-task and daily-nudge emails. Without them, emails are skipped. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | set | Invite, end-of-task and daily-nudge emails. |
 | `OPENAI_API_KEY` | **missing** | Spoken reminder tones. Without it, the app says voice is not configured. |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | **missing** | WhatsApp copies of notifications (Meta Cloud API). |
 
@@ -38,7 +38,7 @@ Neon injects `DATABASE_URL`, `NEON_AUTH_*` and `AWS_*`, so don't set those yours
 **To add a missing key:** put it in `server/.env.local`, then redeploy with:
 
 ```bash
-neon functions deploy api --src src/index.ts --project-id gentle-union-53603896 --branch br-calm-dust-bikj2ty7 --env RESEND_API_KEY=... --env EMAIL_FROM="GoalPath <noreply@yourdomain>"
+neon functions deploy api --src src/index.ts --project-id gentle-union-53603896 --branch br-calm-dust-bikj2ty7 --env RESEND_API_KEY=... --env EMAIL_FROM="Zuno Goal <noreply@zozuno.space>"
 ```
 
 Keys you don't mention keep their values.

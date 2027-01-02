@@ -54,7 +54,7 @@ export function CelebrationPopup() {
       ))}
 
       <div className="ios-card w-full max-w-sm p-8 text-center animate-celebration-pop relative">
-        <button
+        <button aria-label="Close"
           onClick={dismissCelebration}
           className="absolute top-4 right-4 p-2 rounded-full hover:bg-accent transition-colors"
         >

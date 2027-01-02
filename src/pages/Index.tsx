@@ -1,12 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { useApp } from '@/contexts/AppContext';
 import { AuthPage } from '@/components/AuthPage';
-import { Dashboard } from '@/components/Dashboard';
+import { ScreenBoundary } from '@/components/ScreenBoundary';
 import { LandingPage } from '@/components/LandingPage';
 import { Helmet } from 'react-helmet';
 
+const Dashboard = React.lazy(() => import('@/components/Dashboard').then((m) => ({ default: m.Dashboard })));
+
+const LoadingScreen = () => (
+  <div className="fixed inset-0 wallpaper flex items-center justify-center">
+    <div className="animate-pulse text-foreground/60">Loading...</div>
+  </div>
+);
+
 function AppContent() {
-  const { user, isAuthenticated, isLoading } = useApp();
+  const { isAuthenticated, isLoading, completeSignIn } = useApp();
   const [showLanding, setShowLanding] = useState(false);
 
   useEffect(() => {
@@ -22,16 +30,8 @@ function AppContent() {
     setShowLanding(false);
   };
 
-  const handleAuthSuccess = () => {
-    // Auth success is handled by the auth state listener
-  };
-
   if (isLoading) {
-    return (
-      <div className="fixed inset-0 wallpaper flex items-center justify-center">
-        <div className="animate-pulse text-foreground/60">Loading...</div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (showLanding && !isAuthenticated) {
@@ -52,7 +52,15 @@ function AppContent() {
         <title>Zuno Goal | {isAuthenticated ? 'Dashboard' : 'Sign in'}</title>
         <meta name="description" content="Plan your days with Zuno Goal: tasks, calendars, habits, focus sessions, and goal progress in one place." />
       </Helmet>
-      {isAuthenticated ? <Dashboard /> : <AuthPage onAuthSuccess={handleAuthSuccess} />}
+      {isAuthenticated ? (
+        <ScreenBoundary>
+          <Suspense fallback={<LoadingScreen />}>
+            <Dashboard />
+          </Suspense>
+        </ScreenBoundary>
+      ) : (
+        <AuthPage onAuthSuccess={completeSignIn} />
+      )}
     </>
   );
 }

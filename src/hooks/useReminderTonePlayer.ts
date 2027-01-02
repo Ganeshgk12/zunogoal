@@ -1,7 +1,14 @@
 import { useEffect } from 'react';
 
+/** Only the app's own stored files are played, so a crafted link cannot play something else. */
+function isOwnTone(url: string) {
+  const parsed = new URL(url, window.location.origin);
+  return parsed.origin === window.location.origin && parsed.pathname.startsWith('/api/files/');
+}
+
 function playTone(url: string) {
   try {
+    if (!isOwnTone(url)) return;
     const audio = new Audio(url);
     audio.preload = 'auto';
     audio.volume = 1;

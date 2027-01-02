@@ -50,10 +50,10 @@ queries); RPCs `my_task_participants`; `daily_nudges` upsert. No console errors.
 
 | Area | What it needs |
 |---|---|
-| Email (invites, end-of-task alerts, daily nudge) | A Resend API key and a verified sender domain (`RESEND_API_KEY`, `EMAIL_FROM`) |
+| Sign-in emails and email verification | Resend as custom SMTP in Neon Auth, then turn on "require verification" **after** the site with the code step is live |
 | Spoken reminder tones | An OpenAI API key (`OPENAI_API_KEY`) |
 | WhatsApp copies | Meta WhatsApp Cloud API token and phone number id |
-| Google sign-in | Own Google OAuth app for production (Neon shared credentials work for development) |
+| Google sign-in | Not offered for now. To bring it back: own Google OAuth app, then restore the button in `AuthPage.tsx` |
 | Production hosting | Host the built app on `zozunogoal.zozuno.space` and add it as a Neon Auth trusted domain |
 
 ## Mock data
@@ -65,7 +65,7 @@ sticky notes, a template, focus sessions and a badge (inserted with SQL on Neon)
 
 - The five real accounts were recreated in Neon Auth with their original user ids, and all of their rows and files were copied from the Lovable database and storage.
 - Not copied: the `agent-test+…` profiles (no login exists for them) and the old push subscriptions (they only work with Lovable's push key).
-- Lovable passwords cannot be carried over. Those users choose a new one with "Forgot password?" on the sign-in page, which emails a code (`src/lib/passwordReset.ts`).
+- Lovable passwords cannot be carried over. Those users choose a new one with "Forgot password?" on the sign-in page, which emails a code (`src/lib/emailCodes.ts`).
 - Neon branch `backup-before-lovable-import` holds the state from before the import.
 
 ## Backend through the app's own domain (2027-01-01)

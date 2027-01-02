@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, parseISO, addWeeks, isBefore, isAfter, startOfDay, eachWeekOfInterval } from 'date-fns';
+import { toast } from 'sonner';
 import { Progress } from './ui/progress';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 
@@ -53,52 +54,43 @@ export function LongTermGoals() {
   const [newDescription, setNewDescription] = useState('');
   const [newStartDate, setNewStartDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [newEndDate, setNewEndDate] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      loadGoals();
-      loadUpdates();
+    if (user) void refreshGoals();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  /** Loads everything, locks weekly updates whose day has passed, then closes finished goals. */
+  const refreshGoals = async () => {
+    const loadedGoals = await loadGoals();
+    let loadedUpdates = await loadUpdates();
+    if (!loadedGoals || !loadedUpdates) {
+      toast.error('Long-term goals could not be loaded');
+      return;
     }
-  }, [user]);
-
-  // Check and lock missed updates
-  useEffect(() => {
-    const checkMissedUpdates = async () => {
-      const today = startOfDay(new Date());
-      const missedUpdates = updates.filter(u => 
-        !u.isCompleted && 
-        !u.isLocked && 
-        isBefore(parseISO(u.updateDate), today)
-      );
-
-      for (const update of missedUpdates) {
-        await supabase
-          .from('goal_updates')
-          .update({ is_locked: true })
-          .eq('id', update.id);
-      }
-
-      if (missedUpdates.length > 0) {
-        loadUpdates();
-        checkGoalCompletion();
-      }
-    };
-
-    if (updates.length > 0) {
-      checkMissedUpdates();
+    const today = startOfDay(new Date());
+    const missed = loadedUpdates
+      .filter(u => !u.isCompleted && !u.isLocked && isBefore(parseISO(u.updateDate), today))
+      .map(u => u.id);
+    if (missed.length) {
+      const { error } = await supabase.from('goal_updates').update({ is_locked: true }).in('id', missed);
+      if (error) return;
+      loadedUpdates = (await loadUpdates()) ?? loadedUpdates;
     }
-  }, [updates]);
+    await closeFinishedGoals(loadedGoals, loadedUpdates);
+  };
 
-  const loadGoals = async () => {
-    if (!user) return;
+  const loadGoals = async (): Promise<LongTermGoal[] | null> => {
+    if (!user) return null;
     const { data, error } = await supabase
       .from('long_term_goals')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
 
-    if (data && !error) {
-      setGoals(data.map(g => ({
+    if (error || !data) return null;
+    const loaded = data.map(g => ({
         id: g.id,
         userId: g.user_id,
         title: g.title,
@@ -109,19 +101,20 @@ export function LongTermGoals() {
         completionPercentage: g.completion_percentage || 0,
         badgeEarned: g.badge_earned || false,
         createdAt: g.created_at,
-      })));
-    }
+      }));
+    setGoals(loaded);
+    return loaded;
   };
 
-  const loadUpdates = async () => {
-    if (!user) return;
+  const loadUpdates = async (): Promise<GoalUpdate[] | null> => {
+    if (!user) return null;
     const { data, error } = await supabase
       .from('goal_updates')
       .select('*')
       .eq('user_id', user.id);
 
-    if (data && !error) {
-      setUpdates(data.map(u => ({
+    if (error || !data) return null;
+    const loaded = data.map(u => ({
         id: u.id,
         goalId: u.goal_id,
         userId: u.user_id,
@@ -129,8 +122,9 @@ export function LongTermGoals() {
         updateText: u.update_text || undefined,
         isCompleted: u.is_completed || false,
         isLocked: u.is_locked || false,
-      })));
-    }
+      }));
+    setUpdates(loaded);
+    return loaded;
   };
 
   const generateWeeklyUpdateDates = (startDate: string, endDate: string): string[] => {
@@ -146,7 +140,21 @@ export function LongTermGoals() {
   };
 
   const handleCreateGoal = async () => {
-    if (!user || !newTitle.trim() || !newStartDate || !newEndDate) return;
+    if (!user || saving || !newTitle.trim() || !newStartDate || !newEndDate) return;
+    if (newEndDate < newStartDate) {
+      toast.error('The end date must be after the start date');
+      return;
+    }
+    setSaving(true);
+    try {
+      await createGoal();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const createGoal = async () => {
+    if (!user) return;
 
     // Create the goal
     const { data: goalData, error: goalError } = await supabase
@@ -162,7 +170,10 @@ export function LongTermGoals() {
       .select()
       .single();
 
-    if (goalError || !goalData) return;
+    if (goalError || !goalData) {
+      toast.error('Goal could not be saved');
+      return;
+    }
 
     // Generate weekly update dates and create update records
     const updateDates = generateWeeklyUpdateDates(newStartDate, newEndDate);
@@ -174,7 +185,13 @@ export function LongTermGoals() {
       is_locked: false,
     }));
 
-    await supabase.from('goal_updates').insert(updateRecords);
+    const { error: updatesError } = await supabase.from('goal_updates').insert(updateRecords);
+    if (updatesError) {
+      // A goal without its weekly updates could never be finished, so take it back.
+      await supabase.from('long_term_goals').delete().eq('id', goalData.id);
+      toast.error('Goal could not be saved');
+      return;
+    }
 
     // Create tasks for each weekly update date
     const taskRecords = updateDates.map(date => ({
@@ -188,7 +205,8 @@ export function LongTermGoals() {
       completed: false,
     }));
 
-    await supabase.from('tasks').insert(taskRecords);
+    const { error: tasksError } = await supabase.from('tasks').insert(taskRecords);
+    if (tasksError) toast.error('The goal is saved, but its weekly tasks could not be added to your calendar');
 
     // Refresh tasks in the global context so calendar/tasks view updates
     await refreshTasks();
@@ -199,33 +217,32 @@ export function LongTermGoals() {
     setNewStartDate(format(new Date(), 'yyyy-MM-dd'));
     setNewEndDate('');
     setShowForm(false);
-    loadGoals();
-    loadUpdates();
+    await refreshGoals();
   };
 
-  const handleSubmitUpdate = async (updateId: string, goalId: string) => {
-    if (!updateText.trim()) return;
+  const handleSubmitUpdate = async (updateId: string) => {
+    if (!updateText.trim() || saving) return;
 
-    await supabase
+    setSaving(true);
+    const { error } = await supabase
       .from('goal_updates')
       .update({ update_text: updateText.trim(), is_completed: true })
       .eq('id', updateId);
+    setSaving(false);
+    if (error) {
+      toast.error('Update could not be saved');
+      return;
+    }
 
     setUpdateText('');
     setEditingUpdateId(null);
-    loadUpdates();
-    
-    // Check if goal is now complete
-    setTimeout(() => checkGoalCompletion(goalId), 500);
+    await refreshGoals();
   };
 
-  const checkGoalCompletion = async (specificGoalId?: string) => {
-    const goalsToCheck = specificGoalId 
-      ? goals.filter(g => g.id === specificGoalId)
-      : goals.filter(g => g.status === 'active');
-
-    for (const goal of goalsToCheck) {
-      const goalUpdates = updates.filter(u => u.goalId === goal.id);
+  const closeFinishedGoals = async (allGoals: LongTermGoal[], allUpdates: GoalUpdate[]) => {
+    let changed = false;
+    for (const goal of allGoals.filter(g => g.status === 'active')) {
+      const goalUpdates = allUpdates.filter(u => u.goalId === goal.id);
       const allUpdatesProcessed = goalUpdates.every(u => u.isCompleted || u.isLocked);
       
       if (allUpdatesProcessed && goalUpdates.length > 0) {
@@ -236,7 +253,7 @@ export function LongTermGoals() {
         const isFullyComplete = completedCount === totalCount;
         const newStatus = isFullyComplete ? 'completed' : 'partially_completed';
         
-        await supabase
+        const { error } = await supabase
           .from('long_term_goals')
           .update({ 
             status: newStatus, 
@@ -244,14 +261,15 @@ export function LongTermGoals() {
             badge_earned: isFullyComplete,
           })
           .eq('id', goal.id);
+        if (error) continue;
+        changed = true;
 
         if (isFullyComplete) {
           triggerCelebration(goal.title);
         }
-
-        loadGoals();
       }
     }
+    if (changed) await loadGoals();
   };
 
   const triggerCelebration = (goalTitle: string) => {
@@ -271,9 +289,12 @@ export function LongTermGoals() {
   };
 
   const handleDeleteGoal = async (goalId: string) => {
-    await supabase.from('long_term_goals').delete().eq('id', goalId);
-    loadGoals();
-    loadUpdates();
+    const { error } = await supabase.from('long_term_goals').delete().eq('id', goalId);
+    if (error) {
+      toast.error('Goal could not be deleted');
+      return;
+    }
+    await Promise.all([loadGoals(), loadUpdates()]);
   };
 
   const getGoalUpdates = (goalId: string) => {
@@ -329,6 +350,7 @@ export function LongTermGoals() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowForm(!showForm)}
+            aria-label={showForm ? 'Close the new goal form' : 'Add a long-term goal'}
             className="p-2 rounded-xl bg-ios-purple text-white hover:opacity-90 transition-all"
           >
             {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -356,7 +378,7 @@ export function LongTermGoals() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Start Date</label>
-              <input
+              <input aria-label="Start date"
                 type="date"
                 value={newStartDate}
                 onChange={(e) => setNewStartDate(e.target.value)}
@@ -365,7 +387,7 @@ export function LongTermGoals() {
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">End Date</label>
-              <input
+              <input aria-label="End date"
                 type="date"
                 value={newEndDate}
                 min={newStartDate}
@@ -379,7 +401,7 @@ export function LongTermGoals() {
           </p>
           <button
             onClick={handleCreateGoal}
-            disabled={!newTitle.trim() || !newEndDate}
+            disabled={!newTitle.trim() || !newEndDate || saving}
             className="w-full py-3 rounded-xl bg-ios-purple text-white font-medium hover:opacity-90 transition-all disabled:opacity-50"
           >
             Create Goal
@@ -453,6 +475,7 @@ export function LongTermGoals() {
                         e.stopPropagation();
                         handleDeleteGoal(goal.id);
                       }}
+                      aria-label={`Delete ${goal.title}`}
                       className="p-2 rounded-lg hover:bg-destructive/10 text-destructive transition-all"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -535,8 +558,8 @@ export function LongTermGoals() {
                             />
                             <div className="flex gap-2">
                               <button
-                                onClick={() => handleSubmitUpdate(update.id, goal.id)}
-                                disabled={!updateText.trim()}
+                                onClick={() => handleSubmitUpdate(update.id)}
+                                disabled={!updateText.trim() || saving}
                                 className="px-3 py-1.5 rounded-lg bg-ios-green text-white text-xs font-medium hover:opacity-90 disabled:opacity-50"
                               >
                                 Save
